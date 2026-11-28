@@ -14,6 +14,7 @@ import useDocEditor, { initialOf } from '../useDocEditor';
 import useReferences from '../useReferences';
 import { tourTitle, isAutoTitle } from '../tourCheck';
 import { quote, factsOf, routeOf, rankCarriers } from '../../shared/carriers/pricing';
+import CarrierCompare from '../CarrierCompare';
 import { tolerance } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, fmtWeight, parseNumber } from '../../shared/units/units';
@@ -144,7 +145,13 @@ export default function ShipmentEditor() {
   const facts = factsFor(s, liveRows.current ?? ed.doc.input?.rows, refs.tools?.agencies ?? [], ed.meta.departure_at, ed.meta.tour, ed.meta.zone);
   const liveQuote = locked ? ed.doc.carrier_quote : (carriers.find((c) => c.code === carrier) ? quoteOf(carriers.find((c) => c.code === carrier), facts) : null);
   // Transporteur le moins cher pour ce plan (comparaison des grilles).
-  const ranking = !locked && facts && carriers.length > 1 ? rankCarriers(facts, carriers).filter((x) => !('error' in x.q)) : [];
+  const allRanking = !locked && facts && carriers.length ? rankCarriers(facts, carriers) : [];
+  const ranking = carriers.length > 1 ? allRanking.filter((x) => !('error' in x.q)) : [];
+  // Flotte : prix du transporteur choisi s'il facture au forfait par véhicule ; coût affiché = son devis.
+  const chosen = carriers.find((c) => c.code === carrier);
+  const vehicleCosts = chosen?.data?.billing === 'ftl' && chosen.data.prices && Object.keys(chosen.data.prices).length
+    ? { label: chosen.label, prices: chosen.data.prices } : null;
+  const carrierQuote = chosen && liveQuote && !liveQuote.error ? { label: chosen.label, amount: liveQuote.amount, perVehicle: chosen.data?.billing === 'ftl' } : null;
   const cheapest = ranking[0];
   const saving = cheapest && cheapest.code !== carrier && liveQuote && !liveQuote.error ? Math.round((liveQuote.amount - cheapest.q.amount) * 100) / 100 : null;
   // Écart facture / coût théorique.
@@ -284,7 +291,10 @@ export default function ShipmentEditor() {
         </div>
       )}
       <ConflictBanner conflict={ed.conflict} saving={ed.saving} onReload={ed.reload} onOverwrite={ed.overwrite} />
-      <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan' }} />
+      {'carrier' in ed.doc && allRanking.length > 0 && (
+        <CarrierCompare ranking={allRanking} current={carrier} zones={zones} locked={!!locked} onChoose={(code) => ed.setMeta({ ...ed.meta, carrier: code })} />
+      )}
+      <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan', vehicleCosts, carrierQuote }} />
       {proofOf !== undefined && <ProofViewer proofs={proofs} truck={proofOf} onClose={() => setProofOf(undefined)} />}
       {quaiOpen && <GuideQrModal url={shareUrlOf(ed.doc)} onClose={() => setQuaiOpen(false)} title={`${ed.doc.code} · ${tr('plan pas à pas pour le cariste')}`}
         note={tr('Lien permanent : il affiche toujours la dernière version enregistrée. Si vous modifiez le plan, enregistrez : le cariste voit la nouvelle version.')} />}

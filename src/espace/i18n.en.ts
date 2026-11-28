@@ -698,6 +698,16 @@ const en: Record<string, string> = {
   "Vos zones de tarification (comme les tournées) : colonnes des grilles transporteurs, choisies sur les agences et sur les chargements.": "Your pricing zones (like routes): columns of the carrier rate tables, chosen on locations and on loads.",
   "Zone tarifaire des destinations qui n’en ont pas (grilles transporteurs)": "Rate zone for destinations without one (carrier rate tables)",
   "— selon les agences —": "— from the locations —",
+  "COÛT TRANSPORT": "FREIGHT COST",
+  "{n} transporteur(s) comparé(s)": "{n} carrier(s) compared",
+  "choisi": "chosen",
+  "le moins cher": "cheapest",
+  "Masquer le détail": "Hide details",
+  "Voir le détail": "Show details",
+  "gazole {pct} % inclus": "fuel {pct} % included",
+  "Choisir": "Choose",
+  "Arrêts supplémentaires": "Extra stops",
+  "Surcharge gazole": "Fuel surcharge",
 };
 
 export default en;

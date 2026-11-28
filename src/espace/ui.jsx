@@ -148,7 +148,7 @@ export function DocMenu({ items, disabled = false, label = null }) {
   return (
     <div ref={ref} className="relative">
       <Btn variant="ghost" onClick={() => setOpen((o) => !o)} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={label ?? tr('Plus d’actions')} title={label ? '' : tr('Plus d’actions')}>
-        {label ? <>{label}<ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} /></> : <MoreHorizontal size={16} />}</Btn>
+        {label ? <><MoreHorizontal size={16} className="sm:hidden" /><span className="hidden sm:inline">{label}</span><ChevronDown size={14} className={`hidden sm:inline transition-transform ${open ? 'rotate-180' : ''}`} /></> : <MoreHorizontal size={16} />}</Btn>
       {open && (
         <div role="menu" className="absolute right-0 top-full mt-1 z-40 w-64 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
           {items.filter(Boolean).map((it, i) => (it.divider
