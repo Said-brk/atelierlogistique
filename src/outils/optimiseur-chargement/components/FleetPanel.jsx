@@ -12,11 +12,12 @@ const fmtPct = (r) => `${Math.round((r ?? 0) * 100)} %`;
 const dims = (c) => { const d = imperial() ? 1 : 2; return `${mToL(c.length / 1000).toFixed(1)}×${mToL(c.width / 1000).toFixed(d)}×${mToL(c.height / 1000).toFixed(d)} ${lU()}`; };
 
 /** Véhicules proposés : case à cocher + coût par voyage. props : vehicles, onChange */
-export function FleetVehicles({ vehicles, onChange, note = null }) {
+export function FleetVehicles({ vehicles, onChange, note = null, costSource = null }) {
   const set = (id, patch) => onChange(vehicles.map((v) => (v.container.id === id ? { ...v, ...patch } : v)));
   return (
     <div className="p-4 space-y-2">
       <p className="text-[11px] text-slate-500">{tr('Cochez les véhicules dont vous disposez et leur coût par voyage : l’outil choisit la combinaison la moins chère qui charge tout, en gardant les arrêts de la tournée dans l’ordre.')}</p>
+      {costSource && <p className="text-[11px] font-medium text-blue-700">{tr('Coûts : tarifs {carrier} (forfait par véhicule).', { carrier: costSource })}</p>}
       <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
         {vehicles.map((v) => (
           <label key={v.container.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer" style={{ opacity: v.enabled ? 1 : 0.55 }}>
@@ -46,11 +47,14 @@ export function FleetVehicles({ vehicles, onChange, note = null }) {
  * truckPhase : statut des camions non confirmés — 'todo' (au quai : À charger) ou 'plan' (En préparation) ; absent = pas de statut.
  */
 /** floors (facultatif) : { [n° camion]: FloorMeters } — plancher occupé et mètres plancher de chaque véhicule. */
-export function FleetResult({ plan, viewing, onView, trucks = null, locked = false, truckPhase = null, floors = null }) {
+/** carrierQuote (espace) : { label, amount, perVehicle } — devis du transporteur choisi, affiché comme coût de référence. */
+export function FleetResult({ plan, viewing, onView, trucks = null, locked = false, truckPhase = null, floors = null, carrierQuote = null }) {
   const fmt1 = (v) => v.toLocaleString(numLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const allFloors = floors && plan.trucks.every((tk) => floors[tk.index]);
   const totalLdm = allFloors ? plan.trucks.reduce((s, tk) => s + floors[tk.index].ldm, 0) : null;
-  const alt = plan.alternatives.filter((a) => a.cost > plan.totalCost + 0.5).slice(0, 3);
+  // Transporteur non facturé au véhicule (messagerie, MPL…) : les variantes « au lieu de » en coûts véhicule n'ont plus de sens.
+  const alt = carrierQuote && !carrierQuote.perVehicle ? [] : plan.alternatives.filter((a) => a.cost > plan.totalCost + 0.5).slice(0, 3);
+  const showTruckCost = !carrierQuote || carrierQuote.perVehicle;
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
@@ -62,7 +66,11 @@ export function FleetResult({ plan, viewing, onView, trucks = null, locked = fal
         {plan.trucks.length > 0 && (
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
             <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('VÉHICULES')}</div><div className="font-bricolage font-bold text-3xl text-slate-900">{plan.trucks.length}</div></div>
-            <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('COÛT TOTAL')}</div><div className="font-bricolage font-bold text-3xl" style={{ color: BLUE }}>{fmtEur(plan.totalCost)}</div></div>
+            {carrierQuote
+              ? <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('COÛT {carrier}', { carrier: carrierQuote.label.toUpperCase() })}</div>
+                  <div className="font-bricolage font-bold text-3xl" style={{ color: BLUE }}>{fmtMoney(carrierQuote.amount, { min: Number.isInteger(carrierQuote.amount) ? 0 : 2 })}</div>
+                  <div className="font-jetbrains text-[10px] text-slate-400">{tr('grille du transporteur, gazole inclus')}</div></div>
+              : <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('COÛT TOTAL')}</div><div className="font-bricolage font-bold text-3xl" style={{ color: BLUE }}>{fmtEur(plan.totalCost)}</div></div>}
             {totalLdm != null && <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('MÈTRES PLANCHER')}</div><div className="font-bricolage font-bold text-3xl text-slate-900">{fmt1(totalLdm)}</div></div>}
             {alt.length > 0 && (
               <div className="text-[11px] text-slate-600 space-y-0.5">
@@ -86,7 +94,7 @@ export function FleetResult({ plan, viewing, onView, trucks = null, locked = fal
                       <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#F59E0B' }} />{' '}{tr('À charger')}</span>
                       : truckPhase === 'plan' ? <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: '#F1F5F9', color: '#64748B' }}>{tr('En préparation')}</span> : null}
                 </div>
-                <div className="font-jetbrains text-[11px] text-slate-600">{fmtEur(t.cost)}</div>
+                {showTruckCost && <div className="font-jetbrains text-[11px] text-slate-600">{fmtEur(t.cost)}</div>}
               </div>
               <div className="font-jetbrains text-[10px] text-slate-500 mt-0.5">
                 {t.stops.length > 1 ? tr('Arrêts {v1} à {v2}', { v1: t.stops[0], v2: t.stops[t.stops.length - 1] }) : tr('Arrêt {v1}', { v1: t.stops[0] })}{t.destinations.length ? ` · ${t.destinations.slice(0, 3).join(', ')}${t.destinations.length > 3 ? '…' : ''}` : ''}{t.split ? tr(' · arrêt partagé') : ''}

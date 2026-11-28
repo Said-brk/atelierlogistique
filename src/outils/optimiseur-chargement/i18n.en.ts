@@ -489,6 +489,9 @@ const en: Record<string, string> = {
   "Replier le tableau": "Collapse the table",
   "Déplier le tableau": "Expand the table",
   "· {n} réf. · {u} unités · {w} {wu}": "· {n} lines · {u} units · {w} {wu}",
+  "Coûts : tarifs {carrier} (forfait par véhicule).": "Costs: {carrier} rates (flat price per vehicle).",
+  "COÛT {carrier}": "{carrier} COST",
+  "grille du transporteur, gazole inclus": "carrier rate table, fuel included",
 };
 
 export default en;

@@ -512,6 +512,21 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
     : refs ? refs.vehicles.filter((v) => v.active).map((v) => ({ container: v.container, cost: v.cost, enabled: v.inFleet }))
       : loadFleet()));
   const [fleetTouched, setFleetTouched] = useState(Array.isArray(init.fleetVehicles));
+  // Espace : transporteur au forfait par véhicule → ses prix remplacent les coûts génériques de la flotte.
+  const vehicleCosts = workspace?.vehicleCosts ?? null;
+  const costKey = vehicleCosts ? JSON.stringify(vehicleCosts.prices) : '';
+  useEffect(() => {
+    if (!vehicleCosts || locked) return;
+    setFleetVehicles((list) => {
+      let changed = false;
+      const next = list.map((v) => {
+        const p = Number(vehicleCosts.prices?.[v.container.id]);
+        if (!Number.isFinite(p) || p <= 0 || p === v.cost) return v;
+        changed = true; return { ...v, cost: p };
+      });
+      return changed ? next : list;
+    });
+  }, [costKey, locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const [containerOverride, setContainerOverride] = useState(null); // véhicule de la flotte affiché
   const baseContainer = useMemo(() => {
     if (containerId === 'custom') {
@@ -1130,7 +1145,7 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
                     ))}
                   </div>
                 </div>
-                {vehicleMode === 'fleet' && <FleetVehicles vehicles={fleetVehicles} onChange={changeFleetVehicles}
+                {vehicleMode === 'fleet' && <FleetVehicles vehicles={fleetVehicles} onChange={changeFleetVehicles} costSource={vehicleCosts?.label ?? null}
                   note={refs ? tr('Véhicules, dimensions et coûts proposés : Paramètres › Tables de référence. Les changements faits ici ne valent que pour ce chargement.') : null} />}
                 {vehicleMode === 'single' && (<>
                 <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -1271,6 +1286,7 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
             <div data-tour="fleet" ref={fleetRef} className="scroll-mt-20 rounded-xl transition-shadow duration-700"
               style={fleetFlash ? { boxShadow: '0 0 0 3px #F59E0B, 0 10px 30px -10px rgba(245,158,11,0.6)' } : undefined}>
               <FleetResult plan={fleetPlan} viewing={viewingTruck} onView={viewTruck} trucks={workspace?.trucks} locked={!!locked} truckPhase={workspace?.truckPhase ?? null}
+                carrierQuote={workspace?.carrierQuote ?? null}
                 floors={fleetFloorMap ?? Object.fromEntries((fleetGuideList ?? []).filter((g) => g.floor).map((g) => [g.index, g.floor]))} />
             </div>
           )}
