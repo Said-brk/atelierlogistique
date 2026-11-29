@@ -18,7 +18,7 @@ import { navHtml } from '../src/seo/nav.js';
 import { wordmarkHtml } from '../src/seo/brand.js';
 import { writeCapacityPages, CAPACITY_HUB } from './capacity-pages.mjs';
 import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
-import { LOAD_LANDING_PAGE_EN } from '../src/seo/pages-en.js';
+import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/seo/pages-en.js';
 import { BRAND, aboutPage } from '../src/seo/about.js';
 const L_FR_PATH = '/chargement-palettisation';
 
@@ -222,7 +222,7 @@ const APP = {
     <div><h1 class="font-bold text-3xl">${esc(HOME_PAGE.h1)}</h1><p class="text-slate-600 mt-2">${esc(HOME_PAGE.intro)}</p><p class="mt-2">${esc(BRAND.definition.fr)} <a class="underline" href="/a-propos">À propos</a></p></div>
     <section><h2 class="font-bold text-xl mb-2">Outils phares</h2>${links(featured.map((t) => ({ href: toolPath(t.id), label: t.name, desc: t.intro })))}</section>
     <section><h2 class="font-bold text-xl mb-2"><a class="underline" href="${ALL_TOOLS_PAGE.path}">${esc(ALL_TOOLS_PAGE.h1)}</a></h2>${links(others.map((t) => ({ href: toolPath(t.id), label: t.name })))}</section>`;
-  write('/', page(head({ path: '/', title: HOME_PAGE.title, description: HOME_PAGE.description, structured }), shell([], inner)));
+  write('/', page(head({ path: '/', title: HOME_PAGE.title, description: HOME_PAGE.description, structured, alternate: '/en' }), shell([], inner, '/en')));
 }
 
 // ---------- Palettisation + chargement (page dédiée) ----------
@@ -250,10 +250,45 @@ const APP = {
     <div><h1 class="font-bold text-3xl">${esc(L.h1)}</h1><p class="text-slate-600 mt-2">${esc(L.intro)}</p></div>
     <section><h2 class="font-bold text-xl mb-2">Les outils</h2>${links(tools.map((t) => ({ href: toolPath(t.id), label: t.name, desc: t.intro })))}</section>
     <section><h2 class="font-bold text-xl mb-2">Coûts transport</h2><p>Mètres plancher et poids taxable, transporteurs et grilles (agence, tournée, zone), transporteur le moins cher, surcharge gazole mensuelle et contrôle des factures. <a class="underline" href="/ressources/controle-factures-transport">La méthode de pré-facturation</a>.</p></section>`;
-  write(L.path, page(head({ path: L.path, title: L.title, description: L.description, structured, alternate: '/en' }), shell([{ label: 'Palettisation et chargement' }], inner, '/en')));
+  write(L.path, page(head({ path: L.path, title: L.title, description: L.description, structured, alternate: LOAD_LANDING_PAGE_EN.path }), shell([{ label: 'Palettisation et chargement' }], inner, LOAD_LANDING_PAGE_EN.path)));
 }
 
-// ---------- Accueil anglais /en : même page que /chargement-palettisation, en anglais ----------
+// ---------- Accueil anglais /en : même page que l'accueil français (boîte à outils) ----------
+{
+  const H = HOME_PAGE_EN;
+  const enTool = { 'optimiseur-chargement': '/en/truck-load-planner', pallet: '/en/palletizing-calculator' };
+  const structured = [{
+    '@context': 'https://schema.org', '@type': 'WebPage', name: H.title, url: SITE + H.path, inLanguage: 'en', description: H.description,
+    isPartOf: { '@id': `${SITE}/#website` },
+  }, { ...ORG, description: BRAND.definition.en, slogan: BRAND.slogan.en }];
+  const inner = `
+    <div><h1 class="font-bold text-3xl">${esc(H.h1)}</h1><p class="text-slate-600 mt-2">${esc(H.intro)}</p><p class="mt-2">${esc(BRAND.definition.en)} <a class="underline" href="/en/about">About</a></p></div>
+    <section>${links([{ href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletising', desc: LOAD_LANDING_PAGE_EN.intro }])}</section>
+    <section><h2 class="font-bold text-xl mb-2">The tools</h2>${links([
+      { href: enTool['optimiseur-chargement'], label: '3D truck load planner', desc: 'Semi-trailers and containers, multi-drop routes, axle loads, automatic fleet, loader QR code.' },
+      { href: enTool.pallet, label: '3D pallet calculator', desc: 'Full and mixed pallets, best pallet type, then load the truck in one click.' },
+      { href: '/en/capacity', label: 'How many pallets fit?', desc: 'Pallets per semi-trailer, rigid truck, van and 20ft / 40ft container.' },
+      { href: ALL_TOOLS_PAGE_EN.path, label: 'All tools', desc: ALL_TOOLS_PAGE_EN.intro },
+    ])}</section>`;
+  write(H.path, page(head({ path: H.path, title: H.title, description: H.description, structured, alternate: '/', lang: 'en' }), shell([], inner, '/', 'en'), 'en'));
+}
+// ---------- Tous les outils en anglais (/en/tools) ----------
+{
+  const P = ALL_TOOLS_PAGE_EN;
+  const structured = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: P.title, url: SITE + P.path, inLanguage: 'en', isPartOf: { '@id': `${SITE}/#website` } }];
+  const inner = `
+    <div><h1 class="font-bold text-3xl">${esc(P.h1)}</h1><p class="text-slate-600 mt-2">${esc(P.intro)}</p></div>
+    <section>${links([
+      { href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletising', desc: LOAD_LANDING_PAGE_EN.intro },
+      { href: '/en/truck-load-planner', label: '3D truck load planner', desc: 'Best fill of a truck or container, cartons and pallets, 3D load plan.' },
+      { href: '/en/palletizing-calculator', label: '3D pallet calculator', desc: 'Full and mixed pallets, layer plan, 3D view.' },
+      { href: '/en/capacity', label: 'Pallets per truck and container', desc: 'Capacity tables for Euro, ISO, half and US pallets.' },
+      ...TOOL_PAGES.filter((t) => !['optimiseur-chargement', 'pallet'].includes(t.id)).map((t) => ({ href: toolPath(t.id), label: `${t.name} (in French)`, desc: t.intro })),
+    ])}</section>`;
+  write(P.path, page(head({ path: P.path, title: P.title, description: P.description, structured, alternate: ALL_TOOLS_PAGE.path, lang: 'en' }), shell([{ label: 'Tools' }], inner, ALL_TOOLS_PAGE.path, 'en'), 'en'));
+}
+
+// ---------- Chargement + palettisation en anglais : même page que /chargement-palettisation ----------
 {
   const L = LOAD_LANDING_PAGE_EN;
   const structured = [{
@@ -296,7 +331,7 @@ const APP = {
     <div><h1 class="font-bold text-3xl">${esc(ALL_TOOLS_PAGE.h1)}</h1><p class="text-slate-600 mt-2">${esc(ALL_TOOLS_PAGE.intro)}</p></div>
     <section>${links([{ href: LOAD_LANDING_PAGE.path, label: 'Chargement camion 3D + palettisation 3D', desc: LOAD_LANDING_PAGE.intro }])}</section>
     <section>${links([...featured, ...others].map((t) => ({ href: toolPath(t.id), label: t.name, desc: t.intro })))}</section>`;
-  write(ALL_TOOLS_PAGE.path, page(head({ path: ALL_TOOLS_PAGE.path, title: ALL_TOOLS_PAGE.title, description: ALL_TOOLS_PAGE.description, structured }), shell([{ label: ALL_TOOLS_PAGE.h1 }], inner)));
+  write(ALL_TOOLS_PAGE.path, page(head({ path: ALL_TOOLS_PAGE.path, title: ALL_TOOLS_PAGE.title, description: ALL_TOOLS_PAGE.description, structured, alternate: ALL_TOOLS_PAGE_EN.path }), shell([{ label: ALL_TOOLS_PAGE.h1 }], inner, ALL_TOOLS_PAGE_EN.path)));
 }
 
 // ---------- À propos (/a-propos) et About (/en/about) ----------
@@ -376,7 +411,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     ...aboutPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.7' })),
     ...ARTICLE_PAGES.map((a) => ({ loc: `${SITE}/ressources/${a.slug}`, lastmod: lastmodOf(`${SITE}/ressources/${a.slug}`), freq: 'monthly', prio: '0.8' })),
     ...capacityPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CAPACITY_HUB.path || p === '/en/capacity' ? '0.8' : '0.6' })),
-    ...[...enPaths, ...enTools.map((p) => p.path)].map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
+    ...[...enPaths, ALL_TOOLS_PAGE_EN.path, LOAD_LANDING_PAGE_EN.path, ...enTools.map((p) => p.path)].map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

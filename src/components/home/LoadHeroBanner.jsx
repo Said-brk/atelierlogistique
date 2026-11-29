@@ -21,7 +21,7 @@ function keyframes(name, delay, from) {
   return `@keyframes ${name}{0%,${pct(delay)}{opacity:0;transform:${from}}${pct(delay + 0.5)},90%{opacity:1;transform:none}97%,100%{opacity:0;transform:none}}`;
 }
 
-function Scene() {
+function Scene({ en }) {
   const css = [
     ...CARTONS.map((c, i) => keyframes(`alc${i}`, c.d, 'translateY(-60px)')),
     ...PALLETS.map((p) => keyframes(`alp${p.i}`, p.d, `translateX(${(10 - p.i) * 24 + 70}px)`)),
@@ -33,13 +33,13 @@ function Scene() {
   const anim = (name) => ({ animation: `${name} ${T}s ease-out infinite` });
 
   return (
-    <svg viewBox="0 0 540 290" className="w-full h-auto" role="img" aria-label="Des cartons forment une palette, puis les palettes remplissent une semi-remorque">
+    <svg viewBox="0 0 540 290" className="w-full h-auto" role="img" aria-label={en ? 'Cartons form a pallet, then pallets fill a semi-trailer' : 'Des cartons forment une palette, puis les palettes remplissent une semi-remorque'}>
       <style>{css}</style>
       {/* sol */}
       <line x1="10" y1="236" x2="530" y2="236" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
 
       {/* 1 · Palette en construction */}
-      <text x="18" y="40" fill="#94A3B8" fontSize="11" fontFamily="JetBrains Mono, monospace">① CARTONS → PALETTE</text>
+      <text x="18" y="40" fill="#94A3B8" fontSize="11" fontFamily="JetBrains Mono, monospace">{en ? '① CARTONS → PALLET' : '① CARTONS → PALETTE'}</text>
       <g>
         <rect x="22" y="222" width="108" height="8" rx="1" fill="#A16207" />
         <rect x="26" y="230" width="12" height="6" fill="#854D0E" /><rect x="70" y="230" width="12" height="6" fill="#854D0E" /><rect x="114" y="230" width="12" height="6" fill="#854D0E" />
@@ -54,7 +54,7 @@ function Scene() {
       <path d="M148 170 h28 m-8 -7 l8 7 l-8 7" stroke={AMBER} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
 
       {/* 2 · Semi-remorque, vue de côté (cabine à gauche, portes à droite) */}
-      <text x="196" y="40" fill="#94A3B8" fontSize="11" fontFamily="JetBrains Mono, monospace">② PLAN 3D → CAMION PLEIN</text>
+      <text x="196" y="40" fill="#94A3B8" fontSize="11" fontFamily="JetBrains Mono, monospace">{en ? '② 3D PLAN → FULL TRUCK' : '② PLAN 3D → CAMION PLEIN'}</text>
       <g>
         {/* cabine */}
         <path d="M188 236 V172 q0 -8 8 -8 h22 l10 22 v50 z" fill="#1E3A8A" stroke="#3B82F6" strokeWidth="1.2" />
@@ -75,12 +75,12 @@ function Scene() {
       </g>
 
       {/* jauge de remplissage */}
-      <text x="232" y="268" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">REMPLISSAGE</text>
+      <text x="232" y="268" fill="#94A3B8" fontSize="10" fontFamily="JetBrains Mono, monospace">{en ? 'FILL RATE' : 'REMPLISSAGE'}</text>
       <rect x="310" y="260" width="212" height="8" rx="4" fill="rgba(148,163,184,0.25)" />
       <rect className="al-anim" style={anim('algauge')} x="310" y="260" width="212" height="8" rx="4" fill={AMBER} />
       <g className="al-anim" style={anim('aldone')}>
         <rect x="356" y="78" width="166" height="28" rx="14" fill="#10B981" />
-        <text x="439" y="96" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700" fontFamily="DM Sans, sans-serif">✓ 33 palettes EUR chargées</text>
+        <text x="439" y="96" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700" fontFamily="DM Sans, sans-serif">{en ? '✓ 33 Euro pallets loaded' : '✓ 33 palettes EUR chargées'}</text>
       </g>
     </svg>
   );
@@ -92,8 +92,15 @@ const BENEFITS = [
   { v: 'Quai plus rapide', l: 'plan imprimé + QR code cariste' },
   { v: '0 € · sans compte', l: 'vos données restent chez vous' },
 ];
+const BENEFITS_EN = [
+  { v: 'Fewer trucks', l: 'every m³ used, pallet and truck' },
+  { v: 'Less damage', l: 'stacking, axles and straps checked' },
+  { v: 'Faster dock', l: 'printed plan + loader QR code' },
+  { v: 'Free · no account', l: 'your data stays with you' },
+];
 
-export default function LoadHeroBanner({ onLaunch }) {
+export default function LoadHeroBanner({ onLaunch, lang = 'fr' }) {
+  const en = lang === 'en';
   return (
     <section className="border-t border-slate-200 overflow-hidden" style={{ background: 'radial-gradient(120% 140% at 85% 20%, #1D4ED8 0%, #0F172A 55%, #020617 100%)' }}>
       <div className="max-w-7xl mx-auto px-6 md:px-10 py-14 md:py-20">
@@ -101,19 +108,19 @@ export default function LoadHeroBanner({ onLaunch }) {
           <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-jetbrains tracking-widest mb-5"
               style={{ background: 'rgba(245,158,11,0.15)', color: AMBER, border: '1px solid rgba(245,158,11,0.35)' }}>
-              ★ PALETTISATION + CHARGEMENT 3D · GRATUIT
+              {en ? '★ 3D PALLETISING + LOADING · FREE' : '★ PALETTISATION + CHARGEMENT 3D · GRATUIT'}
             </div>
             <h2 className="font-bricolage font-bold text-4xl md:text-5xl lg:text-6xl text-white leading-[1.02] tracking-tight mb-5">
-              Vos camions partent<br />à moitié vides&nbsp;?
-              <span className="block mt-2" style={{ color: AMBER }}>Remplissez-les en 2&nbsp;clics.</span>
+              {en ? <>Are your trucks leaving<br />half empty?</> : <>Vos camions partent<br />à moitié vides&nbsp;?</>}
+              <span className="block mt-2" style={{ color: AMBER }}>{en ? 'Fill them in 2 clicks.' : <>Remplissez-les en 2&nbsp;clics.</>}</span>
             </h2>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed mb-7 max-w-xl">
-              Vos cartons deviennent des palettes optimisées, puis un plan de chargement 3D du camion ou du conteneur.
-              Ce que votre ERP et votre WMS ne savent pas faire, en quelques secondes.
+              {en ? 'Your cartons become optimised pallets, then a 3D load plan for the truck or container. What your ERP and WMS cannot do, in seconds.'
+                : 'Vos cartons deviennent des palettes optimisées, puis un plan de chargement 3D du camion ou du conteneur. Ce que votre ERP et votre WMS ne savent pas faire, en quelques secondes.'}
             </p>
 
             <ol className="flex flex-wrap items-center gap-2 mb-8 font-jetbrains text-[11px]">
-              {['Vos cartons', 'Palettes optimisées', 'Camion chargé'].map((s, i) => (
+              {(en ? ['Your cartons', 'Optimised pallets', 'Loaded truck'] : ['Vos cartons', 'Palettes optimisées', 'Camion chargé']).map((s, i) => (
                 <li key={s} className="flex items-center gap-2">
                   <span className="px-3 py-1.5 rounded-full text-white" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)' }}>
                     <b style={{ color: AMBER }}>{i + 1}</b>&nbsp; {s}
@@ -127,28 +134,28 @@ export default function LoadHeroBanner({ onLaunch }) {
               <button onClick={() => onLaunch('pallet')}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-jetbrains text-sm font-semibold shadow-xl transition-all hover:-translate-y-0.5"
                 style={{ background: AMBER, color: '#0F172A' }}>
-                PALETTISER MES CARTONS <ArrowRight size={15} />
+                {en ? 'PALLETISE MY CARTONS' : 'PALETTISER MES CARTONS'} <ArrowRight size={15} />
               </button>
               <button onClick={() => onLaunch('optimiseur-chargement')}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-jetbrains text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10"
                 style={{ border: '1px solid rgba(255,255,255,0.4)' }}>
-                CHARGER MON CAMION <ArrowRight size={15} />
+                {en ? 'LOAD MY TRUCK' : 'CHARGER MON CAMION'} <ArrowRight size={15} />
               </button>
             </div>
-            <Link to="/chargement-palettisation" className="inline-flex items-center gap-1.5 mt-5 font-jetbrains text-xs font-semibold hover:underline" style={{ color: AMBER }}>
-              DÉCOUVRIR TOUT LE MODULE : SIMULATEUR, MÈTRES PLANCHER, FACTURES <ArrowRight size={13} />
+            <Link to={en ? '/en/load-planning-palletizing' : '/chargement-palettisation'} className="inline-flex items-center gap-1.5 mt-5 font-jetbrains text-xs font-semibold hover:underline" style={{ color: AMBER }}>
+              {en ? 'DISCOVER THE FULL MODULE: SIMULATOR, LOADING METERS, INVOICES' : 'DÉCOUVRIR TOUT LE MODULE : SIMULATEUR, MÈTRES PLANCHER, FACTURES'} <ArrowRight size={13} />
             </Link>
           </div>
 
           <div className="lg:col-span-6">
             <div className="rounded-2xl p-4 md:p-6" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(96,165,250,0.25)', boxShadow: '0 30px 80px -30px rgba(37,99,235,0.6)' }}>
-              <Scene />
+              <Scene en={en} />
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mt-12 pt-8 border-t border-white/10">
-          {BENEFITS.map((b) => (
+          {(en ? BENEFITS_EN : BENEFITS).map((b) => (
             <div key={b.v}>
               <div className="font-bricolage font-bold text-lg md:text-xl text-white">{b.v}</div>
               <div className="font-jetbrains text-[11px] text-slate-400 mt-1">{b.l}</div>

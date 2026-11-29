@@ -22,9 +22,27 @@ export const PALLET_FAQ_EN = [
   { q: 'Is it free?', a: 'Yes, free and with no sign-up. The calculation runs in your browser: your data is not sent to any server.' },
 ];
 
-/** Accueil anglais (/en) : version anglaise de la page Chargement + palettisation. */
-export const LOAD_LANDING_PAGE_EN = {
+/** Accueil anglais (/en) : version anglaise de l'accueil « boîte à outils » (/). */
+export const HOME_PAGE_EN = {
   path: '/en',
+  title: `${SITE_NAME}: free 3D truck load planner, pallet calculator and supply chain tools`,
+  description: '3D truck and container load planning, 3D palletising, loading meters: free logistics tools, no sign-up. Plus GS1 barcodes, ZPL labels, safety stock, DDMRP, Incoterms, CMR.',
+  h1: 'Precise tools for the supply chain',
+  intro: 'Free web tools, nothing to install, no account: your data stays in your browser.',
+};
+
+/** « All tools » (/en/tools) : version anglaise de /outils. */
+export const ALL_TOOLS_PAGE_EN = {
+  path: '/en/tools',
+  title: `All free logistics tools | ${SITE_NAME}`,
+  description: 'Free tools by Atelier Logistique: 3D truck load planner, 3D pallet calculator, GS1 barcodes, ZPL labels, safety stock, DDMRP, Incoterms, CMR, OTIF.',
+  h1: 'All tools',
+  intro: 'Free web tools for logistics and transport, nothing to install, no account.',
+};
+
+/** Chargement + palettisation en anglais (/en/load-planning-palletizing) : version anglaise de /chargement-palettisation. */
+export const LOAD_LANDING_PAGE_EN = {
+  path: '/en/load-planning-palletizing',
   title: `Free 3D truck load planner & pallet calculator | ${SITE_NAME}`,
   description: 'Palletise your cartons, load your trucks in 3D, compute loading meters, pick the cheapest carrier and audit freight invoices. Free, nothing to install, no sign-up.',
   h1: 'Palletise. Load. Pay the right price for transport.',

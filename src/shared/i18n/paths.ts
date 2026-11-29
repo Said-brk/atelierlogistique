@@ -12,3 +12,4 @@ export const toolHref = (id: string, lang: Lang): string => TOOL_PATHS[id]?.[lan
 export const toolFromEnPath = (page: string): string | null =>
   Object.entries(TOOL_PATHS).find(([, p]) => p.en === `/en/${page}`)?.[0] ?? null;
 export const homeHref = (lang: Lang) => (lang === 'en' ? '/en' : '/');
+export { otherLangHref, isEnPath, PAGE_PAIRS } from '../../seo/langPairs.js';

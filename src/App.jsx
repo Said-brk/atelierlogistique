@@ -24,9 +24,9 @@ const QuaiGuide = lazy(() => import('./espace/QuaiGuide.jsx'));
 const ApiDocsPage = lazy(() => import('./pages/ApiDocsPage.jsx'));
 const LoadLanding = lazy(() => import('./components/landing/LoadLanding.jsx'));
 import { SITE, toolSeo, ALL_TOOLS_PAGE, FEATURED_TOOLS, LOAD_LANDING_PAGE } from './seo/pages';
-import { toolSeoEn, LOAD_LANDING_PAGE_EN } from './seo/pages-en';
+import { toolSeoEn, LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from './seo/pages-en';
 import { I18nProvider } from './shared/i18n/I18nProvider.jsx';
-import { TOOL_PATHS, toolFromEnPath } from './shared/i18n/paths';
+import { TOOL_PATHS, toolFromEnPath, toolHref } from './shared/i18n/paths';
 import SiteNav from './components/SiteNav.jsx';
 import { aboutPage, LINKEDIN_URL } from './seo/about.js';
 import LoadHeroBanner from './components/home/LoadHeroBanner.jsx';
@@ -93,23 +93,23 @@ const EXAMPLE_ZPL_MULTI = `^XA
 ^XZ`;
 
 const TOOLS = [
-  { id: 'zpl', cat: 'etiquettes', name: 'ZPL Viewer', icon: FileCode2, desc: 'Visualisez et exportez vos étiquettes ZPL en PNG ou PDF.', status: 'live' },
-  { id: 'barcode', cat: 'etiquettes', name: 'Codes-barres', icon: Barcode, desc: '10 symbologies : EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', status: 'live' },
-  { id: 'pallet', cat: 'planification', name: 'Palettisation 3D', icon: Package, desc: 'Palettes complètes et mixtes · plan de couche · vue 3D · envoi en un clic vers l\'optimiseur de chargement.', status: 'live' },
-  { id: 'optimiseur-chargement', cat: 'planification', name: 'Optimiseur de chargement 3D', icon: Truck, desc: 'Remplissage optimal d\'un camion ou conteneur · cartons et palettes · plan de chargement 3D.', status: 'live' },
-  { id: 'safety', cat: 'planification', name: 'Stock de sécurité', icon: TrendingUp, desc: 'Calcul σL, taux de service, ROP · courbe de distribution.', status: 'live' },
-  { id: 'ddmrp', cat: 'planification', name: 'Buffers DDMRP', icon: Box, desc: 'Dimensionnement des buffers stratégiques (zones rouge/jaune/vert) à partir de l\'ADU, du délai et de la variabilité.', status: 'live' },
-  { id: 'incoterms', cat: 'transport', name: 'Incoterms 2020', icon: Map, desc: 'Comparateur visuel des 11 incoterms, transferts coûts/risques sur la chaîne logistique.', status: 'live' },
-  { id: 'cmr', cat: 'transport', name: 'CMR / eCMR', icon: FileText, desc: 'Lettre de voiture internationale aux normes européennes, mode papier ou électronique.', status: 'live' },
-  { id: 'sla', cat: 'transport', name: 'OTIF / SLA', icon: Calculator, desc: 'Taux On-Time In-Full, analyse des écarts au SLA, décomposition par client et article.', status: 'live' },
-  { id: 'units', cat: 'utilitaires', name: 'Convertisseur logistique', icon: Shuffle, desc: 'Cascade carton → palette → conteneur → camion. Combien d\'unités tiennent dans chaque contenant.', status: 'live' },
+  { id: 'zpl', cat: 'etiquettes', nameEn: 'ZPL Viewer', descEn: 'Preview and export your ZPL labels as PNG or PDF.', name: 'ZPL Viewer', icon: FileCode2, desc: 'Visualisez et exportez vos étiquettes ZPL en PNG ou PDF.', status: 'live' },
+  { id: 'barcode', cat: 'etiquettes', nameEn: 'Barcodes', descEn: '10 symbologies: EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', name: 'Codes-barres', icon: Barcode, desc: '10 symbologies : EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', status: 'live' },
+  { id: 'pallet', cat: 'planification', nameEn: '3D pallet calculator', descEn: 'Full and mixed pallets · layer plan · 3D view · one click to the load planner.', name: 'Palettisation 3D', icon: Package, desc: 'Palettes complètes et mixtes · plan de couche · vue 3D · envoi en un clic vers l\'optimiseur de chargement.', status: 'live' },
+  { id: 'optimiseur-chargement', cat: 'planification', nameEn: '3D truck load planner', descEn: 'Best fill of a truck or container · cartons and pallets · 3D load plan.', name: 'Optimiseur de chargement 3D', icon: Truck, desc: 'Remplissage optimal d\'un camion ou conteneur · cartons et palettes · plan de chargement 3D.', status: 'live' },
+  { id: 'safety', cat: 'planification', nameEn: 'Safety stock', descEn: 'σL, service level, reorder point · distribution curve.', name: 'Stock de sécurité', icon: TrendingUp, desc: 'Calcul σL, taux de service, ROP · courbe de distribution.', status: 'live' },
+  { id: 'ddmrp', cat: 'planification', nameEn: 'DDMRP buffers', descEn: 'Size strategic buffers (red / yellow / green zones) from ADU, lead time and variability.', name: 'Buffers DDMRP', icon: Box, desc: 'Dimensionnement des buffers stratégiques (zones rouge/jaune/vert) à partir de l\'ADU, du délai et de la variabilité.', status: 'live' },
+  { id: 'incoterms', cat: 'transport', nameEn: 'Incoterms 2020', descEn: 'Visual comparison of the 11 Incoterms: cost and risk transfer along the chain.', name: 'Incoterms 2020', icon: Map, desc: 'Comparateur visuel des 11 incoterms, transferts coûts/risques sur la chaîne logistique.', status: 'live' },
+  { id: 'cmr', cat: 'transport', nameEn: 'CMR / eCMR', descEn: 'International road consignment note to European standards, paper or electronic.', name: 'CMR / eCMR', icon: FileText, desc: 'Lettre de voiture internationale aux normes européennes, mode papier ou électronique.', status: 'live' },
+  { id: 'sla', cat: 'transport', nameEn: 'OTIF / SLA', descEn: 'On-Time In-Full rate, SLA gaps, breakdown by customer and item.', name: 'OTIF / SLA', icon: Calculator, desc: 'Taux On-Time In-Full, analyse des écarts au SLA, décomposition par client et article.', status: 'live' },
+  { id: 'units', cat: 'utilitaires', nameEn: 'Logistics unit converter', descEn: 'Carton → pallet → container → truck: how many units fit in each.', name: 'Convertisseur logistique', icon: Shuffle, desc: 'Cascade carton → palette → conteneur → camion. Combien d\'unités tiennent dans chaque contenant.', status: 'live' },
 ];
 
 const CATEGORIES = [
-  { id: 'etiquettes', label: 'Étiquetage & marquage', icon: Tag, num: '01' },
-  { id: 'planification', label: 'Planification & stocks', icon: TrendingUp, num: '02' },
-  { id: 'transport', label: 'Transport & documents', icon: Truck, num: '03' },
-  { id: 'utilitaires', label: 'Utilitaires', icon: Wrench, num: '04' },
+  { id: 'etiquettes', labelEn: 'Labelling & marking', label: 'Étiquetage & marquage', icon: Tag, num: '01' },
+  { id: 'planification', labelEn: 'Planning & inventory', label: 'Planification & stocks', icon: TrendingUp, num: '02' },
+  { id: 'transport', labelEn: 'Transport & documents', label: 'Transport & documents', icon: Truck, num: '03' },
+  { id: 'utilitaires', labelEn: 'Utilities', label: 'Utilitaires', icon: Wrench, num: '04' },
 ];
 
 
@@ -238,7 +238,9 @@ export default function App() {
         {/* Lien court des QR codes (v2) : la langue est dans le lien. */}
         <Route path="/g" element={<QrGuideRoute />} />
         <Route path="/q/:token" element={<Suspense fallback={null}><QuaiGuide /></Suspense>} />
-        <Route path="/en" element={<LoadLandingPage lang="en" />} />
+        <Route path="/en" element={<Landing lang="en" />} />
+        <Route path="/en/tools" element={<AllToolsPage lang="en" />} />
+        <Route path="/en/load-planning-palletizing" element={<LoadLandingPage lang="en" />} />
         <Route path="/a-propos" element={<AboutPage />} />
         <Route path="/en/about" element={<AboutPage lang="en" />} />
         <Route path="/en/loading" element={<I18nProvider lang="en"><Suspense fallback={null}><LoadingGuide /></Suspense></I18nProvider>} />
@@ -269,17 +271,20 @@ function SiteHeader({ lang = 'fr', alt = null }) {
         <Link to={en ? '/en' : '/'} className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
           <Logo />
           <div>
-            <div className="font-bricolage font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">
+            {/* Mobile : nom sur deux lignes, sans slogan (place pour S'inscrire, FR/EN et le menu) */}
+            <div className="sm:hidden font-bricolage font-bold text-[13px] leading-[1.05] tracking-tight">
+              <span className="block" style={{ color: BRAND_COLORS.navy }}>ATELIER</span><span className="block" style={{ color: BRAND_COLORS.blue }}>LOGISTIQUE</span>
+            </div>
+            <div className="hidden sm:block font-bricolage font-bold text-lg tracking-tight whitespace-nowrap">
               <span style={{ color: BRAND_COLORS.navy }}>ATELIER</span> <span style={{ color: BRAND_COLORS.blue }}>LOGISTIQUE</span>
             </div>
-            <div className="font-jetbrains text-[10px] -mt-1 tracking-wider whitespace-nowrap">
+            <div className="hidden sm:block font-jetbrains text-[10px] -mt-1 tracking-wider whitespace-nowrap">
               <span style={{ color: BRAND_COLORS.muted }}>{en ? 'SUPPLY CHAIN' : TAGLINE[0]}</span> <span className="font-semibold" style={{ color: BRAND_COLORS.amber }}>{en ? 'TOOLBOX' : TAGLINE[1]}</span>
             </div>
           </div>
         </Link>
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          <SiteNav lang={lang} />
-          {(en || alt) && <a href={alt ?? '/chargement-palettisation'} hrefLang={en ? 'fr' : 'en'} title={en ? 'Version française' : 'English version'} className="font-jetbrains text-[11px] px-2 py-1 rounded-md border border-slate-300 text-slate-600 hover:text-slate-900">{en ? 'FR' : 'EN'}</a>}
+          <SiteNav lang={lang} switchHref={alt} />
         </div>
       </div>
     </nav>
@@ -297,6 +302,7 @@ function SiteFooter({ lang = 'fr' }) {
             <a href="/en/truck-load-planner" className="hover:text-slate-800">Load planner</a>
             <a href="/en/palletizing-calculator" className="hover:text-slate-800">Pallet calculator</a>
             <a href="/en/capacity" className="hover:text-slate-800">Capacity tables</a>
+            <a href="/en/tools" className="hover:text-slate-800">Tools</a>
             <a href="/en/about" className="hover:text-slate-800">About</a>
             <span>Contact: <a href="mailto:contact@atelierlogistique.com" className="hover:text-slate-800 hover:underline">contact@atelierlogistique.com</a></span>
           </div>
@@ -339,7 +345,7 @@ function ToolTopBar({ id, lang = 'fr' }) {
             </span>
           </a>
           <ChevronRight size={12} className="text-slate-300 shrink-0 hidden sm:block" />
-          <a href={en ? '/en' : '/outils'} className="hover:text-slate-900 shrink-0 hidden sm:inline">{en ? 'Tools' : 'Outils'}</a>
+          <a href={en ? '/en/tools' : '/outils'} className="hover:text-slate-900 shrink-0 hidden sm:inline">{en ? 'Tools' : 'Outils'}</a>
           <ChevronRight size={12} className="text-slate-300 shrink-0" />
           {/* Outils sans titre principal propre : le nom dans le fil d'Ariane sert de <h1> (SEO). */}
           {!en && toolSeo(id) && !toolSeo(id).ownH1
@@ -347,11 +353,7 @@ function ToolTopBar({ id, lang = 'fr' }) {
             : <span className="text-slate-900 truncate text-xs sm:text-sm font-semibold font-bricolage">{name}</span>}
         </div>
         <div className="shrink-0 ml-3 flex items-center gap-3">
-          <SiteNav compact lang={lang} />
-          {other && (
-            <a href={other} hrefLang={en ? 'fr' : 'en'} title={en ? 'Version française' : 'English version'}
-              className="font-jetbrains text-[11px] px-2 py-1 rounded-md border border-slate-300 text-slate-600 hover:text-slate-900">{en ? 'FR' : 'EN'}</a>
-          )}
+          <SiteNav compact lang={lang} switchHref={other ?? null} />
         </div>
       </div>
     </div>
@@ -530,21 +532,22 @@ function Ressources() {
 // LANDING
 // ============================================================
 // Catalogue des outils par famille : accueil (#tools) et page « Tous les outils » (/outils).
-function ToolsCatalog({ onLaunch, title = null, asH1 = false }) {
+function ToolsCatalog({ onLaunch, title = null, asH1 = false, lang = 'fr' }) {
   const H = asH1 ? 'h1' : 'h2';
+  const en = lang === 'en';
   return (
     <section id="tools" className="border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-6 md:px-10 py-20">
         <div className="flex items-baseline justify-between mb-12">
           <div>
-            <div className="font-jetbrains text-xs text-slate-500 mb-3 tracking-wider">{asH1 ? 'L’ÉTABLI COMPLET' : '03 / L’ÉTABLI'}</div>
+            <div className="font-jetbrains text-xs text-slate-500 mb-3 tracking-wider">{asH1 ? (en ? 'THE FULL WORKBENCH' : 'L’ÉTABLI COMPLET') : (en ? '03 / THE WORKBENCH' : '03 / L’ÉTABLI')}</div>
             <H className="font-bricolage font-semibold text-3xl md:text-4xl tracking-tight">
-              {title ?? <>{TOOLS.length} outils, <span style={{ color: BLUE }}>4 familles</span></>}
+              {title ?? (en ? <>{TOOLS.length} tools, <span style={{ color: BLUE }}>4 families</span></> : <>{TOOLS.length} outils, <span style={{ color: BLUE }}>4 familles</span></>)}
             </H>
           </div>
           <div className="hidden md:block font-jetbrains text-xs text-slate-500 text-right">
-            <span style={{ color: BLUE }} className="font-medium">{TOOLS.filter(t => t.status === 'live').length}</span> disponible<br />
-            {TOOLS.filter(t => t.status === 'soon').length} en préparation
+            <span style={{ color: BLUE }} className="font-medium">{TOOLS.filter(t => t.status === 'live').length}</span> {en ? 'available' : 'disponible'}<br />
+            {TOOLS.filter(t => t.status === 'soon').length} {en ? 'coming soon' : 'en préparation'}
           </div>
         </div>
 
@@ -559,12 +562,12 @@ function ToolsCatalog({ onLaunch, title = null, asH1 = false }) {
                     <Icon size={15} style={{ color: BLUE }} strokeWidth={2} />
                   </div>
                   <span className="font-jetbrains text-xs text-slate-400">{cat.num}</span>
-                  <h3 className="font-bricolage font-semibold text-lg text-slate-900">{cat.label}</h3>
-                  <span className="font-jetbrains text-[10px] text-slate-400 ml-auto">{tools.length} outil{tools.length > 1 ? 's' : ''}</span>
+                  <h3 className="font-bricolage font-semibold text-lg text-slate-900">{en ? cat.labelEn : cat.label}</h3>
+                  <span className="font-jetbrains text-[10px] text-slate-400 ml-auto">{tools.length} {en ? (tools.length > 1 ? 'tools' : 'tool') : `outil${tools.length > 1 ? 's' : ''}`}</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {tools.map((tool) => (
-                    <ToolCard key={tool.id} tool={tool} onLaunch={() => tool.status === 'live' && onLaunch(tool.id)} />
+                    <ToolCard key={tool.id} tool={tool} lang={lang} onLaunch={() => tool.status === 'live' && onLaunch(tool.id)} />
                   ))}
                 </div>
               </div>
@@ -629,16 +632,19 @@ function AboutPage({ lang = 'fr' }) {
 }
 
 // Page « Tous les outils » : /outils (pré-rendue pour Google, cible du lien Outils).
-function AllToolsPage() {
-  const navigate = useNavigate();
-  useSeoMeta(ALL_TOOLS_PAGE, ALL_TOOLS_PAGE.path);
+function AllToolsPage({ lang = 'fr' }) {
+  const en = lang === 'en';
+  const P = en ? ALL_TOOLS_PAGE_EN : ALL_TOOLS_PAGE;
+  useSeoMeta(P, P.path);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const go = (id) => { window.location.href = toolHref(id, lang); };
   return (
     <div className="min-h-screen text-slate-900" style={{ background: '#FFFFFF', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <FontsAndStyles />
-      <SiteHeader />
+      <SiteHeader lang={lang} />
       {/* Module chargement + palettisation : une seule entrée vers sa page dédiée */}
       <section className="max-w-7xl mx-auto px-6 md:px-10 pt-14 pb-14">
-        <Link to={LOAD_LANDING_PAGE.path} className="group relative flex flex-col md:flex-row md:items-center gap-5 rounded-2xl p-6 md:p-7 text-white overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-xl"
+        <a href={en ? LOAD_LANDING_PAGE_EN.path : LOAD_LANDING_PAGE.path} className="group relative flex flex-col md:flex-row md:items-center gap-5 rounded-2xl p-6 md:p-7 text-white overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-xl"
           style={{ background: `linear-gradient(120deg, ${BLUE} 0%, #1E293B 100%)` }}>
           <span className="flex gap-2 shrink-0">
             {FEATURED_TOOLS.map((id) => TOOLS.find((t) => t.id === id)).filter(Boolean).map((t) => {
@@ -647,25 +653,31 @@ function AllToolsPage() {
             })}
           </span>
           <span className="min-w-0">
-            <span className="block font-jetbrains text-[11px] tracking-widest" style={{ color: '#FBBF24' }}>MODULE TRANSPORT</span>
-            <span className="block font-bricolage font-semibold text-xl md:text-2xl">Chargement camion 3D + palettisation 3D</span>
-            <span className="block text-sm text-white/80 mt-1">Simulateur, mètres plancher, transporteur le moins cher et contrôle des factures.</span>
+            <span className="block font-jetbrains text-[11px] tracking-widest" style={{ color: '#FBBF24' }}>{en ? 'TRANSPORT MODULE' : 'MODULE TRANSPORT'}</span>
+            <span className="block font-bricolage font-semibold text-xl md:text-2xl">{en ? '3D truck loading + 3D palletising' : 'Chargement camion 3D + palettisation 3D'}</span>
+            <span className="block text-sm text-white/80 mt-1">{en ? 'Simulator, loading meters, cheapest carrier and freight invoice audit.' : 'Simulateur, mètres plancher, transporteur le moins cher et contrôle des factures.'}</span>
           </span>
           <span className="md:ml-auto inline-flex items-center gap-2 font-jetbrains text-xs font-semibold px-4 py-2.5 rounded-lg shrink-0 self-start md:self-center" style={{ background: '#F59E0B', color: '#0F172A' }}>
-            DÉCOUVRIR <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+            {en ? 'DISCOVER' : 'DÉCOUVRIR'} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
           </span>
-        </Link>
+        </a>
       </section>
-      <ToolsCatalog onLaunch={(id) => navigate(`/outils/${id}`)}
-        asH1 title={<>{ALL_TOOLS_PAGE.h1} · <span style={{ color: BLUE }}>{TOOLS.length} outils gratuits</span></>} />
-      <SiteFooter />
+      <ToolsCatalog onLaunch={go} lang={lang}
+        asH1 title={<>{P.h1} · <span style={{ color: BLUE }}>{TOOLS.length} {en ? 'free tools' : 'outils gratuits'}</span></>} />
+      <SiteFooter lang={lang} />
     </div>
   );
 }
 
-function Landing() {
+// Accueil « boîte à outils » : / (français) et /en (anglais, même page traduite).
+function Landing({ lang = 'fr' }) {
   const navigate = useNavigate();
-  const onLaunch = (id) => navigate(`/outils/${id}`);
+  const en = lang === 'en';
+  const T = (fr, eng) => (en ? eng : fr);
+  // Outils traduits : version anglaise ; les autres s'ouvrent en français.
+  const onLaunch = (id) => { if (en) window.location.href = toolHref(id, 'en'); else navigate(`/outils/${id}`); };
+  useSeoMeta(en ? HOME_PAGE_EN : null, '/en');
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   // Compatibilité liens historiques : /?tool=ddmrp → /outils/ddmrp
   useEffect(() => {
@@ -681,21 +693,23 @@ function Landing() {
     <div className="min-h-screen text-slate-900" style={{ background: '#FFFFFF', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <FontsAndStyles />
 
-      <SiteHeader />
+      <SiteHeader lang={lang} />
 
       <section className="relative max-w-7xl mx-auto px-6 md:px-10 pt-20 md:pt-28 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
           <div className="lg:col-span-8">
             <div className="font-jetbrains text-xs mb-6 flex items-center gap-2 tracking-wider" style={{ color: BLUE }}>
               <span>●</span>
-              <span>L'OUTILLAGE LOGISTIQUE — ÉDITION 2023</span>
+              <span>{T('L\'OUTILLAGE LOGISTIQUE — ÉDITION 2023', 'THE LOGISTICS TOOLKIT — 2023 EDITION')}</span>
             </div>
             <h1 className="font-bricolage font-bold text-5xl md:text-7xl lg:text-[5.5rem] leading-[0.95] mb-8 tracking-tight">
-              Des outils <em className="italic font-normal text-slate-400">précis</em>
-              <br />pour la supply <span style={{ color: BLUE }}>chain.</span>
+              {en
+                ? <><em className="italic font-normal text-slate-400">Precise</em> tools<br />for the supply <span style={{ color: BLUE }}>chain.</span></>
+                : <>Des outils <em className="italic font-normal text-slate-400">précis</em><br />pour la supply <span style={{ color: BLUE }}>chain.</span></>}
             </h1>
             <p className="text-slate-600 text-lg md:text-xl max-w-2xl leading-relaxed">
-              Une boîte à outils web pour les professionnels de la logistique. Étiquettes ZPL, codes-barres, palettisation, stock de sécurité, Incoterms — tout dans votre navigateur, sans installation, sans compte.
+              {T('Une boîte à outils web pour les professionnels de la logistique. Étiquettes ZPL, codes-barres, palettisation, stock de sécurité, Incoterms — tout dans votre navigateur, sans installation, sans compte.',
+                'A web toolbox for logistics professionals. ZPL labels, barcodes, palletising, safety stock, Incoterms — all in your browser, nothing to install, no account.')}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-10 font-jetbrains text-xs">
               <a
@@ -703,23 +717,23 @@ function Landing() {
                 className="px-5 py-3 rounded-md font-medium transition-all hover:translate-y-[-1px] flex items-center gap-2 text-white"
                 style={{ background: BLUE }}
               >
-                VOIR L'ÉTABLI
+                {T('VOIR L\'ÉTABLI', 'SEE THE WORKBENCH')}
                 <ArrowRight size={13} />
               </a>
               <a href="#how" className="px-5 py-3 rounded-md font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all">
-                COMMENT ÇA MARCHE
+                {T('COMMENT ÇA MARCHE', 'HOW IT WORKS')}
               </a>
             </div>
           </div>
 
           <div className="lg:col-span-4 hidden lg:block">
             <div className="border border-slate-200 rounded-xl p-6 bg-white shadow-sm">
-              <div className="font-jetbrains text-[10px] text-slate-400 tracking-wider mb-4">ÉTAT DE L'ATELIER</div>
+              <div className="font-jetbrains text-[10px] text-slate-400 tracking-wider mb-4">{T('ÉTAT DE L\'ATELIER', 'WORKSHOP STATUS')}</div>
               <div className="space-y-3">
                 {[
-                  { l: 'Outils actifs', v: `${TOOLS.filter(t => t.status === 'live').length} / ${TOOLS.length}` },
-                  { l: 'Mode', v: 'navigateur' },
-                  { l: 'Confidentialité', v: '100% local' },
+                  { l: T('Outils actifs', 'Active tools'), v: `${TOOLS.filter(t => t.status === 'live').length} / ${TOOLS.length}` },
+                  { l: 'Mode', v: T('navigateur', 'browser') },
+                  { l: T('Confidentialité', 'Privacy'), v: '100% local' },
                   { l: 'Version', v: '0.2' },
                 ].map((r, i) => (
                   <div key={i} className="flex items-center justify-between font-jetbrains text-xs">
@@ -737,10 +751,10 @@ function Landing() {
 
         <div className="mt-20 grid grid-cols-2 md:grid-cols-4 border-y border-slate-200">
           {[
-            { k: '09', v: 'outils opérationnels', d: 'toute la chaîne logistique' },
-            { k: '04', v: 'familles métiers', d: 'marquage, stocks, transport...' },
-            { k: '100%', v: 'navigateur', d: 'aucune installation requise' },
-            { k: '∞', v: 'usages', d: 'sans compte, sans envoi cloud' },
+            { k: '09', v: T('outils opérationnels', 'working tools'), d: T('toute la chaîne logistique', 'the whole logistics chain') },
+            { k: '04', v: T('familles métiers', 'job families'), d: T('marquage, stocks, transport...', 'marking, inventory, transport...') },
+            { k: '100%', v: T('navigateur', 'browser'), d: T('aucune installation requise', 'nothing to install') },
+            { k: '∞', v: T('usages', 'uses'), d: T('sans compte, sans envoi cloud', 'no account, no cloud upload') },
           ].map((s, i) => (
             <div key={i} className={`p-6 ${i > 0 ? 'md:border-l border-slate-200' : ''} ${i === 2 || i === 3 ? 'border-t md:border-t-0 border-slate-200' : ''} ${i === 1 ? 'border-l border-slate-200' : ''}`}>
               <div className="font-bricolage text-3xl md:text-4xl font-bold mb-1" style={{ color: BLUE }}>{s.k}</div>
@@ -752,17 +766,18 @@ function Landing() {
       </section>
 
       {/* Bannière phare : palettisation + chargement 3D */}
-      <LoadHeroBanner onLaunch={onLaunch} />
+      <LoadHeroBanner onLaunch={onLaunch} lang={lang} />
 
       <section id="how" className="border-t border-slate-200 bg-slate-50">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-20">
           <div className="text-center md:text-left max-w-3xl mx-auto md:mx-0 mb-12">
-            <div className="font-jetbrains text-xs text-slate-500 mb-3 tracking-wider">02 / PARCOURS LOGISTIQUE</div>
+            <div className="font-jetbrains text-xs text-slate-500 mb-3 tracking-wider">{T('02 / PARCOURS LOGISTIQUE', '02 / THE LOGISTICS FLOW')}</div>
             <h2 className="font-bricolage font-semibold text-3xl md:text-4xl tracking-tight mb-4">
-              Toute la chaîne logistique,<br /><span style={{ color: BLUE }}>dans votre navigateur.</span>
+              {T('Toute la chaîne logistique,', 'The whole logistics chain,')}<br /><span style={{ color: BLUE }}>{T('dans votre navigateur.', 'in your browser.')}</span>
             </h2>
             <p className="text-slate-600 leading-relaxed">
-              De la conception du conditionnement jusqu'à la mesure de la performance livraison, chaque maillon de votre supply chain dispose de son outil dédié. Sans installation, sans création de compte, sans envoi de données vers un cloud tiers — vos paramètres restent dans votre navigateur.
+              {T('De la conception du conditionnement jusqu\'à la mesure de la performance livraison, chaque maillon de votre supply chain dispose de son outil dédié. Sans installation, sans création de compte, sans envoi de données vers un cloud tiers — vos paramètres restent dans votre navigateur.',
+                'From packaging design to delivery performance, every link of your supply chain has its own tool. Nothing to install, no account, no data sent to a third-party cloud — your settings stay in your browser.')}
             </p>
           </div>
 
@@ -770,39 +785,39 @@ function Landing() {
             {[
               {
                 num: '01', icon: Box,
-                title: 'Conditionner',
-                description: 'Dimensionnez le packaging et l\'optimisation du chargement, du carton au camion.',
+                title: T('Conditionner', 'Pack'),
+                description: T('Dimensionnez le packaging et l\'optimisation du chargement, du carton au camion.', 'Size packaging and optimise loading, from carton to truck.'),
                 color: '#F59E0B', colorLight: '#FEF3C7', colorBorder: '#FDE68A',
                 tools: [
-                  { name: 'Palettisation 3D', id: 'pallet' },
-                  { name: 'Optimiseur de chargement 3D', id: 'optimiseur-chargement' },
-                  { name: 'Convertisseur cascade', id: 'units' },
+                  { name: T('Palettisation 3D', '3D pallet calculator'), id: 'pallet' },
+                  { name: T('Optimiseur de chargement 3D', '3D truck load planner'), id: 'optimiseur-chargement' },
+                  { name: T('Convertisseur cascade', 'Unit converter'), id: 'units' },
                 ],
               },
               {
                 num: '02', icon: Tag,
-                title: 'Marquer',
-                description: 'Générez étiquettes Zebra, codes-barres et QR codes aux normes industrielles.',
+                title: T('Marquer', 'Mark'),
+                description: T('Générez étiquettes Zebra, codes-barres et QR codes aux normes industrielles.', 'Generate Zebra labels, barcodes and QR codes to industry standards.'),
                 color: BLUE, colorLight: BLUE_LIGHT, colorBorder: '#BFDBFE',
                 tools: [
                   { name: 'ZPL Viewer', id: 'zpl' },
-                  { name: 'Codes-barres GS1', id: 'barcode' },
+                  { name: T('Codes-barres GS1', 'GS1 barcodes'), id: 'barcode' },
                 ],
               },
               {
                 num: '03', icon: Warehouse,
-                title: 'Planifier',
-                description: 'Dimensionnez vos buffers à partir de vos historiques de ventes ERP.',
+                title: T('Planifier', 'Plan'),
+                description: T('Dimensionnez vos buffers à partir de vos historiques de ventes ERP.', 'Size your buffers from your ERP sales history.'),
                 color: '#0D9488', colorLight: '#CCFBF1', colorBorder: '#99F6E4',
                 tools: [
-                  { name: 'Stock de sécurité', id: 'safety' },
-                  { name: 'Buffers DDMRP', id: 'ddmrp' },
+                  { name: T('Stock de sécurité', 'Safety stock'), id: 'safety' },
+                  { name: T('Buffers DDMRP', 'DDMRP buffers'), id: 'ddmrp' },
                 ],
               },
               {
                 num: '04', icon: Truck,
-                title: 'Expédier',
-                description: 'Préparez vos documents de transport routier international.',
+                title: T('Expédier', 'Ship'),
+                description: T('Préparez vos documents de transport routier international.', 'Prepare your international road transport documents.'),
                 color: '#7C3AED', colorLight: '#EDE9FE', colorBorder: '#DDD6FE',
                 tools: [
                   { name: 'Incoterms 2020', id: 'incoterms' },
@@ -811,8 +826,8 @@ function Landing() {
               },
               {
                 num: '05', icon: Calculator,
-                title: 'Mesurer',
-                description: 'Analysez vos performances de livraison avec les KPIs de référence.',
+                title: T('Mesurer', 'Measure'),
+                description: T('Analysez vos performances de livraison avec les KPIs de référence.', 'Analyse delivery performance with the reference KPIs.'),
                 color: '#E11D48', colorLight: '#FFE4E6', colorBorder: '#FECDD3',
                 tools: [
                   { name: 'OTIF / SLA', id: 'sla' },
@@ -863,36 +878,40 @@ function Landing() {
 
           <div className="mt-14 pt-8 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">CONÇU POUR</div>
-              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">Les professionnels de la supply chain</h4>
+              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">{T('CONÇU POUR', 'BUILT FOR')}</div>
+              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">{T('Les professionnels de la supply chain', 'Supply chain professionals')}</h4>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Responsables logistique, planificateurs, consultants ERP, opérationnels d'entrepôt et chargés d'expédition. Pensé pour le travail terrain : ouvert en un clic, résultat en quelques secondes, exportable vers Excel ou PDF.
+                {T('Responsables logistique, planificateurs, consultants ERP, opérationnels d\'entrepôt et chargés d\'expédition. Pensé pour le travail terrain : ouvert en un clic, résultat en quelques secondes, exportable vers Excel ou PDF.',
+                  'Logistics managers, planners, ERP consultants, warehouse and shipping teams. Built for the shop floor: one click to open, results in seconds, export to Excel or PDF.')}
               </p>
             </div>
             <div>
-              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">CONFORME AUX STANDARDS</div>
-              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">Normes internationales respectées</h4>
+              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">{T('CONFORME AUX STANDARDS', 'STANDARDS-COMPLIANT')}</div>
+              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">{T('Normes internationales respectées', 'International standards')}</h4>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Codes-barres <strong>GS1</strong> (Code 128, GS1-128, ITF-14, GTIN, QR, DataMatrix), méthodologie <strong>DDMRP</strong> Demand Driven Institute, <strong>Incoterms 2020</strong> ICC, lettre de voiture <strong>CMR Genève 1956</strong> et eCMR (règlement européen <strong>eFTI 2026</strong>), palettes <strong>EUR / GMA / ISO</strong>, conteneurs maritimes 20'/40'/HC.
+                {en
+                  ? <><strong>GS1</strong> barcodes (Code 128, GS1-128, ITF-14, GTIN, QR, DataMatrix), Demand Driven Institute <strong>DDMRP</strong> method, ICC <strong>Incoterms 2020</strong>, <strong>CMR Geneva 1956</strong> consignment note and eCMR (EU <strong>eFTI 2026</strong> regulation), <strong>EUR / GMA / ISO</strong> pallets, 20'/40'/HC containers.</>
+                  : <>Codes-barres <strong>GS1</strong> (Code 128, GS1-128, ITF-14, GTIN, QR, DataMatrix), méthodologie <strong>DDMRP</strong> Demand Driven Institute, <strong>Incoterms 2020</strong> ICC, lettre de voiture <strong>CMR Genève 1956</strong> et eCMR (règlement européen <strong>eFTI 2026</strong>), palettes <strong>EUR / GMA / ISO</strong>, conteneurs maritimes 20'/40'/HC.</>}
               </p>
             </div>
             <div>
-              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">CONFIDENTIALITÉ</div>
-              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">Données 100 % en local</h4>
+              <div className="font-jetbrains text-[10px] text-slate-500 tracking-wider mb-2.5">{T('CONFIDENTIALITÉ', 'PRIVACY')}</div>
+              <h4 className="font-bricolage font-semibold text-base mb-2 text-slate-900">{T('Données 100 % en local', '100% local data')}</h4>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Tous les traitements s'exécutent dans votre navigateur : aucun fichier n'est envoyé sur un serveur, aucune donnée client ne transite via une API tierce. Idéal pour les missions de conseil chez des donneurs d'ordre exigeants en matière de confidentialité.
+                {T('Tous les traitements s\'exécutent dans votre navigateur : aucun fichier n\'est envoyé sur un serveur, aucune donnée client ne transite via une API tierce. Idéal pour les missions de conseil chez des donneurs d\'ordre exigeants en matière de confidentialité.',
+                  'Everything runs in your browser: no file is sent to a server, no customer data goes through a third-party API. Ideal for consulting work with clients who are strict about confidentiality.')}
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <ToolsCatalog onLaunch={onLaunch} />
+      <ToolsCatalog onLaunch={onLaunch} lang={lang} />
 
-      {/* Audit Flash : en bas, juste avant les guides */}
-      <AuditBanner onLaunch={onLaunch} />
+      {/* Audit Flash et guides : en français seulement (outil et articles non traduits) */}
+      {!en && <AuditBanner onLaunch={onLaunch} />}
 
-      <section id="ressources" className="border-t border-slate-200 bg-slate-50">
+      {!en && <section id="ressources" className="border-t border-slate-200 bg-slate-50">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-20">
           <div className="flex items-end justify-between mb-12 gap-6">
             <div>
@@ -943,14 +962,16 @@ function Landing() {
             <ArrowRight size={12} />
           </Link>
         </div>
-      </section>
+      </section>}
 
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </div>
   );
 }
 
-function ToolCard({ tool, onLaunch }) {
+function ToolCard({ tool, onLaunch, lang = 'fr' }) {
+  const en = lang === 'en';
+  const frOnly = en && !TOOL_PATHS[tool.id]?.en; // outil pas encore traduit : il s'ouvre en français
   const isLive = tool.status === 'live';
   const Icon = tool.icon;
   const catColors = {
@@ -982,23 +1003,23 @@ function ToolCard({ tool, onLaunch }) {
         </div>
         {isLive ? (
           <span className="font-jetbrains text-[10px] tracking-widest px-2 py-1 rounded-md" style={{ background: c.light, color: c.color }}>
-            ● LIVE
+            ● LIVE{frOnly ? ' · FR' : ''}
           </span>
         ) : (
           <span className="font-jetbrains text-[10px] tracking-widest px-2 py-1 rounded-md bg-slate-100 text-slate-400">
-            BIENTÔT
+            {en ? 'SOON' : 'BIENTÔT'}
           </span>
         )}
       </div>
       <div className="font-bricolage font-semibold text-lg mb-1.5" style={{ color: isLive ? '#0F172A' : '#94A3B8' }}>
-        {tool.name}
+        {en ? tool.nameEn : tool.name}
       </div>
       <div className="text-sm text-slate-500 leading-relaxed mb-5 min-h-[2.5rem]">
-        {tool.desc}
+        {en ? tool.descEn : tool.desc}
       </div>
       {isLive && (
         <div className="font-jetbrains text-xs flex items-center gap-1.5 transition-transform group-hover:translate-x-1" style={{ color: c.color }}>
-          OUVRIR L'OUTIL
+          {en ? (frOnly ? 'OPEN (IN FRENCH)' : 'OPEN THE TOOL') : 'OUVRIR L\'OUTIL'}
           <ArrowRight size={12} />
         </div>
       )}
