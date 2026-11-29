@@ -99,3 +99,18 @@ describe('zones de la table de référence (comme les tournées)', () => {
     expect((quote(h, { billing: 'weight', tariff: t }) as any).error).toMatch(/pas de zone/);
   });
 });
+
+describe('plafond par zone (prix d’un lot complet)', () => {
+  const t: Tariff = { mode: 'whole', zones: [{ code: 'Z1', match: '' }], bands: [{ upTo: 99, prices: [22] }, { upTo: 3000, prices: [7] }], min: [35], max: [900] };
+  const f = (kg: number) => factsOf({ ldm: 9.4, weight: kg, volume: 30, packed: 22 }, { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, month: '2026-11' })!;
+  it('sous le plafond : prix de la grille ; au-dessus : plafond ; au-delà de la grille : plafond', () => {
+    expect((quote(f(1000), { billing: 'weight', kgPerLdm: 0, tariff: t }) as any).base).toBe(70);
+    const q = quote(f(2500), { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any; // 16 450 kg taxables : hors grille
+    expect(q.base).toBe(900); expect(q.byDest[0].capApplied).toBe(true);
+    expect((quote(f(2500), { billing: 'weight', kgPerLdm: 1750, tariff: { ...t, max: undefined } }) as any).error).toMatch(/Au-delà/);
+  });
+  it('collage : « Plafond » et « Maximum de perception » reconnus avant « Minimum »', () => {
+    const p = parseTariffTable('Tranche\tZ1\tZ2\n0-99 kg\t22\t28\nMinimum de perception\t35\t45\nMaximum de perception\t900\t1100') as any;
+    expect(p.min).toEqual([35, 45]); expect(p.max).toEqual([900, 1100]);
+  });
+});

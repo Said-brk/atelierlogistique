@@ -53,7 +53,7 @@ function quoteDetail(q, zones = []) {
   const lines = [];
   if (q.lines) q.lines.forEach((l) => lines.push(tr('{n} × {label} à {price}', { n: l.count, label: l.label, price: eur(l.price) })));
   else if (q.byDest) {
-    q.byDest.forEach((d) => lines.push(`${d.agency} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}`));
+    q.byDest.forEach((d) => lines.push(`${d.agency} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}${d.capApplied ? ` (${tr('plafond')})` : ''}`));
     if (q.byDest.length > 1) lines.push(`${tr('Total transport')} → ${eur(q.base)}`);
   } else lines.push(`${q.qty.toLocaleString(numLocale())} ${tr(q.unit)} → ${eur(q.base)}`);
   if (q.taxable && !q.byDest) lines.push(tr('Poids taxable : {w} ({by})', { w: fmtWeight(q.taxable.kg), by: { real: tr('poids réel'), volume: tr('volume'), floor: tr('plancher') }[q.taxable.by] }));

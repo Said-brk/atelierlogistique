@@ -722,6 +722,12 @@ const en: Record<string, string> = {
   "Espace encore vide : ajoutez des exemples (agences, zones, transporteurs avec tarifs, 2 chargements, 2 palettisations) pour découvrir l’outil.": "Workspace still empty: add examples (locations, zones, carriers with rates, 2 loads, 2 palletisations) to discover the tool.",
   "Données de démonstration ajoutées.": "Demo data added.",
   "Ajouter les données de démonstration": "Add demo data",
+  "Plafond invalide.": "Invalid cap.",
+  "Zone {z} : plafond inférieur au minimum.": "Zone {z}: cap lower than the minimum.",
+  "Prix d’un camion complet : le coût de la zone ne le dépasse jamais, même au-delà de la dernière tranche.": "Price of a full truck: the zone's cost never exceeds it, even beyond the last bracket.",
+  "Plafond": "Cap",
+  "plafond": "cap",
+  "Copiez le tableau (Excel, Google Sheets, PDF ou tableau Markdown) : 1re ligne = zones, puis une ligne par tranche (« 0–99 kg », « 100–299 kg »…). Lignes « Minimum », « Plafond » et « Surcharge gazole » reconnues.": "Copy the table (Excel, Google Sheets, PDF or Markdown table): first row = zones, then one row per bracket (“0–99 kg”, “100–299 kg”…). “Minimum”, “Cap” and “Fuel surcharge” rows are recognized.",
 };
 
 export default en;

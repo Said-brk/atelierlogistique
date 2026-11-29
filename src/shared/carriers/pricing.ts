@@ -92,7 +92,7 @@ export interface Quote {
   fuelPct?: number;
   fuelMonth?: string | null;
   /** Grille zones × tranches : détail par destination (ou une ligne pour le chargement entier). */
-  byDest?: { agency: string; zone: string; qty: number; unit: string; price: number; minApplied: boolean }[];
+  byDest?: { agency: string; zone: string; qty: number; unit: string; price: number; minApplied: boolean; capApplied?: boolean }[];
   /** Grille zones × tranches : par destination (messagerie) ou chargement entier (affrètement). */
   mode?: 'per_dest' | 'whole';
 }
@@ -199,33 +199,37 @@ function tariffQuote(facts: LoadFacts, c: CarrierData, t: Tariff): QuoteResult {
     }
   }
   const minOf = (z: number) => { const m = t.min?.[z]; return m != null && Number.isFinite(Number(m)) ? Number(m) : num(c.minCharge); };
+  // Plafond de la zone (prix d'un lot complet) : jamais dépassé, minimum compris.
+  const capOf = (z: number) => { const m = t.max?.[z]; return m != null && Number.isFinite(Number(m)) && Number(m) > 0 ? Number(m) : Infinity; };
+  const bound = (z: number, p: number) => { const m = minOf(z); const cap = capOf(z); const v = Math.min(Math.max(p, m), cap); return { price: v, min: m > p && v === m, cap: cap < Math.max(p, m) }; };
   const byDest: NonNullable<Quote['byDest']> = [];
   let base = 0; let qty = 0; let unit = ''; let taxable: Quote['taxable'];
   if (t.mode === 'whole') {
     const b = basisQty(basis, { ...facts, pallets: facts.pallets ?? null }, c);
     if (!b) return { error: tr('Mètres plancher non calculés : lancez le calcul du plan.') };
-    let best: { z: number; price: number; min: boolean } | null = null;
+    let best: { z: number; price: number; min: boolean; cap: boolean } | null = null;
     for (const d of dests) {
       const z = zoneOf(d);
-      const p = tariffPrice(t, z, b.qty, b.units, basis);
-      if ('error' in p) return p;
-      const m = minOf(z); const price = Math.max(p.price, m);
-      if (!best || price > best.price) best = { z, price, min: m > p.price };
+      // Au-delà de la grille : le plafond de la zone (lot complet) s'applique s'il existe.
+      const p0 = tariffPrice(t, z, b.qty, b.units, basis);
+      if ('error' in p0 && capOf(z) === Infinity) return p0;
+      const r = 'error' in p0 ? { price: capOf(z), min: false, cap: true } : bound(z, p0.price);
+      if (!best || r.price > best.price) best = { z, price: r.price, min: r.min, cap: r.cap };
     }
     base = best!.price; qty = b.qty; unit = b.unit;
     if (basis === 'weight') taxable = { kg: b.qty, by: (b as { by: 'real' | 'floor' | 'volume' }).by };
-    byDest.push({ agency: dests.length > 1 ? tr('{n} destinations', { n: dests.length }) : (dests[0].agency || dests[0].tour || ''), zone: t.zones[best!.z].code, qty: b.qty, unit: b.unit, price: r2(best!.price), minApplied: best!.min });
+    byDest.push({ agency: dests.length > 1 ? tr('{n} destinations', { n: dests.length }) : (dests[0].agency || dests[0].tour || ''), zone: t.zones[best!.z].code, qty: b.qty, unit: b.unit, price: r2(best!.price), minApplied: best!.min, capApplied: best!.cap });
   } else {
     const loads = destLoads(facts, dests);
     for (let i = 0; i < dests.length; i += 1) {
       const d = dests[i]; const z = zoneOf(d);
       const b = basisQty(basis, loads[i], c);
       if (!b) return { error: tr('Mètres plancher non calculés : lancez le calcul du plan.') };
-      const p = tariffPrice(t, z, b.qty, b.units, basis);
-      if ('error' in p) return { error: `${d.agency || d.tour || ''} : ${p.error}` };
-      const m = minOf(z); const price = Math.max(p.price, m);
-      byDest.push({ agency: d.agency || d.tour || '', zone: t.zones[z].code, qty: b.qty, unit: b.unit, price: r2(price), minApplied: m > p.price });
-      base += price; qty += b.qty; unit = b.unit;
+      const p0 = tariffPrice(t, z, b.qty, b.units, basis);
+      if ('error' in p0 && capOf(z) === Infinity) return { error: `${d.agency || d.tour || ''} : ${p0.error}` };
+      const r = 'error' in p0 ? { price: capOf(z), min: false, cap: true } : bound(z, p0.price);
+      byDest.push({ agency: d.agency || d.tour || '', zone: t.zones[z].code, qty: b.qty, unit: b.unit, price: r2(r.price), minApplied: r.min, capApplied: r.cap });
+      base += r.price; qty += b.qty; unit = b.unit;
     }
     if (basis === 'weight') taxable = { kg: qty, by: 'real' };
   }

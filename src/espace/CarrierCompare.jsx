@@ -11,7 +11,7 @@ const eur = (n) => fmtMoney(n, { min: Number.isInteger(Math.round(n * 100) / 100
 /** Détail court d'un devis : par destination (grille zones × tranches), par véhicule (forfait) ou quantité × tarif. */
 function detailLines(q, zones) {
   const zl = (c) => zones.find((z) => z.code === c)?.label ?? c;
-  if (q.byDest) return q.byDest.map((d) => `${d.agency || '—'} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}`);
+  if (q.byDest) return q.byDest.map((d) => `${d.agency || '—'} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}${d.capApplied ? ` (${tr('plafond')})` : ''}`);
   if (q.lines) return q.lines.map((l) => tr('{n} × {label} à {price}', { n: l.count, label: l.label, price: eur(l.price) }));
   return [`${q.qty.toLocaleString(numLocale())} ${tr(q.unit)}${q.rate != null ? ` × ${eur(q.rate)}` : ''}${q.minApplied ? ` (${tr('minimum')})` : ''}`];
 }

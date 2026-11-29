@@ -12,7 +12,7 @@ import { currencySymbol } from '../shared/units/units';
 const cell = 'w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm font-jetbrains text-right focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-slate-50';
 const txt = (v) => (v == null ? '' : String(v));
 
-export const EMPTY_TARIFF = { on: false, mode: 'per_dest', zones: [], bands: [], min: [] };
+export const EMPTY_TARIFF = { on: false, mode: 'per_dest', zones: [], bands: [], min: [], max: [] };
 
 /** Donnée enregistrée → valeur de formulaire. */
 export function tariffForm(t) {
@@ -23,7 +23,7 @@ export function tariffForm(t) {
     on: true, mode: t.mode === 'whole' ? 'whole' : 'per_dest',
     zones: (t.zones ?? []).map((z) => ({ code: z.code ?? '', match: z.match ?? '' })),
     bands: (t.bands ?? []).map((b) => ({ upTo: txt(b.upTo), prices: pad(b.prices), flat: !!b.flat })),
-    min: pad(t.min),
+    min: pad(t.min), max: pad(t.max),
   };
 }
 
@@ -58,7 +58,10 @@ export function tariffData(f) {
   if (!bands.length) return { error: tr('Ajoutez au moins une tranche avec ses prix.') };
   const min = f.min.map(parseNum);
   if (min.some((p) => p != null && (!Number.isFinite(p) || p < 0))) return { error: tr('Minimum invalide.') };
-  return { value: { mode: f.mode, zones, bands, min }, create };
+  const max = (f.max ?? []).map(parseNum);
+  if (max.some((p) => p != null && (!Number.isFinite(p) || p <= 0))) return { error: tr('Plafond invalide.') };
+  for (let i = 0; i < zones.length; i += 1) if (max[i] != null && min[i] != null && max[i] < min[i]) return { error: tr('Zone {z} : plafond inférieur au minimum.', { z: zones[i].code }) };
+  return { value: { mode: f.mode, zones, bands, min, ...(max.some((x) => x != null) ? { max } : {}) }, create };
 }
 
 /** Code de zone libre à partir d'un nom (« Zone 1 » → « ZONE-1 »). */
@@ -85,11 +88,11 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
   const free = zoneItems.filter((z) => !used.has(z.code));
   const addZone = () => set({
     zones: [...v.zones, { code: free[0]?.code ?? '', match: '' }],
-    bands: v.bands.map((b) => ({ ...b, prices: [...b.prices, ''] })), min: [...v.min, ''],
+    bands: v.bands.map((b) => ({ ...b, prices: [...b.prices, ''] })), min: [...v.min, ''], max: [...(v.max ?? v.min.map(() => '')), ''],
   });
   const delZone = (i) => set({
     zones: v.zones.filter((_, j) => j !== i),
-    bands: v.bands.map((b) => ({ ...b, prices: b.prices.filter((_, j) => j !== i) })), min: v.min.filter((_, j) => j !== i),
+    bands: v.bands.map((b) => ({ ...b, prices: b.prices.filter((_, j) => j !== i) })), min: v.min.filter((_, j) => j !== i), max: (v.max ?? []).filter((_, j) => j !== i),
   });
   const setZone = (i, p) => set({ zones: v.zones.map((z, j) => (j === i ? { ...z, ...p } : z)) });
   const setBand = (i, p) => set({ bands: v.bands.map((b, j) => (j === i ? { ...b, ...p } : b)) });
@@ -112,6 +115,7 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
       zones,
       bands: r.bands.map((b) => ({ upTo: txt(b.upTo), prices: b.prices.map(txt), flat: !!b.flat })),
       min: r.min ? r.min.map(txt) : r.zones.map(() => ''),
+      max: r.max ? r.max.map(txt) : r.zones.map(() => ''),
     });
     if (r.fuelPct != null) onFuel?.(String(r.fuelPct));
     setPaste(null); setPasteErr('');
@@ -146,7 +150,7 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
           {paste != null && (
             <div className="space-y-1.5">
               <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} className="w-full rounded-md border border-slate-300 p-2 text-xs font-jetbrains"
-                placeholder={tr('Copiez le tableau (Excel, Google Sheets, PDF ou tableau Markdown) : 1re ligne = zones, puis une ligne par tranche (« 0–99 kg », « 100–299 kg »…). Lignes « Minimum » et « Surcharge gazole » reconnues.')} />
+                placeholder={tr('Copiez le tableau (Excel, Google Sheets, PDF ou tableau Markdown) : 1re ligne = zones, puis une ligne par tranche (« 0–99 kg », « 100–299 kg »…). Lignes « Minimum », « Plafond » et « Surcharge gazole » reconnues.')} />
               {pasteErr && <div className="text-xs text-red-700">{pasteErr}</div>}
               <button type="button" onClick={importPaste} disabled={!paste.trim()} className="rounded-md bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 disabled:opacity-50">{tr('Remplir la grille')}</button>
             </div>
@@ -202,6 +206,13 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
                   <td className="pr-2 pt-1.5 text-slate-600 whitespace-nowrap">{tr('Minimum')} ({currencySymbol()})</td>
                   {v.zones.map((_, z) => (
                     <td key={z} className="px-1 pt-1.5"><input value={v.min[z] ?? ''} onChange={(e) => set({ min: v.min.map((p, j) => (j === z ? e.target.value : p)) })} disabled={disabled} inputMode="decimal" placeholder="—" className={cell} /></td>
+                  ))}
+                  <td /><td />
+                </tr>
+                <tr>
+                  <td className="pr-2 pt-1.5 text-slate-600 whitespace-nowrap" title={tr('Prix d’un camion complet : le coût de la zone ne le dépasse jamais, même au-delà de la dernière tranche.')}>{tr('Plafond')} ({currencySymbol()})</td>
+                  {v.zones.map((_, z) => (
+                    <td key={z} className="px-1 pt-1.5"><input value={v.max?.[z] ?? ''} onChange={(e) => set({ max: v.zones.map((__, j) => (j === z ? e.target.value : (v.max?.[j] ?? ''))) })} disabled={disabled} inputMode="decimal" placeholder="—" className={cell} /></td>
                   ))}
                   <td /><td />
                 </tr>

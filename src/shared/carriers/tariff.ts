@@ -5,7 +5,7 @@
 //    postaux encore reconnus.)
 //  • Tranches : selon la base de facturation du transporteur — poids taxable (kg), palettes ou MPL.
 //    Prix d'une case : aux 100 kg / à la palette / au MPL, ou forfait de la tranche.
-//  • Minimum de perception par zone.
+//  • Minimum de perception et plafond par zone (plafond : prix d'un lot complet, au-delà duquel on ne paie pas plus).
 //  • Calcul : par destination (messagerie : chaque destination facturée à part, puis additionnée)
 //    ou sur le chargement entier (affrètement : zone la plus chère des destinations).
 
@@ -14,7 +14,8 @@ import { t as tr } from '../i18n/core';
 export type TariffMode = 'per_dest' | 'whole';
 export interface TariffZone { code: string; match: string }
 export interface TariffBand { upTo: number | null; prices: (number | null)[]; flat?: boolean }
-export interface Tariff { mode: TariffMode; zones: TariffZone[]; bands: TariffBand[]; min?: (number | null)[] }
+/** min : minimum de perception par zone ; max : plafond par zone (au-delà, jamais plus que le prix d'un camion complet). */
+export interface Tariff { mode: TariffMode; zones: TariffZone[]; bands: TariffBand[]; min?: (number | null)[]; max?: (number | null)[] }
 
 export const usableTariff = (t: Tariff | null | undefined): t is Tariff => !!t && Array.isArray(t.zones) && t.zones.length > 0 && Array.isArray(t.bands) && t.bands.length > 0;
 
@@ -119,7 +120,7 @@ export function upperBoundOf(label: string): number | null {
   return nums.length ? nums[nums.length - 1] : null;
 }
 
-export interface PastedTariff { zones: string[]; bands: TariffBand[]; min: (number | null)[] | null; fuelPct: number | null }
+export interface PastedTariff { zones: string[]; bands: TariffBand[]; min: (number | null)[] | null; max: (number | null)[] | null; fuelPct: number | null }
 /**
  * Tableau collé (Excel, Google Sheets, CSV « ; » ou tableau Markdown) : 1re ligne = zones,
  * lignes suivantes = tranches ; lignes « Minimum » et « Gazole » reconnues.
@@ -135,10 +136,11 @@ export function parseTariffTable(text: string): PastedTariff | { error: string }
   });
   if (cells.length < 2 || cells[0].length < 2) return { error: tr('Collez au moins une ligne d’en-tête (zones) et une ligne de tranche.') };
   const zones = cells[0].slice(1).filter(Boolean);
-  const bands: TariffBand[] = []; let min: (number | null)[] | null = null; let fuelPct: number | null = null;
+  const bands: TariffBand[] = []; let min: (number | null)[] | null = null; let max: (number | null)[] | null = null; let fuelPct: number | null = null;
   for (const row of cells.slice(1)) {
     const label = row[0] ?? '';
     const vals = zones.map((_, i) => numIn(row[i + 1] ?? ''));
+    if (/plafond|maximum|maxi\b|max\.|cap\b|ceiling/i.test(label)) { max = vals; continue; }
     if (/minimum|mini\b|min\.|perception/i.test(label)) { min = vals; continue; }
     if (/gazole|gasoil|fuel|carburant/i.test(label)) { fuelPct = vals.find((v) => v != null) ?? null; continue; }
     bands.push({ upTo: upperBoundOf(label), prices: vals, flat: /forfait|flat/i.test(label) });
@@ -146,5 +148,5 @@ export function parseTariffTable(text: string): PastedTariff | { error: string }
   if (!bands.length) return { error: tr('Aucune tranche reconnue dans le tableau collé.') };
   // Une seule tranche sans borne au milieu : seule la dernière peut être « au-delà ».
   for (let i = 0; i < bands.length - 1; i += 1) if (bands[i].upTo == null) return { error: tr('Tranche {n} sans borne : seule la dernière peut être « au-delà ».', { n: i + 1 }) };
-  return { zones, bands, min, fuelPct };
+  return { zones, bands, min, max, fuelPct };
 }
