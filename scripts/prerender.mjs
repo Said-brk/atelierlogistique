@@ -20,6 +20,7 @@ import { writeCapacityPages, CAPACITY_HUB } from './capacity-pages.mjs';
 import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
 import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/seo/pages-en.js';
 import { BRAND, aboutPage } from '../src/seo/about.js';
+import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath } from '../src/seo/comparatifs.js';
 const L_FR_PATH = '/chargement-palettisation';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -351,6 +352,40 @@ for (const lang of ['fr', 'en']) {
   aboutPaths.push(A.path);
 }
 
+// ---------- Comparatifs (/comparatifs, /en/compare) ----------
+const comparePaths = [];
+for (const lang of ['fr', 'en']) {
+  const H = COMPARE_HUB[lang]; const other = COMPARE_HUB[lang === 'en' ? 'fr' : 'en'].path; const en = lang === 'en';
+  write(H.path, page(head({ path: H.path, title: H.title, description: H.description, lang, alternate: other,
+    structured: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: H.title, url: SITE + H.path, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` } }] }),
+    shell([{ label: en ? 'Comparisons' : 'Comparatifs' }], `<div><h1 class="font-bold text-3xl">${esc(H.h1)}</h1><p class="text-slate-600 mt-2">${esc(H.intro)}</p></div>
+    <section>${links(COMPETITORS.map((c) => ({ href: comparePath(c, lang), label: c.h1[lang], desc: c.description[lang] })))}</section>`, other, lang), lang));
+  comparePaths.push(H.path);
+  for (const c of COMPETITORS) {
+    const path = comparePath(c, lang); const alt = comparePath(c, en ? 'fr' : 'en');
+    const table = `<table class="w-full text-sm border"><thead><tr><th>${en ? 'Feature' : 'Fonction'}</th>${c.columns.map((x) => `<th>${esc(x[lang])}</th>`).join('')}<th>Atelier Logistique</th></tr></thead><tbody>${
+      ROWS.map((r) => `<tr><td>${esc(r[lang])}</td>${c.cells[r.k].map((x) => `<td>${esc(x[lang])}</td>`).join('')}<td>${esc(ROW_AL[r.k][lang])}</td></tr>`).join('')}</tbody></table>
+      <p class="text-xs text-slate-500">${en ? `Checked on ${VERIFIED.en} from public sources.` : `Vérifié le ${VERIFIED.fr} à partir de sources publiques.`}</p>`;
+    const inner = `<div><h1 class="font-bold text-3xl">${esc(c.h1[lang])}</h1><p class="text-slate-600 mt-2">${esc(c.intro[lang])}</p></div>
+      <p><a class="underline" href="${en ? '/en/truck-load-planner' : '/outils/optimiseur-chargement'}">${en ? 'Try the free 3D load planner' : 'Essayer le chargement 3D gratuit'}</a> · <a class="underline" href="${en ? '/en/palletizing-calculator' : '/outils/pallet'}">${en ? '3D pallet calculator' : 'Palettisation 3D'}</a></p>
+      <section><h2 class="font-bold text-xl mb-2">${esc(en ? `${c.name} or Atelier Logistique: the differences` : `${c.name} ou Atelier Logistique : les différences`)}</h2>${table}</section>
+      <section><h2 class="font-bold text-xl mb-2">${en ? 'Frequently asked questions' : 'Questions fréquentes'}</h2>${c.faq[lang].map((f) => `<h3 class="font-semibold">${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>
+      <section><h2 class="font-bold text-lg mb-2">Sources</h2><ol>${c.sources.map((x) => `<li>[${x.n}] <a href="${x.href}" rel="nofollow">${esc(x.label)}</a></li>`).join('')}</ol>
+      <p class="text-xs">${esc(en ? `Atelier Logistique is independent and not affiliated with ${c.name}. ${c.name} is a trademark of its owner.` : `Atelier Logistique est indépendant et sans lien avec ${c.name}. ${c.name} est une marque de son propriétaire.`)}</p></section>`;
+    const structured = [
+      { '@context': 'https://schema.org', '@type': 'WebPage', name: c.title[lang], url: SITE + path, inLanguage: lang, dateModified: VERIFIED.iso, isPartOf: { '@id': `${SITE}/#website` }, about: [{ '@type': 'SoftwareApplication', name: c.name }, { '@id': `${SITE}/#software` }] },
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq[lang].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE + (en ? '/en' : '/') },
+        { '@type': 'ListItem', position: 2, name: en ? 'Comparisons' : 'Comparatifs', item: SITE + COMPARE_HUB[lang].path },
+        { '@type': 'ListItem', position: 3, name: c.name, item: SITE + path }] },
+    ];
+    write(path, page(head({ path, title: c.title[lang], description: c.description[lang], structured, alternate: alt, lang }),
+      shell([{ label: en ? 'Comparisons' : 'Comparatifs', href: COMPARE_HUB[lang].path }, { label: c.name }], inner, alt, lang), lang));
+    comparePaths.push(path);
+  }
+}
+
 // ---------- Ressources ----------
 {
   const inner = `
@@ -409,6 +444,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet'].includes(t.id) ? '0.9' : '0.7' })),
     { loc: `${SITE}/ressources`, lastmod: today, freq: 'weekly', prio: '0.8' },
     ...aboutPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.7' })),
+    ...comparePaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
     ...ARTICLE_PAGES.map((a) => ({ loc: `${SITE}/ressources/${a.slug}`, lastmod: lastmodOf(`${SITE}/ressources/${a.slug}`), freq: 'monthly', prio: '0.8' })),
     ...capacityPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CAPACITY_HUB.path || p === '/en/capacity' ? '0.8' : '0.6' })),
     ...[...enPaths, ALL_TOOLS_PAGE_EN.path, LOAD_LANDING_PAGE_EN.path, ...enTools.map((p) => p.path)].map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),

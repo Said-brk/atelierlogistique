@@ -71,6 +71,18 @@
       "destination": "/outils/:id/index.html"
     },
     {
+      "source": "/comparatifs",
+      "destination": "/comparatifs/index.html"
+    },
+    {
+      "source": "/comparatifs/:slug",
+      "destination": "/comparatifs/:slug/index.html"
+    },
+    {
+      "source": "/en/compare/:slug",
+      "destination": "/en/compare/:slug/index.html"
+    },
+    {
       "source": "/a-propos",
       "destination": "/a-propos/index.html"
     },

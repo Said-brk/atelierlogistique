@@ -2,6 +2,8 @@
 // les balises hreflang et le plan du site. Même structure dans les deux langues :
 //   accueil boîte à outils, page chargement + palettisation, tous les outils, outils traduits, à propos.
 
+import { COMPETITORS, COMPARE_HUB, comparePath } from './comparatifs.js';
+
 export const PAGE_PAIRS = [
   ['/', '/en'],
   ['/chargement-palettisation', '/en/load-planning-palletizing'],
@@ -10,6 +12,8 @@ export const PAGE_PAIRS = [
   ['/outils/pallet', '/en/palletizing-calculator'],
   ['/capacite', '/en/capacity'],
   ['/a-propos', '/en/about'],
+  [COMPARE_HUB.fr.path, COMPARE_HUB.en.path],
+  ...COMPETITORS.map((c) => [comparePath(c, 'fr'), comparePath(c, 'en')]),
 ];
 
 const strip = (p) => (p.length > 1 ? p.replace(/\/+$/, '') : p);

@@ -29,6 +29,7 @@ import { I18nProvider } from './shared/i18n/I18nProvider.jsx';
 import { TOOL_PATHS, toolFromEnPath, toolHref } from './shared/i18n/paths';
 import SiteNav from './components/SiteNav.jsx';
 import { aboutPage, LINKEDIN_URL } from './seo/about.js';
+import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, competitorBySlug } from './seo/comparatifs.js';
 import LoadHeroBanner from './components/home/LoadHeroBanner.jsx';
 import AuditBanner from './components/home/AuditBanner.jsx';
 import { BRAND_COLORS, TAGLINE } from './seo/brand';
@@ -242,6 +243,10 @@ export default function App() {
         <Route path="/en/tools" element={<AllToolsPage lang="en" />} />
         <Route path="/en/load-planning-palletizing" element={<LoadLandingPage lang="en" />} />
         <Route path="/a-propos" element={<AboutPage />} />
+        <Route path="/comparatifs" element={<ComparePage hub />} />
+        <Route path="/comparatifs/:slug" element={<ComparePage />} />
+        <Route path="/en/compare" element={<ComparePage lang="en" hub />} />
+        <Route path="/en/compare/:slug" element={<ComparePage lang="en" />} />
         <Route path="/en/about" element={<AboutPage lang="en" />} />
         <Route path="/en/loading" element={<I18nProvider lang="en"><Suspense fallback={null}><LoadingGuide /></Suspense></I18nProvider>} />
         <Route path="/en/:page" element={<EnToolRoute />} />
@@ -303,6 +308,7 @@ function SiteFooter({ lang = 'fr' }) {
             <a href="/en/palletizing-calculator" className="hover:text-slate-800">Pallet calculator</a>
             <a href="/en/capacity" className="hover:text-slate-800">Capacity tables</a>
             <a href="/en/tools" className="hover:text-slate-800">Tools</a>
+            <a href="/en/compare" className="hover:text-slate-800">Comparisons</a>
             <a href="/en/about" className="hover:text-slate-800">About</a>
             <span>Contact: <a href="mailto:contact@atelierlogistique.com" className="hover:text-slate-800 hover:underline">contact@atelierlogistique.com</a></span>
           </div>
@@ -321,6 +327,7 @@ function SiteFooter({ lang = 'fr' }) {
           <Link to="/outils" className="hover:text-slate-800 transition-colors">Outils</Link>
           <a href="/api" className="hover:text-slate-800 transition-colors">API</a>
           <Link to="/ressources" className="hover:text-slate-800 transition-colors">Ressources</Link>
+          <Link to="/comparatifs" className="hover:text-slate-800 transition-colors">Comparatifs</Link>
           <Link to="/a-propos" className="hover:text-slate-800 transition-colors">À propos</Link>
           <span>Contact : <a href="mailto:contact@atelierlogistique.com" className="hover:text-slate-800 transition-colors underline-offset-2 hover:underline">contact@atelierlogistique.com</a></span>
         </div>
@@ -591,6 +598,13 @@ function LoadLandingPage({ lang = 'fr' }) {
         <FontsAndStyles />
         <SiteHeader lang={lang} />
         <Suspense fallback={<div className="min-h-[70vh]" style={{ background: '#0F172A' }} />}><LoadLanding key={lang} /></Suspense>
+        <div className="border-t border-slate-200 bg-slate-50">
+          <p className="max-w-7xl mx-auto px-6 md:px-10 py-5 text-sm text-slate-600">
+            {lang === 'en' ? 'Coming from another load planner? ' : 'Vous utilisez un autre logiciel de chargement ? '}
+            {COMPETITORS.map((c, i) => <span key={c.id}>{i > 0 && ' · '}<a className="underline hover:text-slate-900" href={comparePath(c, lang)}>{c.h1[lang]}</a></span>)}
+            {' · '}<a className="underline hover:text-slate-900" href={COMPARE_HUB[lang].path}>{lang === 'en' ? 'All comparisons' : 'Tous les comparatifs'}</a>
+          </p>
+        </div>
         <SiteFooter lang={lang} />
       </div>
     </I18nProvider>
@@ -625,6 +639,95 @@ function AboutPage({ lang = 'fr' }) {
           <p className="mt-2"><a className="underline" style={{ color: BLUE }} href={LINKEDIN_URL} target="_blank" rel="me noopener noreferrer">{A.linkedin}</a></p>
         </section>
         <a href={A.ctaHref} className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg font-jetbrains text-sm font-semibold" style={{ background: '#F59E0B', color: '#0F172A' }}>{A.cta} →</a>
+      </main>
+      <SiteFooter lang={lang} />
+    </div>
+  );
+}
+
+// Comparatifs « alternative à … » : /comparatifs (+ /:slug) et /en/compare (+ /:slug). Données : src/seo/comparatifs.js.
+const CELL_STYLE = { yes: { c: '#15803D', i: '✓' }, no: { c: '#B91C1C', i: '✕' }, partial: { c: '#B45309', i: '◐' }, unknown: { c: '#94A3B8', i: '–' } };
+function CompareCell({ cell, lang }) {
+  const st = CELL_STYLE[cell.v] ?? CELL_STYLE.unknown;
+  return <span className="inline-flex items-start gap-1.5"><span className="font-semibold shrink-0" style={{ color: st.c }} aria-hidden>{st.i}</span><span>{cell[lang]}</span></span>;
+}
+function ComparePage({ lang = 'fr', hub = false }) {
+  const en = lang === 'en';
+  const { slug } = useParams();
+  const c = hub ? null : competitorBySlug(slug);
+  const H = COMPARE_HUB[lang];
+  const seo = c ? { title: c.title[lang], description: c.description[lang] } : H;
+  const path = c ? comparePath(c, lang) : H.path;
+  useSeoMeta(seo, path);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  if (!hub && !c) return <NotFound />;
+  const altHref = c ? comparePath(c, en ? 'fr' : 'en') : COMPARE_HUB[en ? 'fr' : 'en'].path;
+  const loadHref = en ? '/en/truck-load-planner' : '/outils/optimiseur-chargement';
+  const palletHref = en ? '/en/palletizing-calculator' : '/outils/pallet';
+  return (
+    <div className="min-h-screen text-slate-900" style={{ background: '#FFFFFF', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+      <FontsAndStyles />
+      <SiteHeader lang={lang} alt={altHref} />
+      <main className="max-w-5xl mx-auto px-6 md:px-10 pt-10 md:pt-14 pb-20">
+        <nav className="font-jetbrains text-xs text-slate-500 mb-6 flex items-center gap-2" aria-label={en ? 'Breadcrumb' : "Fil d'Ariane"}>
+          <a href={en ? '/en' : '/'} className="hover:text-slate-900">{en ? 'Home' : 'Accueil'}</a><ChevronRight size={12} />
+          {c ? <><a href={H.path} className="hover:text-slate-900">{en ? 'Comparisons' : 'Comparatifs'}</a><ChevronRight size={12} /><span className="text-slate-800">{c.name}</span></> : <span className="text-slate-800">{en ? 'Comparisons' : 'Comparatifs'}</span>}
+        </nav>
+        <h1 className="font-bricolage font-bold text-4xl md:text-5xl leading-tight mb-5 tracking-tight">{c ? c.h1[lang] : H.h1}</h1>
+        <p className="text-lg text-slate-700 leading-relaxed max-w-3xl">{c ? c.intro[lang] : H.intro}</p>
+        {!c && (
+          <div className="grid sm:grid-cols-2 gap-4 mt-10">
+            {COMPETITORS.map((x) => (
+              <a key={x.id} href={comparePath(x, lang)} className="group rounded-xl border border-slate-200 p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+                <div className="font-bricolage font-semibold text-xl text-slate-900">{x.h1[lang]}</div>
+                <p className="text-sm text-slate-600 mt-1.5">{x.description[lang]}</p>
+                <span className="inline-flex items-center gap-1.5 mt-3 font-jetbrains text-xs" style={{ color: BLUE }}>{en ? 'READ THE COMPARISON' : 'LIRE LE COMPARATIF'} <ArrowRight size={12} /></span>
+              </a>
+            ))}
+          </div>
+        )}
+        {c && (
+          <>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <a href={loadHref} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-jetbrains text-sm font-semibold" style={{ background: '#F59E0B', color: '#0F172A' }}>{en ? 'TRY THE 3D LOAD PLANNER' : 'ESSAYER LE CHARGEMENT 3D'} <ArrowRight size={14} /></a>
+              <a href={palletHref} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-jetbrains text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">{en ? '3D PALLET CALCULATOR' : 'PALETTISATION 3D'} <ArrowRight size={14} /></a>
+            </div>
+            <h2 className="font-bricolage font-semibold text-2xl mt-12 mb-4">{en ? `${c.name} or Atelier Logistique: the differences` : `${c.name} ou Atelier Logistique : les différences`}</h2>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-sm min-w-[640px]">
+                <thead className="bg-slate-50">
+                  <tr className="text-left">
+                    <th className="px-4 py-3 font-medium text-slate-500 w-[24%]">{en ? 'Feature' : 'Fonction'}</th>
+                    {c.columns.map((col) => <th key={col.fr} className="px-4 py-3 font-semibold text-slate-800">{col[lang]}</th>)}
+                    <th className="px-4 py-3 font-semibold" style={{ color: BLUE }}>Atelier Logistique</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {ROWS.map((r) => (
+                    <tr key={r.k} className="align-top">
+                      <td className="px-4 py-3 font-medium text-slate-700">{r[lang]}</td>
+                      {c.cells[r.k].map((cell, i) => <td key={i} className="px-4 py-3 text-slate-600"><CompareCell cell={cell} lang={lang} /></td>)}
+                      <td className="px-4 py-3 text-slate-800 bg-blue-50/40"><CompareCell cell={ROW_AL[r.k]} lang={lang} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-slate-500 mt-3">{en ? `Checked on ${VERIFIED.en} from the public sources below. “Not stated”: we did not find the information in these sources.` : `Vérifié le ${VERIFIED.fr} à partir des sources publiques ci-dessous. « Non annoncé » : information non trouvée dans ces sources.`}</p>
+            <h2 className="font-bricolage font-semibold text-2xl mt-12 mb-4">{en ? 'Frequently asked questions' : 'Questions fréquentes'}</h2>
+            <div className="space-y-5">
+              {c.faq[lang].map((f) => (
+                <div key={f.q}><h3 className="font-semibold text-slate-900">{f.q}</h3><p className="text-slate-700 mt-1 leading-relaxed">{f.a}</p></div>
+              ))}
+            </div>
+            <h2 className="font-bricolage font-semibold text-lg mt-12 mb-2">Sources</h2>
+            <ol className="text-xs text-slate-500 space-y-1">
+              {c.sources.map((x) => <li key={x.n}>[{x.n}] <a className="underline" href={x.href} target="_blank" rel="noopener noreferrer nofollow">{x.label}</a></li>)}
+            </ol>
+            <p className="text-xs text-slate-400 mt-6">{en ? `Atelier Logistique is independent and not affiliated with ${c.name}. ${c.name} is a trademark of its owner. Spotted an error? Write to contact@atelierlogistique.com and we will correct it.` : `Atelier Logistique est indépendant et sans lien avec ${c.name}. ${c.name} est une marque de son propriétaire. Une erreur ? Écrivez à contact@atelierlogistique.com, nous la corrigerons.`}</p>
+            <p className="mt-8"><a href={H.path} className="font-jetbrains text-xs" style={{ color: BLUE }}>← {en ? 'All comparisons' : 'Tous les comparatifs'}</a></p>
+          </>
+        )}
       </main>
       <SiteFooter lang={lang} />
     </div>
