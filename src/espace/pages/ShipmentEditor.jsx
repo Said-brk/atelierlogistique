@@ -13,7 +13,7 @@ import { EditorHeader, DocChip, Btn, editorInputCls, pct, ConflictBanner, Refere
 import useDocEditor, { initialOf } from '../useDocEditor';
 import useReferences from '../useReferences';
 import { tourTitle, isAutoTitle } from '../tourCheck';
-import { quote, factsOf, routeOf, rankCarriers } from '../../shared/carriers/pricing';
+import { quote, factsOf, routeOf, rankCarriers, vehicleSizesOf, ftlPrices } from '../../shared/carriers/pricing';
 import CarrierCompare from '../CarrierCompare';
 import { tolerance } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
@@ -35,11 +35,11 @@ export function NewShipment() {
 
 /** Devis d'un transporteur pour un résumé de plan (null sans plan). */
 /** Faits d'un chargement pour la tarification : résumé du plan + zones / arrêts des destinations + mois de départ. */
-function factsFor(summary, rows, agencies, departure, tour, zone) {
+function factsFor(summary, rows, agencies, departure, tour, zone, vehicles) {
   const route = routeOf(rows, agencies);
   // Destination sans tournée / sans zone : celles choisies sur le chargement.
   const dests = route.dests.map((d) => ({ ...d, tour: d.tour || tour || null, zone: d.zone || zone || null }));
-  return factsOf(summary, { ...route, dests: dests.length || !(tour || zone) ? dests : [{ agency: '', tour: tour || null, zone: zone || null }], month: departure ? String(departure).slice(0, 7) : new Date().toISOString().slice(0, 7) });
+  return factsOf(summary, { ...route, dests: dests.length || !(tour || zone) ? dests : [{ agency: '', tour: tour || null, zone: zone || null }], month: departure ? String(departure).slice(0, 7) : new Date().toISOString().slice(0, 7), vehicleSizes: vehicleSizesOf(vehicles) });
 }
 function quoteOf(c, facts) {
   if (!facts) return null;
@@ -53,7 +53,7 @@ function quoteDetail(q, zones = []) {
   const lines = [];
   if (q.lines) q.lines.forEach((l) => lines.push(tr('{n} × {label} à {price}', { n: l.count, label: l.label, price: eur(l.price) })));
   else if (q.byDest) {
-    q.byDest.forEach((d) => lines.push(`${d.agency} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}`));
+    q.byDest.forEach((d) => lines.push(`${d.agency} · ${zl(d.zone)} · ${d.qty.toLocaleString(numLocale())} ${tr(d.unit)} → ${eur(d.price)}${d.minApplied ? ` (${tr('minimum')})` : ''}${d.capApplied ? ` (${tr('plafond')})` : ''}`));
     if (q.byDest.length > 1) lines.push(`${tr('Total transport')} → ${eur(q.base)}`);
   } else lines.push(`${q.qty.toLocaleString(numLocale())} ${tr(q.unit)} → ${eur(q.base)}`);
   if (q.taxable && !q.byDest) lines.push(tr('Poids taxable : {w} ({by})', { w: fmtWeight(q.taxable.kg), by: { real: tr('poids réel'), volume: tr('volume'), floor: tr('plancher') }[q.taxable.by] }));
@@ -71,7 +71,7 @@ export default function ShipmentEditor() {
   const derive = (patch, base) => {
     if (!('carrier_cost' in base) || DOCK_STATUSES.includes(base.status)) return {};
     const c = carriers.find((x) => x.code === patch.carrier);
-    const q = c ? quoteOf(c, factsFor(patch.result?.summary, patch.input?.rows, refs.tools?.agencies ?? [], patch.departure_at, patch.tour, patch.zone)) : null;
+    const q = c ? quoteOf(c, factsFor(patch.result?.summary, patch.input?.rows, refs.tools?.agencies ?? [], patch.departure_at, patch.tour, patch.zone, refs.tools?.vehicles)) : null;
     return { carrier_cost: q && !q.error ? q.amount : null, carrier_quote: q };
   };
   const ed = useDocEditor({ code, load: getShipment, update: updateShipment, titleOf: (d) => d.label ?? tr('Chargement'), derive });
@@ -142,15 +142,15 @@ export default function ShipmentEditor() {
   const carrierMissing = !!carrier && !carriers.some((c) => c.code === carrier);
   // Au quai : coût figé (enregistré) ; sinon calcul en direct sur le plan affiché.
   const invoiced = parseNumber(ed.meta.invoiced_amount);
-  const facts = factsFor(s, liveRows.current ?? ed.doc.input?.rows, refs.tools?.agencies ?? [], ed.meta.departure_at, ed.meta.tour, ed.meta.zone);
+  const facts = factsFor(s, liveRows.current ?? ed.doc.input?.rows, refs.tools?.agencies ?? [], ed.meta.departure_at, ed.meta.tour, ed.meta.zone, refs.tools?.vehicles);
   const liveQuote = locked ? ed.doc.carrier_quote : (carriers.find((c) => c.code === carrier) ? quoteOf(carriers.find((c) => c.code === carrier), facts) : null);
   // Transporteur le moins cher pour ce plan (comparaison des grilles).
   const allRanking = !locked && facts && carriers.length ? rankCarriers(facts, carriers) : [];
   const ranking = carriers.length > 1 ? allRanking.filter((x) => !('error' in x.q)) : [];
   // Flotte : prix du transporteur choisi s'il facture au forfait par véhicule ; coût affiché = son devis.
   const chosen = carriers.find((c) => c.code === carrier);
-  const vehicleCosts = chosen?.data?.billing === 'ftl' && chosen.data.prices && Object.keys(chosen.data.prices).length
-    ? { label: chosen.label, prices: chosen.data.prices } : null;
+  const ftl = chosen?.data?.billing === 'ftl' ? ftlPrices(chosen.data, facts?.dests ?? []) : null;
+  const vehicleCosts = ftl && Object.keys(ftl).length ? { label: chosen.label, prices: ftl } : null;
   const carrierQuote = chosen && liveQuote && !liveQuote.error ? { label: chosen.label, amount: liveQuote.amount, perVehicle: chosen.data?.billing === 'ftl' } : null;
   const cheapest = ranking[0];
   const saving = cheapest && cheapest.code !== carrier && liveQuote && !liveQuote.error ? Math.round((liveQuote.amount - cheapest.q.amount) * 100) / 100 : null;

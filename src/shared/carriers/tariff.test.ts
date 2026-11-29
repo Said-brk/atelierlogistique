@@ -99,3 +99,54 @@ describe('zones de la table de référence (comme les tournées)', () => {
     expect((quote(h, { billing: 'weight', tariff: t }) as any).error).toMatch(/pas de zone/);
   });
 });
+
+describe('plafond par zone (prix d’un lot complet)', () => {
+  const t: Tariff = { mode: 'whole', zones: [{ code: 'Z1', match: '' }], bands: [{ upTo: 99, prices: [22] }, { upTo: 3000, prices: [7] }], min: [35], max: [900] };
+  const f = (kg: number) => factsOf({ ldm: 9.4, weight: kg, volume: 30, packed: 22 }, { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, month: '2026-11' })!;
+  it('sous le plafond : prix de la grille ; au-dessus : plafond ; au-delà de la grille : plafond', () => {
+    expect((quote(f(1000), { billing: 'weight', kgPerLdm: 0, tariff: t }) as any).base).toBe(70);
+    const q = quote(f(2500), { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any; // 16 450 kg taxables : hors grille
+    expect(q.base).toBe(900); expect(q.byDest[0].capApplied).toBe(true);
+    expect((quote(f(2500), { billing: 'weight', kgPerLdm: 1750, tariff: { ...t, max: undefined } }) as any).error).toMatch(/Au-delà/);
+  });
+  it('collage : « Plafond » et « Maximum de perception » reconnus avant « Minimum »', () => {
+    const p = parseTariffTable('Tranche\tZ1\tZ2\n0-99 kg\t22\t28\nMinimum de perception\t35\t45\nMaximum de perception\t900\t1100') as any;
+    expect(p.min).toEqual([35, 45]); expect(p.max).toEqual([900, 1100]);
+  });
+});
+
+describe('prix par zone et par véhicule', () => {
+  const zones = [{ code: 'Z1', match: '' }, { code: 'Z2', match: '' }];
+  const vehicles = [{ code: 'SEMI', prices: [800, 1100] }, { code: 'PORTEUR', prices: [450, null] }];
+  const summary = (v: { code: string; label: string; count: number }[], kg = 2500, ldm = 9.4) => ({ ldm, weight: kg, volume: 30, packed: 22, vehicles: v });
+  const semi = [{ code: 'SEMI', label: 'Semi', count: 1 }];
+  it('forfait par véhicule : zone la plus chère des destinations, sans tranches', () => {
+    const f = factsOf(summary(semi), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }, { agency: 'B', tour: null, zone: 'Z2' }], stops: 2, month: '2026-11' })!;
+    const q = quote(f, { billing: 'ftl', tariff: { mode: 'whole', zones, bands: [], vehicles } }) as any;
+    expect(q.base).toBe(1100); expect(q.zone).toBe('Z2'); expect(q.lines[0].price).toBe(1100);
+  });
+  it('forfait manquant dans la zone : erreur explicite (ou forfait unique en secours)', () => {
+    const f = factsOf(summary([{ code: 'PORTEUR', label: 'Porteur', count: 1 }]), { dests: [{ agency: 'B', tour: null, zone: 'Z2' }], stops: 1 })!;
+    expect((quote(f, { billing: 'ftl', tariff: { mode: 'whole', zones, bands: [], vehicles } }) as any).error).toMatch(/Porteur.*Z2/);
+    expect((quote(f, { billing: 'ftl', prices: { PORTEUR: 500 }, tariff: { mode: 'whole', zones, bands: [], vehicles } }) as any).base).toBe(500);
+  });
+  it('plafond par véhicule : chargement entier = véhicules du plan', () => {
+    const t: Tariff = { mode: 'whole', zones, bands: [{ upTo: 99999, prices: [7, 9] }], vehicles };
+    const f = factsOf(summary(semi), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1 })!;
+    const q = quote(f, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any; // 16 450 kg → 1 155 € > 800
+    expect(q.base).toBe(800); expect(q.byDest[0].capApplied).toBe(true);
+  });
+  it('plafond par véhicule : par destination = le moins cher des véhicules assez longs', () => {
+    const t: Tariff = { mode: 'per_dest', zones, bands: [{ upTo: 99999, prices: [7, 9] }], vehicles };
+    const f = factsOf(summary(semi, 2500, 6), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: 13.6, PORTEUR: 7.2 } })!;
+    const q = quote(f, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any; // 10 500 kg → 735 € > porteur 450
+    expect(q.base).toBe(450);
+    const long = factsOf(summary(semi, 2500, 9.4), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: 13.6, PORTEUR: 7.2 } })!;
+    expect((quote(long, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any).base).toBe(800);
+  });
+  it('collage : lignes au nom des véhicules', () => {
+    const p = parseTariffTable('Véhicule\tZ1\tZ2\nSemi 13,60 m\t800\t1100\nPorteur\t450\t', [{ code: 'SEMI', label: 'Semi 13,60 m' }, { code: 'PORTEUR', label: 'Porteur' }]) as any;
+    expect(p.vehicles).toEqual([{ code: 'SEMI', prices: [800, 1100] }, { code: 'PORTEUR', prices: [450, null] }]);
+    expect(p.bands).toEqual([]);
+  });
+});

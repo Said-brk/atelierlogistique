@@ -1,6 +1,6 @@
 import { t as tr } from '../i18n/core';
 import { currencySymbol } from '../units/units';
-import { usableTariff, zoneIndex, tariffPrice, type Tariff, type TariffBasis } from './tariff';
+import { usableTariff, usableVehicleTariff, vehiclePrice, zoneIndex, tariffPrice, type Tariff, type TariffBasis } from './tariff';
 // Coût théorique d'un chargement d'après la grille d'un transporteur (tables de référence, kind = 'carrier').
 // Modes de facturation courants en transport routier :
 //  - ldm    : au mètre plancher (MPL), arrondi au 0,1 MPL supérieur ;
@@ -68,6 +68,8 @@ export interface LoadFacts {
   stops?: number;
   /** Mois de départ (AAAA-MM) : surcharge gazole du mois. */
   month?: string | null;
+  /** Longueur utile des véhicules (m) par code : plafond par destination = plus petit véhicule qui la transporte. */
+  vehicleSizes?: Record<string, number>;
 }
 
 export interface Quote {
@@ -92,7 +94,7 @@ export interface Quote {
   fuelPct?: number;
   fuelMonth?: string | null;
   /** Grille zones × tranches : détail par destination (ou une ligne pour le chargement entier). */
-  byDest?: { agency: string; zone: string; qty: number; unit: string; price: number; minApplied: boolean }[];
+  byDest?: { agency: string; zone: string; qty: number; unit: string; price: number; minApplied: boolean; capApplied?: boolean }[];
   /** Grille zones × tranches : par destination (messagerie) ou chargement entier (affrètement). */
   mode?: 'per_dest' | 'whole';
 }
@@ -199,33 +201,56 @@ function tariffQuote(facts: LoadFacts, c: CarrierData, t: Tariff): QuoteResult {
     }
   }
   const minOf = (z: number) => { const m = t.min?.[z]; return m != null && Number.isFinite(Number(m)) ? Number(m) : num(c.minCharge); };
+  // Plafond de la zone (prix d'un lot complet) : jamais dépassé, minimum compris.
+  const capOf = (z: number) => { const m = t.max?.[z]; return m != null && Number.isFinite(Number(m)) && Number(m) > 0 ? Number(m) : Infinity; };
+  // Plafond par véhicule : chargement entier = véhicules du plan ; par destination = le moins cher des véhicules
+  // assez longs pour elle (à défaut de longueurs connues : ceux du plan).
+  const vehCapWhole = (z: number) => {
+    if (!facts.vehicles.length) return Infinity;
+    let s = 0;
+    for (const v of facts.vehicles) { const p = vehiclePrice(t, v.code, z); if (p == null) return Infinity; s += v.count * p; }
+    return s;
+  };
+  const vehCapDest = (z: number, ldm: number | null) => {
+    const sizes = facts.vehicleSizes;
+    const codes = sizes && ldm != null ? (t.vehicles ?? []).map((v) => v.code).filter((c) => (sizes[c] ?? 0) + 1e-6 >= ldm) : facts.vehicles.map((v) => v.code);
+    const ps = codes.map((c) => vehiclePrice(t, c, z)).filter((p): p is number => p != null);
+    return ps.length ? Math.min(...ps) : Infinity;
+  };
+  let vcap: (z: number) => number = () => Infinity;
+  const capV = (z: number) => Math.min(capOf(z), vcap(z));
+  const bound = (z: number, p: number) => { const m = minOf(z); const cap = capV(z); const v = Math.min(Math.max(p, m), cap); return { price: v, min: m > p && v === m, cap: cap < Math.max(p, m) }; };
   const byDest: NonNullable<Quote['byDest']> = [];
   let base = 0; let qty = 0; let unit = ''; let taxable: Quote['taxable'];
   if (t.mode === 'whole') {
     const b = basisQty(basis, { ...facts, pallets: facts.pallets ?? null }, c);
     if (!b) return { error: tr('Mètres plancher non calculés : lancez le calcul du plan.') };
-    let best: { z: number; price: number; min: boolean } | null = null;
+    let best: { z: number; price: number; min: boolean; cap: boolean } | null = null;
+    vcap = vehCapWhole;
     for (const d of dests) {
       const z = zoneOf(d);
-      const p = tariffPrice(t, z, b.qty, b.units, basis);
-      if ('error' in p) return p;
-      const m = minOf(z); const price = Math.max(p.price, m);
-      if (!best || price > best.price) best = { z, price, min: m > p.price };
+      // Au-delà de la grille : le plafond (zone ou véhicule, lot complet) s'applique s'il existe.
+      const p0 = tariffPrice(t, z, b.qty, b.units, basis);
+      if ('error' in p0 && capV(z) === Infinity) return p0;
+      const r = 'error' in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
+      if (!best || r.price > best.price) best = { z, price: r.price, min: r.min, cap: r.cap };
     }
     base = best!.price; qty = b.qty; unit = b.unit;
     if (basis === 'weight') taxable = { kg: b.qty, by: (b as { by: 'real' | 'floor' | 'volume' }).by };
-    byDest.push({ agency: dests.length > 1 ? tr('{n} destinations', { n: dests.length }) : (dests[0].agency || dests[0].tour || ''), zone: t.zones[best!.z].code, qty: b.qty, unit: b.unit, price: r2(best!.price), minApplied: best!.min });
+    byDest.push({ agency: dests.length > 1 ? tr('{n} destinations', { n: dests.length }) : (dests[0].agency || dests[0].tour || ''), zone: t.zones[best!.z].code, qty: b.qty, unit: b.unit, price: r2(best!.price), minApplied: best!.min, capApplied: best!.cap });
   } else {
     const loads = destLoads(facts, dests);
     for (let i = 0; i < dests.length; i += 1) {
       const d = dests[i]; const z = zoneOf(d);
       const b = basisQty(basis, loads[i], c);
       if (!b) return { error: tr('Mètres plancher non calculés : lancez le calcul du plan.') };
-      const p = tariffPrice(t, z, b.qty, b.units, basis);
-      if ('error' in p) return { error: `${d.agency || d.tour || ''} : ${p.error}` };
-      const m = minOf(z); const price = Math.max(p.price, m);
-      byDest.push({ agency: d.agency || d.tour || '', zone: t.zones[z].code, qty: b.qty, unit: b.unit, price: r2(price), minApplied: m > p.price });
-      base += price; qty += b.qty; unit = b.unit;
+      const ldm = loads[i].ldm;
+      vcap = (zz: number) => vehCapDest(zz, ldm);
+      const p0 = tariffPrice(t, z, b.qty, b.units, basis);
+      if ('error' in p0 && capV(z) === Infinity) return { error: `${d.agency || d.tour || ''} : ${p0.error}` };
+      const r = 'error' in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
+      byDest.push({ agency: d.agency || d.tour || '', zone: t.zones[z].code, qty: b.qty, unit: b.unit, price: r2(r.price), minApplied: r.min, capApplied: r.cap });
+      base += r.price; qty += b.qty; unit = b.unit;
     }
     if (basis === 'weight') taxable = { kg: qty, by: 'real' };
   }
@@ -238,6 +263,50 @@ function tariffQuote(facts: LoadFacts, c: CarrierData, t: Tariff): QuoteResult {
     basis: c.billing, qty: r2(qty), unit, base, minApplied: byDest.some((x) => x.minApplied), fuel, amount: r2(base + fuel), taxable,
     zone: zones.length === 1 ? zones[0] : tr('{n} zones', { n: zones.length }), stopsFee, fuelPct: f.pct, fuelMonth: f.month, byDest, mode: t.mode,
   };
+}
+
+/** Forfaits par zone (tarification simplifiée) : prix de chaque véhicule dans la zone la plus chère des destinations. */
+function ftlZoneLines(facts: LoadFacts, c: CarrierData, t: Tariff): { lines: NonNullable<Quote['lines']>; zone: string } | { error: string } {
+  const dests = facts.dests ?? [];
+  if (!dests.length) return { error: tr('Destinations inconnues : choisissez les agences dans les lignes.') };
+  let best: { lines: NonNullable<Quote['lines']>; zone: string; total: number } | null = null;
+  for (const d of dests) {
+    const z = zoneIndex(t, d.postal, d.zone);
+    const who = d.agency || d.tour || tr('Chargement');
+    if (z < 0) {
+      return { error: d.zone
+        ? tr('{agency} : zone {z} absente de la grille de ce transporteur.', { agency: who, z: d.zone })
+        : tr('{agency} : pas de zone. Choisissez la zone de l’agence (Paramètres › Agences) ou celle du chargement.', { agency: who }) };
+    }
+    const lines: NonNullable<Quote['lines']> = [];
+    for (const v of facts.vehicles) {
+      const p = vehiclePrice(t, v.code, z) ?? (c.prices?.[v.code] != null && Number.isFinite(Number(c.prices[v.code])) ? Number(c.prices[v.code]) : null);
+      if (p == null) return { error: tr('Pas de forfait pour « {v} » en zone {z} chez ce transporteur.', { v: v.label, z: t.zones[z].code }) };
+      lines.push({ label: v.label, count: v.count, price: p });
+    }
+    const total = lines.reduce((s, l) => s + l.count * l.price, 0);
+    if (!best || total > best.total) best = { lines, zone: t.zones[z].code, total };
+  }
+  return { lines: best!.lines, zone: best!.zone };
+}
+
+/** Forfaits par véhicule d'un transporteur pour ces destinations (zone la plus chère), pour le choix de la flotte. */
+export function ftlPrices(c: CarrierData, dests: Dest[] = []): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(c.prices ?? {})) if (v != null && Number.isFinite(Number(v))) out[k] = Number(v);
+  const t = c.tariff;
+  if (!usableVehicleTariff(t)) return out;
+  const zs = dests.map((d) => zoneIndex(t, d.postal, d.zone)).filter((z) => z >= 0);
+  for (const v of t.vehicles ?? []) {
+    const ps = zs.map((z) => vehiclePrice(t, v.code, z)).filter((p): p is number => p != null);
+    if (ps.length) out[v.code] = Math.max(...ps);
+  }
+  return out;
+}
+
+/** Longueurs utiles (m) des véhicules de référence, par code (plafond par destination). */
+export function vehicleSizesOf(vehicles: { container: { id: string; length: number } }[] | null | undefined): Record<string, number> {
+  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0).map((v) => [v.container.id, v.container.length / 1000]));
 }
 
 export function quote(facts: LoadFacts, c: CarrierData): QuoteResult {
@@ -272,6 +341,13 @@ export function quote(facts: LoadFacts, c: CarrierData): QuoteResult {
     }
     case 'ftl': {
       if (!facts.vehicles.length) return { error: tr('Aucun véhicule : lancez le calcul du plan.') };
+      if (usableVehicleTariff(c.tariff)) {
+        const r = ftlZoneLines(facts, c, c.tariff);
+        if ('error' in r) return r;
+        ({ lines } = r); zone = r.zone;
+        qty = lines.reduce((s, l) => s + l.count, 0); unit = qty > 1 ? tr('véhicules') : tr('véhicule');
+        base = lines.reduce((s, l) => s + l.count * l.price, 0); break;
+      }
       lines = [];
       for (const v of facts.vehicles) {
         const p = c.prices?.[v.code];
@@ -292,7 +368,7 @@ export function quote(facts: LoadFacts, c: CarrierData): QuoteResult {
   const fuel = r2(transport * f.pct / 100);
   return {
     basis: c.billing, qty, unit, base: r2(base), minApplied, fuel, amount: r2(transport + fuel), taxable, lines,
-    ...(c.billing !== 'ftl' ? { rate, zone } : {}), stopsFee, fuelPct: f.pct, fuelMonth: f.month,
+    ...(c.billing !== 'ftl' ? { rate, zone } : zone ? { zone } : {}), stopsFee, fuelPct: f.pct, fuelMonth: f.month,
   };
 }
 
