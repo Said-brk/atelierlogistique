@@ -197,12 +197,22 @@ function Onboarding() {
   const t = useT();
   const [name, setName] = useState('');
   const [prefs, setPrefs] = useState(() => defaultUnits(t.lang));
+  const [demo, setDemo] = useState(true); // données de démonstration (recommandé pour découvrir) ou espace vierge
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState('');
   const [error, setError] = useState('');
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
-    try { await createOrganization(name, prefs); await reloadOrgs(); } catch (err) { setError(err.message); }
-    setBusy(false);
+    try {
+      const id = await createOrganization(name, prefs);
+      if (demo && id) {
+        setStep(t('Préparation des données de démonstration…'));
+        // Échec des données de démo : l'espace est créé quand même (vierge).
+        try { const { seedDemoData } = await import('./demo/demoData'); await seedDemoData(id, t.lang); } catch (err) { console.warn('demo', err); } // eslint-disable-line no-console
+      }
+      await reloadOrgs();
+    } catch (err) { setError(err.message); }
+    setBusy(false); setStep('');
   };
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'radial-gradient(120% 120% at 80% 0%, #1D4ED8 0%, #0F172A 55%, #020617 100%)' }}>
@@ -217,8 +227,20 @@ function Onboarding() {
           <div className="text-xs text-slate-500">{t('Unités et devise')} <span className="text-slate-400">· {t('modifiables ensuite dans Paramètres › Entreprise')}</span></div>
           <UnitsPicker value={prefs} onChange={setPrefs} compact />
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-xs text-slate-500 mb-1.5">{t('Pour commencer')}</legend>
+          {[
+            [true, t('Avec des données de démonstration'), t('Agences, zones, tournées, 2 transporteurs avec leurs tarifs, 2 chargements et 2 palettisations prêts à explorer. Supprimables à tout moment.')],
+            [false, t('Espace vierge'), t('Seulement les véhicules et palettes standard : vous saisissez vos propres données.')],
+          ].map(([v, title, desc]) => (
+            <label key={String(v)} className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer ${demo === v ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:border-slate-300'}`}>
+              <input type="radio" name="demo" checked={demo === v} onChange={() => setDemo(v)} className="mt-1" data-demo-choice={v ? 'demo' : 'blank'} />
+              <span><span className="block text-sm font-semibold text-slate-900">{title}</span><span className="block text-xs text-slate-500 mt-0.5">{desc}</span></span>
+            </label>
+          ))}
+        </fieldset>
         <button disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60" style={{ background: '#2563EB' }}>
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} {t('Entrer dans mon espace')}
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} {step || t('Entrer dans mon espace')}
         </button>
         {error && <div className="text-sm text-red-700">{error}</div>}
       </form>

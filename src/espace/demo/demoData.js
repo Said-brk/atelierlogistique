@@ -1,0 +1,237 @@
+// Données de démonstration d'une nouvelle entreprise (choix « Avec données de démonstration » à la création).
+// Ajoute aux tables standard (véhicules, palettes, arrimage, créées par la base) :
+//   zones, tournées, agences, 2 transporteurs (messagerie avec grille zones × tranches, affrètement au forfait),
+//   2 chargements calculés (tournée multi-arrêts, flotte) et 2 palettisations calculées.
+// Les plans sont calculés ici avec les mêmes moteurs que l'écran et l'API : ils s'ouvrent prêts à l'emploi.
+// Chargé à la demande (import dynamique) : rien dans le paquet principal.
+
+import { getSupabase } from '../../shared/account/supabase';
+import { toToolReferences } from '../../shared/references/defaults';
+import { parseShipment } from '../../api/v1/schema';
+import { computePlan } from '../../api/v1/compute';
+import { quote, factsOf, routeOf } from '../../shared/carriers/pricing';
+import { palletizeMulti } from '../../outils/palettisation/engine/palletize';
+import { rowsToDefinitions } from '../../outils/optimiseur-chargement/uiHelpers';
+
+const T = (lang, fr, en) => (lang === 'en' ? en : fr);
+const fail = (error) => { if (error) throw new Error(error.message); };
+const dayPlus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(7, 0, 0, 0); return d.toISOString(); };
+
+/** Tables de référence de démonstration (zones, tournées, agences, transporteurs). */
+export function demoReferences(lang = 'fr') {
+  const zones = [
+    { code: 'Z1', label: T(lang, 'Zone 1 · Île-de-France', 'Zone 1 · Paris area'), description: T(lang, 'Moins de 100 km du dépôt', 'Under 100 km from the depot') },
+    { code: 'Z2', label: T(lang, 'Zone 2 · Nord et Est', 'Zone 2 · North and East'), description: T(lang, '100 à 300 km', '100 to 300 km') },
+    { code: 'Z3', label: T(lang, 'Zone 3 · Sud', 'Zone 3 · South'), description: T(lang, 'Plus de 300 km', 'Over 300 km') },
+  ];
+  const tours = [
+    { code: 'NORD', label: T(lang, 'Tournée Nord', 'North route'), days: [1, 3, 5], carrier: 'DEMO-MESS' },
+    { code: 'SUD', label: T(lang, 'Tournée Sud', 'South route'), days: [2, 4], carrier: 'DEMO-LOT' },
+  ];
+  const agencies = [
+    { code: 'PAR', label: 'Paris Bercy', city: 'Paris', zone: 'Z1', tour: 'NORD', order: 1 },
+    { code: 'LIL', label: 'Lille Lesquin', city: 'Lesquin', zone: 'Z2', tour: 'NORD', order: 2 },
+    { code: 'REI', label: 'Reims', city: 'Reims', zone: 'Z2', tour: 'NORD', order: 3 },
+    { code: 'LYO', label: 'Lyon Corbas', city: 'Corbas', zone: 'Z3', tour: 'SUD', order: 1 },
+    { code: 'MRS', label: 'Marseille Vitrolles', city: 'Vitrolles', zone: 'Z3', tour: 'SUD', order: 2 },
+  ];
+  const carriers = [
+    {
+      code: 'DEMO-MESS', label: T(lang, 'Messagerie Démo', 'Demo LTL carrier'),
+      data: {
+        billing: 'weight', rate: null, kgPerM3: 250, kgPerLdm: 1750, minCharge: 35, fuelPct: 18, fuelByMonth: {}, zones: [], prices: {}, stopFee: null,
+        tariff: {
+          mode: 'per_dest',
+          zones: [{ code: 'Z1', match: '' }, { code: 'Z2', match: '' }, { code: 'Z3', match: '' }],
+          bands: [
+            { upTo: 99, prices: [22, 28, 35] }, { upTo: 299, prices: [18, 23, 29] }, { upTo: 499, prices: [14, 18, 23] },
+            { upTo: 999, prices: [10, 14, 18] }, { upTo: 1999, prices: [8, 11, 14] }, { upTo: 4999, prices: [7, 9, 12] },
+            { upTo: null, prices: [6, 8, 10] },
+          ],
+          min: [35, 45, 55],
+        },
+      },
+    },
+    {
+      code: 'DEMO-LOT', label: T(lang, 'Affrètement Démo', 'Demo FTL carrier'),
+      data: { billing: 'ftl', rate: null, prices: { semi: 980, porteur19: 690, fourgon20: 390 }, minCharge: null, fuelPct: 12, fuelByMonth: {}, zones: [], stopFee: 40 },
+    },
+  ];
+  return [
+    ...zones.map((z, i) => ({ kind: 'zone', code: z.code, label: z.label, data: { description: z.description }, active: true, sort: 10 + i })),
+    ...tours.map((t, i) => ({ kind: 'tour', code: t.code, label: t.label, data: { days: t.days, carrier: t.carrier }, active: true, sort: 10 + i })),
+    ...agencies.map((a, i) => ({ kind: 'agency', code: a.code, label: a.label, data: { city: a.city, zone: a.zone, tour: a.tour, order: a.order }, active: true, sort: 10 + i })),
+    ...carriers.map((c, i) => ({ kind: 'carrier', code: c.code, label: c.label, data: c.data, active: true, sort: 10 + i })),
+  ];
+}
+
+const L = (id, reference, quantity, length, width, height, weight, destination, stop, type = 'case', extra = {}) =>
+  ({ id, reference, quantity, length, width, height, weight, destination, stop, type, ...extra });
+
+/** Deux chargements (format de l'API, convertis comme une réception WMS / ERP). */
+export function demoShipments(lang = 'fr') {
+  return [
+    {
+      body: {
+        reference: 'DEMO-1', mode: 'auto', vehicle: 'semi', departure_date: dayPlus(1).slice(0, 10),
+        lines: [
+          L('p1', 'PAL-PAR-BOISSONS', 6, 120, 80, 150, 620, 'PAR', 1, 'pallet'),
+          L('p2', 'PAL-PAR-EPICERIE', 4, 120, 80, 120, 380, 'PAR', 1, 'pallet', { stacking: 'free' }),
+          L('l1', 'PAL-LIL-FRAIS', 5, 120, 80, 160, 540, 'LIL', 2, 'pallet'),
+          L('l2', 'CARTON-LIL-DPH', 24, 60, 40, 40, 14, 'LIL', 2),
+          L('r1', 'PAL-REI-CHAMPAGNE', 6, 120, 100, 130, 720, 'REI', 3, 'pallet'),
+          L('r2', 'CARTON-REI-VERRERIE', 18, 50, 40, 35, 11, 'REI', 3, 'case', { stacking: 'top_only' }),
+        ],
+      },
+      label: T(lang, 'DÉMO · Tournée Nord : Paris, Lille, Reims', 'DEMO · North route: Paris, Lille, Reims'),
+      tour: 'NORD', carrier: 'DEMO-MESS', status: 'validated',
+    },
+    {
+      body: {
+        reference: 'DEMO-2', mode: 'auto', fleet: ['semi', 'porteur19', 'fourgon20'], departure_date: dayPlus(2).slice(0, 10),
+        lines: [
+          L('y1', 'PAL-LYO-ELECTROMENAGER', 14, 120, 80, 180, 450, 'LYO', 1, 'pallet'),
+          L('y2', 'PAL-LYO-PIECES', 8, 120, 100, 110, 820, 'LYO', 1, 'pallet', { stacking: 'free' }),
+          L('m1', 'PAL-MRS-TEXTILE', 10, 120, 80, 170, 260, 'MRS', 2, 'pallet'),
+          L('m2', 'CARTON-MRS-ACCESSOIRES', 30, 60, 40, 40, 9, 'MRS', 2),
+        ],
+      },
+      label: T(lang, 'DÉMO · Tournée Sud en flotte : Lyon, Marseille', 'DEMO · South route as a fleet: Lyon, Marseille'),
+      tour: 'SUD', carrier: 'DEMO-LOT', status: 'in_progress',
+    },
+  ];
+}
+
+/** Deux palettisations (cartons → palettes). */
+export function demoPalletizations(lang = 'fr') {
+  const row = (id, reference, quantity, length, width, height, weight, destination = '', stop = 1, extra = {}) =>
+    ({ id, reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop, destination, ...extra });
+  return [
+    {
+      label: T(lang, 'DÉMO · Préparation magasins : palettes mixtes par arrêt', 'DEMO · Store orders: mixed pallets per stop'),
+      rows: [
+        row('a1', 'EAU-6X1.5L', 48, 30, 20, 33, 9.5, 'PAR', 1),
+        row('a2', 'CAFE-GRAINS-1KG', 60, 40, 30, 20, 6.2, 'PAR', 1),
+        row('a3', 'LESSIVE-3L', 36, 40, 30, 30, 12, 'LIL', 2),
+        row('a4', 'BISCUITS-CARTON', 90, 40, 30, 25, 4.1, 'LIL', 2),
+        row('a5', 'VERRES-X12', 40, 35, 25, 30, 7.5, 'REI', 3, { stackable: false }),
+      ],
+    },
+    {
+      label: T(lang, 'DÉMO · Export : palettes complètes mono-référence', 'DEMO · Export: full single-SKU pallets'),
+      rows: [
+        row('b1', 'HUILE-OLIVE-6X1L', 220, 30, 20, 30, 6.4),
+        row('b2', 'PATES-12X500G', 300, 40, 30, 20, 6.3),
+        row('b3', 'CONSERVES-24X400G', 160, 40, 30, 15, 10.2),
+      ],
+    },
+  ];
+}
+
+/** Coût du transporteur, même calcul que l'éditeur de chargement. */
+function quoteFor(refs, carrierCode, result, rows, tour, departure) {
+  const c = refs.carriers.find((x) => x.code === carrierCode);
+  if (!c || !result?.summary) return {};
+  const route = routeOf(rows, refs.agencies);
+  const dests = route.dests.map((d) => ({ ...d, tour: d.tour || tour || null }));
+  const facts = factsOf(result.summary, { ...route, dests, month: String(departure).slice(0, 7) });
+  if (!facts) return {};
+  const q = quote(facts, c.data);
+  return { carrier_cost: 'error' in q ? null : q.amount, carrier_quote: q };
+}
+
+/**
+ * Remplit l'entreprise orgId (administrateur, juste après sa création). Ne fait rien si elle a déjà des chargements.
+ * Renvoie le nombre d'éléments créés.
+ */
+export async function seedDemoData(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const { count } = await sb.from('shipments').select('id', { count: 'exact', head: true }).eq('org_id', orgId);
+  if (count) return 0;
+
+  // 1. Tables de référence (sans écraser une ligne existante de même code).
+  const { data: existing, error: e0 } = await sb.from('reference_items').select('kind, code').eq('org_id', orgId);
+  fail(e0);
+  const have = new Set((existing ?? []).map((i) => `${i.kind}:${i.code}`));
+  const refsToAdd = demoReferences(lang).filter((i) => !have.has(`${i.kind}:${i.code}`)).map((i) => ({ ...i, org_id: orgId }));
+  if (refsToAdd.length) { const { error } = await sb.from('reference_items').insert(refsToAdd); fail(error); }
+  const { data: items, error: e1 } = await sb.from('reference_items').select('*').eq('org_id', orgId);
+  fail(e1);
+  const refs = toToolReferences(items ?? []);
+  const vehicles = refs.vehicles.filter((v) => v.active);
+  const catalog = vehicles.length ? {
+    vehicles: vehicles.map((v) => v.container),
+    costs: Object.fromEntries(vehicles.map((v) => [v.container.id, v.cost])),
+    defaultId: (vehicles.find((v) => v.container.id === 'semi') ?? vehicles[0]).container.id,
+  } : null;
+
+  // 2. Chargements calculés.
+  let n = refsToAdd.length;
+  for (const s of demoShipments(lang)) {
+    const parsed = parseShipment(s.body, catalog);
+    if (!parsed.ok) throw new Error(parsed.issues.map((i) => `${i.path} : ${i.message}`).join(' · '));
+    const v = parsed.value;
+    const result = await computePlan(v.input);
+    const departure = v.departureAt ?? dayPlus(1);
+    const row = {
+      org_id: orgId, label: s.label, source: 'web', status: s.status, input: v.input, result, departure_at: departure,
+      tour: s.tour, carrier: s.carrier, ...quoteFor(refs, s.carrier, result, v.input.rows, s.tour, departure),
+    };
+    const { error } = await sb.from('shipments').insert(row);
+    fail(error);
+    n += 1;
+  }
+
+  // 3. Palettisations calculées (supports de l'entreprise).
+  const supports = refs.pallets.map((p) => ({ ...p }));
+  const available = supports.filter((p) => p.available && p.length > 0 && p.width > 0);
+  for (const p of demoPalletizations(lang)) {
+    const base = palletizeMulti(rowsToDefinitions(p.rows), available, {
+      fullPalletsFirst: true, separateStops: true, oneFormatPerStop: true, oneFormatPerShipment: false, forcedByDefinition: {}, forcedByStop: {},
+    });
+    const ps = base.pallets;
+    const summary = {
+      pallets: ps.length, full: ps.filter((x) => x.kind === 'FULL').length, mixed: ps.filter((x) => x.kind !== 'FULL').length,
+      weight: ps.reduce((s, x) => s + x.totalWeight, 0), stops: new Set(ps.map((x) => x.stop)).size,
+      unplaced: base.unplaced.reduce((s, u) => s + u.quantity, 0),
+      bySupport: Object.entries(ps.reduce((m, x) => { const l = (base.specs.find((sp) => sp.id === x.specId)?.label ?? x.specId).split(' ')[0]; m[l] = (m[l] ?? 0) + 1; return m; }, {})),
+      fill: ps.length ? ps.reduce((s, x) => s + x.volumeFill, 0) / ps.length : 0,
+    };
+    const input = { rows: p.rows, supports, fullFirst: true, separateStops: true, formatMode: 'stop', forcedStops: {}, stacking: 'AUTO' };
+    const { error } = await sb.from('palletizations').insert({ org_id: orgId, label: p.label, source: 'web', input, result: { summary, plan: { base } } });
+    fail(error);
+    n += 1;
+  }
+  return n;
+}
+
+const DEMO_LABEL = /^(DÉMO|DEMO) · /;
+
+/** L'entreprise a-t-elle des données de démonstration ? Et des chargements (seule une entreprise vide peut en recevoir) ? */
+export async function demoStatus(orgId) {
+  const sb = await getSupabase();
+  const [{ data: sh }, { count }, { data: refs }] = await Promise.all([
+    sb.from('shipments').select('label').eq('org_id', orgId).or('label.like.DÉMO ·*,label.like.DEMO ·*').limit(1),
+    sb.from('shipments').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
+    sb.from('reference_items').select('code').eq('org_id', orgId).in('code', ['DEMO-MESS', 'DEMO-LOT']),
+  ]);
+  return { present: (sh?.length ?? 0) > 0 || (refs?.length ?? 0) > 0, empty: !count };
+}
+
+/**
+ * Retire les données de démonstration : chargements et palettisations « DÉMO · … », puis les lignes de référence
+ * de démonstration restées identiques (même code et même nom, dans les deux langues). Le reste n'est pas touché.
+ */
+export async function removeDemoData(orgId) {
+  const sb = await getSupabase();
+  const { deleteShipment, deletePalletization } = await import('../data');
+  const { data: pz } = await sb.from('palletizations').select('id, label').eq('org_id', orgId);
+  for (const p of (pz ?? []).filter((x) => DEMO_LABEL.test(x.label ?? ''))) await deletePalletization(p.id);
+  const { data: sh } = await sb.from('shipments').select('id, label').eq('org_id', orgId);
+  for (const s of (sh ?? []).filter((x) => DEMO_LABEL.test(x.label ?? ''))) await deleteShipment(s.id);
+  const demo = [...demoReferences('fr'), ...demoReferences('en')];
+  const keys = new Set(demo.map((i) => `${i.kind}:${i.code}:${i.label}`));
+  const { data: items } = await sb.from('reference_items').select('id, kind, code, label').eq('org_id', orgId);
+  const ids = (items ?? []).filter((i) => keys.has(`${i.kind}:${i.code}:${i.label}`)).map((i) => i.id);
+  if (ids.length) { const { error } = await sb.from('reference_items').delete().in('id', ids); fail(error); }
+}

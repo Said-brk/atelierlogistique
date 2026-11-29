@@ -27,6 +27,42 @@ export const SETTINGS_TABS = [
   { to: '/app/parametres/compte', icon: UserRound, label: N_('Mon compte') },
 ];
 
+/** Données de démonstration : retirer (ou ajouter, si l'entreprise n'a encore aucun chargement). */
+function DemoDataCard({ org }) {
+  const t = useT();
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const load = () => import('../demo/demoData').then((m) => m.demoStatus(org.id)).then(setSt).catch(() => setSt(null));
+  useEffect(() => { load(); }, [org.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!st || (!st.present && !st.empty)) return null;
+  const run = async (fn, done) => {
+    setBusy(true); setMsg('');
+    try { const m = await import('../demo/demoData'); await fn(m); setMsg(done); await load(); } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  return (
+    <section className="rounded-xl bg-white border border-slate-200 p-5 space-y-2 max-w-xl" data-demo-card>
+      <div className="flex items-center gap-2 font-semibold text-slate-900"><Database size={17} /> {t('Données de démonstration')}</div>
+      {st.present ? (
+        <>
+          <p className="text-sm text-slate-600">{t('Les chargements et palettisations « DÉMO », les agences, zones, tournées et transporteurs d’exemple sont dans votre espace.')}</p>
+          <Btn variant="ghost" disabled={busy} onClick={() => window.confirm(t('Retirer toutes les données de démonstration ? Vos propres données ne sont pas touchées.')) // eslint-disable-line no-alert
+            && run((m) => m.removeDemoData(org.id), t('Données de démonstration retirées.'))}>
+            {busy ? <Loader2 size={15} className="animate-spin" /> : null} {t('Retirer les données de démonstration')}</Btn>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-slate-600">{t('Espace encore vide : ajoutez des exemples (agences, zones, transporteurs avec tarifs, 2 chargements, 2 palettisations) pour découvrir l’outil.')}</p>
+          <Btn variant="ghost" disabled={busy} onClick={() => run((m) => m.seedDemoData(org.id, t.lang), t('Données de démonstration ajoutées.'))}>
+            {busy ? <Loader2 size={15} className="animate-spin" /> : null} {t('Ajouter les données de démonstration')}</Btn>
+        </>
+      )}
+      {msg && <div className="text-sm text-slate-600">{msg}</div>}
+    </section>
+  );
+}
+
 function CompanyTab() {
   const { org, reloadOrgs } = useEspace();
   const t = useT();
@@ -46,6 +82,7 @@ function CompanyTab() {
     setBusy(false);
   };
   return (
+    <>
     <section className="rounded-xl bg-white border border-slate-200 p-5 space-y-3 max-w-xl">
       <div className="flex items-center gap-2 font-semibold text-slate-900"><Building2 size={17} /> {t('Entreprise')}</div>
       <label className="block text-xs text-slate-500">{t('Nom')}
@@ -61,6 +98,8 @@ function CompanyTab() {
       {admin && <Btn onClick={save} disabled={busy || name.trim().length < 2}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {t('Enregistrer')}</Btn>}
       {msg && <div className="text-sm text-slate-600">{msg}</div>}
     </section>
+    {admin && <DemoDataCard org={org} />}
+    </>
   );
 }
 
@@ -127,7 +166,7 @@ export default function SettingsPage() {
         </nav>
       </PageHeader>
       <Routes>
-        <Route index element={<div className="px-5 sm:px-8 py-6"><CompanyTab /></div>} />
+        <Route index element={<div className="px-5 sm:px-8 py-6 space-y-5"><CompanyTab /></div>} />
         <Route path="references/*" element={<ReferencesPage />} />
         <Route path="equipe" element={<TeamPage inSettings />} />
         <Route path="api" element={<ApiKeysPage inSettings />} />
