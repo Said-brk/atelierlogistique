@@ -12,20 +12,21 @@ export const NAV_LINKS = [
 ];
 
 /** Menu des pages anglaises (/en/…). */
+/** Menu des pages anglaises (/en/…) : mêmes liens que le menu français. */
 export const NAV_LINKS_EN = [
-  { label: 'Load planner', href: '/en/truck-load-planner' },
-  { label: 'Pallet calculator', href: '/en/palletizing-calculator' },
-  { label: 'Capacity tables', href: '/en/capacity' },
+  { label: 'Tools', href: '/en/tools' },
+  { label: 'Resources', href: '/ressources', hreflang: 'fr', title: 'Guides (in French)' },
   { label: 'Contact', href: `mailto:${CONTACT_EMAIL}` },
 ];
 
 /**
  * Menu en HTML statique : liens sur ordinateur, menu burger (<details>, sans JavaScript) sur mobile.
- * lang : 'fr' | 'en' ; switchHref : lien vers la même page dans l'autre langue (sélecteur FR / EN).
+ * lang : 'fr' | 'en' ; switchHref : lien vers la même page dans l'autre langue (sélecteur FR / EN),
+ * sinon accueil de l'autre langue : le bouton est toujours présent.
  */
 export function navHtml(lang = 'fr', switchHref = null) {
   const NAV_LINKS_L = lang === 'en' ? NAV_LINKS_EN : NAV_LINKS;
-  const sw = switchHref ? { label: lang === 'en' ? 'FR' : 'EN', href: switchHref } : null;
+  const sw = { label: lang === 'en' ? 'FR' : 'EN', href: switchHref ?? (lang === 'en' ? '/' : '/en') };
   const links = sw ? [...NAV_LINKS_L, sw] : NAV_LINKS_L;
   return `
     <style>.al-mob summary::-webkit-details-marker{display:none}</style>
