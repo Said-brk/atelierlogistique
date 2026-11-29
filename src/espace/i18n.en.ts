@@ -728,6 +728,18 @@ const en: Record<string, string> = {
   "Plafond": "Cap",
   "plafond": "cap",
   "Copiez le tableau (Excel, Google Sheets, PDF ou tableau Markdown) : 1re ligne = zones, puis une ligne par tranche (« 0–99 kg », « 100–299 kg »…). Lignes « Minimum », « Plafond » et « Surcharge gazole » reconnues.": "Copy the table (Excel, Google Sheets, PDF or Markdown table): first row = zones, then one row per bracket (“0–99 kg”, “100–299 kg”…). “Minimum”, “Cap” and “Fuel surcharge” rows are recognized.",
+  "Pas de forfait pour « {v} » en zone {z} chez ce transporteur.": "No flat rate for “{v}” in zone {z} with this carrier.",
+  "Prix véhicule invalide.": "Invalid vehicle price.",
+  "Renseignez au moins un prix de véhicule.": "Enter at least one vehicle price.",
+  "Prix par zone et par véhicule": "Price per zone and vehicle",
+  "Tarification simplifiée : un forfait par type de camion et par zone, sans tranches. Remplace le forfait unique par véhicule.": "Simplified pricing: one flat rate per truck type and zone, no brackets. Replaces the single flat rate per vehicle.",
+  "Chaque camion du plan au prix de sa ligne, dans la zone la plus chère des destinations.": "Each truck in the plan at its row price, in the most expensive zone among the destinations.",
+  "Copiez le tableau : 1re ligne = zones, puis une ligne par véhicule (nom ou code de Paramètres › Véhicules).": "Copy the table: 1st row = zones, then one row per vehicle (name or code from Settings › Vehicles).",
+  "Prix du camion complet par zone : le coût ne dépasse jamais celui du camion qui ferait le transport seul.": "Full-truck price per zone: the cost never exceeds that of the truck that would carry the load alone.",
+  "Plafond par véhicule ({c}, facultatif)": "Cap per vehicle ({c}, optional)",
+  "Aucun véhicule : créez vos véhicules dans Paramètres › Véhicules.": "No vehicle: create your vehicles in Settings › Vehicles.",
+  "Prix en {c} par véhicule. Laissez vide un véhicule que ce transporteur ne fournit pas dans une zone.": "Prices in {c} per vehicle. Leave blank a vehicle this carrier doesn't provide in a zone.",
+  "{v} véhicules × {z} zones": "{v} vehicles × {z} zones",
 };
 
 export default en;

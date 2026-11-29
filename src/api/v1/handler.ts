@@ -10,7 +10,7 @@
 import { parseShipment } from './schema';
 import type { VehicleCatalog } from './schema';
 import { toToolReferences } from '../../shared/references/defaults';
-import { quote, factsOf, routeOf } from '../../shared/carriers/pricing';
+import { quote, factsOf, routeOf, vehicleSizesOf } from '../../shared/carriers/pricing';
 import type { RefItem } from '../../shared/references/defaults';
 import { computePlan } from './compute';
 import { shipmentOf, listItemOf, type ShipmentRow } from './present';
@@ -47,7 +47,7 @@ async function carrierCostOf(db: Db, org: string, carrier: string | null | undef
   if (!c) return { carrier_cost: null, carrier_quote: { carrier, error: `Transporteur ${carrier} inconnu (Paramètres › Transporteurs).` } };
   const route = routeOf(rows, refs.agencies);
   const dests = route.dests.map((d) => (d.tour || !tour ? d : { ...d, tour }));
-  const f = factsOf(result.summary, { ...route, dests, month: (departure ?? new Date().toISOString()).slice(0, 7) });
+  const f = factsOf(result.summary, { ...route, dests, month: (departure ?? new Date().toISOString()).slice(0, 7), vehicleSizes: vehicleSizesOf(refs.vehicles) });
   if (!f) return undefined;
   const q = { carrier: c.code, label: c.label, ...quote(f, c.data) };
   return { carrier_cost: 'error' in q ? null : q.amount, carrier_quote: q };

@@ -9,7 +9,7 @@ import { getSupabase } from '../../shared/account/supabase';
 import { toToolReferences } from '../../shared/references/defaults';
 import { parseShipment } from '../../api/v1/schema';
 import { computePlan } from '../../api/v1/compute';
-import { quote, factsOf, routeOf } from '../../shared/carriers/pricing';
+import { quote, factsOf, routeOf, vehicleSizesOf } from '../../shared/carriers/pricing';
 import { palletizeMulti } from '../../outils/palettisation/engine/palletize';
 import { rowsToDefinitions } from '../../outils/optimiseur-chargement/uiHelpers';
 
@@ -134,7 +134,7 @@ function quoteFor(refs, carrierCode, result, rows, tour, departure) {
   if (!c || !result?.summary) return {};
   const route = routeOf(rows, refs.agencies);
   const dests = route.dests.map((d) => ({ ...d, tour: d.tour || tour || null }));
-  const facts = factsOf(result.summary, { ...route, dests, month: String(departure).slice(0, 7) });
+  const facts = factsOf(result.summary, { ...route, dests, month: String(departure).slice(0, 7), vehicleSizes: vehicleSizesOf(refs.vehicles) });
   if (!facts) return {};
   const q = quote(facts, c.data);
   return { carrier_cost: 'error' in q ? null : q.amount, carrier_quote: q };

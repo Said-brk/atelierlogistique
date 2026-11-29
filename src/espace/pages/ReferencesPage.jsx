@@ -147,14 +147,14 @@ const CARRIER_FIELDS = [
   { key: 'code', label: N_('Code'), type: 'text', hint: N_('Ex. GEODIS, TRANS-SUD.') },
   { key: 'label', label: N_('Raison sociale'), type: 'text', wide: true },
   { key: 'billing', label: N_('Mode de facturation'), type: 'select', wide: true, options: Object.entries(BILLING_LABELS) },
-  { key: 'tariff', label: N_('Grille par zones et tranches'), type: 'tariff', wide: true, if: (f) => f.billing !== 'ftl' },
+  { key: 'tariff', label: N_('Grille par zones et tranches'), type: 'tariff', wide: true },
   { key: 'rate', label: N_('Tarif de base'), type: 'num', optional: true, if: (f) => f.billing !== 'ftl' && !f.tariff?.on, unitOf: (f) => RATE_UNIT[f.billing], hint: N_('Pour les destinations absentes de la grille (vide = grille seulement).') },
   { key: 'zones', label: N_('Tarifs par agence, tournée ou zone'), type: 'zones', if: (f) => f.billing !== 'ftl' && !f.tariff?.on, wide: true, unitOf: (f) => RATE_UNIT[f.billing],
     hint: N_('Par agence, par tournée ou par zone (Paramètres › Agences). Priorité : agence, puis tournée, puis zone. Plusieurs destinations : la plus chère s’applique.') },
   { key: 'kgPerM3', label: N_('Équivalence volume'), unit: 'kg/m³', type: 'num', if: (f) => f.billing === 'weight', hint: N_('Souvent 250 à 333.') },
   { key: 'kgPerLdm', label: N_('Équivalence plancher'), unit: 'kg/MPL', type: 'num', if: (f) => f.billing === 'weight', hint: N_('Souvent 1 500 à 1 850.') },
 
-  { key: 'prices', label: N_('Forfait par véhicule'), type: 'prices', if: (f) => f.billing === 'ftl', wide: true, hint: N_('Laissez vide un véhicule que ce transporteur ne fournit pas.') },
+  { key: 'prices', label: N_('Forfait par véhicule'), type: 'prices', if: (f) => f.billing === 'ftl' && !f.tariff?.on, wide: true, hint: N_('Laissez vide un véhicule que ce transporteur ne fournit pas.') },
   { key: 'minCharge', label: N_('Minimum de perception'), unit: '€', type: 'num', optional: true, hintOf: (f) => (f.tariff?.on ? N_('Pour les zones sans minimum dans la grille.') : null) },
   { key: 'stopFee', label: N_('Frais par arrêt supplémentaire'), unit: '€', type: 'num', optional: true, hint: N_('Au-delà de la première destination.'), if: (f) => !(f.tariff?.on && f.tariff.mode === 'per_dest') },
   { key: 'fuelPct', label: N_('Surcharge gazole par défaut'), unit: '%', type: 'num', optional: true },
@@ -168,6 +168,7 @@ const unitLabel = (u) => (u === 'cm' ? dimUnit() : u === 'kg' ? weightUnit() : u
 
 const money = (v) => (v == null || v === '' ? '—' : fmtMoney(Number(v)));
 const tariffText = (d) => {
+  if (d.billing === 'ftl' && d.tariff?.vehicles?.length) return tr('{v} véhicules × {z} zones', { v: d.tariff.vehicles.length, z: d.tariff.zones?.length ?? 0 });
   if (d.billing === 'ftl') {
     const p = Object.entries(d.prices ?? {}).filter(([, v]) => v != null && v !== '');
     return p.length ? tr('{n} forfait(s) véhicule', { n: p.length }) : tr('aucun forfait');
@@ -272,7 +273,7 @@ function itemOf(base, form, fields) {
     if (f.key === 'axleMode' || (f.if && !f.if(form))) continue;
     let val = form[f.key];
     if (f.type === 'select') val = val === '' ? null : val;
-    if (f.type === 'tariff') { const r = tariffData(val); if (r.error) errors[f.key] = r.error; val = r.value ?? null; if (r.create?.length) out.createZones = r.create; }
+    if (f.type === 'tariff') { const r = tariffData(val, form.billing); if (r.error) errors[f.key] = r.error; val = r.value ?? null; if (r.create?.length) out.createZones = r.create; }
     if (f.type === 'zones') {
       const seen = new Set(); const list = [];
       for (const z of val ?? []) {
@@ -327,8 +328,7 @@ function itemOf(base, form, fields) {
   if (out.kind === 'vehicle') out.data.axle = form.axleMode === 'axles' ? axle : null;
   if (out.kind === 'vehicle' && !(out.data.length > 0 && out.data.width > 0 && out.data.height > 0)) errors.length = errors.length ?? tr('Dimensions > 0');
   if (out.kind === 'pallet' && !(out.data.length > 0 && out.data.width > 0)) errors.length = errors.length ?? tr('Dimensions > 0');
-  if (out.kind === 'carrier' && out.data.billing === 'ftl' && !Object.keys(out.data.prices ?? {}).length) errors.prices = tr('Au moins un forfait');
-  if (out.kind === 'carrier' && out.data.billing === 'ftl') out.data.tariff = null;
+  if (out.kind === 'carrier' && out.data.billing === 'ftl' && !out.data.tariff && !Object.keys(out.data.prices ?? {}).length) errors.prices = tr('Au moins un forfait');
   if (out.kind === 'carrier' && out.data.billing !== 'ftl' && !out.data.tariff && out.data.rate == null && !(out.data.zones ?? []).length) errors.rate = tr('Tarif de base ou grille par zone');
   return { item: out, errors };
 }
@@ -338,7 +338,8 @@ function Field({ f, value, onChange, onPatch, error, disabled, items = [], form 
   const label = tr(f.label); const hintKey = f.hintOf?.(form) ?? f.hint; const hint = hintKey && tr(hintKey);
   if (f.type === 'tariff') {
     const zoneItems = items.filter((i) => i.kind === 'zone' && i.active).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
-    return <TariffEditor value={value} onChange={onChange} onFuel={(pct) => onPatch?.({ fuelPct: pct })} billing={form.billing} disabled={disabled} error={error} zoneItems={zoneItems} />;
+    const vehicleItems = items.filter((i) => i.kind === 'vehicle' && i.active).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+    return <TariffEditor value={value} onChange={onChange} onFuel={(pct) => onPatch?.({ fuelPct: pct })} billing={form.billing} disabled={disabled} error={error} zoneItems={zoneItems} vehicleItems={vehicleItems} />;
   }
   const options = typeof f.options === 'function' ? f.options(items) : f.options;
   if (f.type === 'days') {

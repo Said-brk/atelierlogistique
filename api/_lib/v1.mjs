@@ -276,6 +276,12 @@ var IN_PER_CM = 1 / 2.54;
 
 // src/shared/carriers/tariff.ts
 var usableTariff = (t2) => !!t2 && Array.isArray(t2.zones) && t2.zones.length > 0 && Array.isArray(t2.bands) && t2.bands.length > 0;
+var usableVehicleTariff = (t2) => !!t2 && Array.isArray(t2.zones) && t2.zones.length > 0 && Array.isArray(t2.vehicles) && t2.vehicles.some((v) => v.prices?.some((p) => p != null && Number.isFinite(Number(p))));
+function vehiclePrice(t2, code, z) {
+  const v = (t2.vehicles ?? []).find((x) => x.code.toUpperCase() === String(code).toUpperCase());
+  const p = v?.prices?.[z];
+  return p != null && Number.isFinite(Number(p)) && Number(p) > 0 ? Number(p) : null;
+}
 var R = {
   "ile-de-france": "75 77 78 91 92 93 94 95",
   "centre-val de loire": "18 28 36 37 41 45",
@@ -459,9 +465,27 @@ function tariffQuote(facts, c, t2) {
     const m = t2.max?.[z];
     return m != null && Number.isFinite(Number(m)) && Number(m) > 0 ? Number(m) : Infinity;
   };
+  const vehCapWhole = (z) => {
+    if (!facts.vehicles.length) return Infinity;
+    let s = 0;
+    for (const v of facts.vehicles) {
+      const p = vehiclePrice(t2, v.code, z);
+      if (p == null) return Infinity;
+      s += v.count * p;
+    }
+    return s;
+  };
+  const vehCapDest = (z, ldm) => {
+    const sizes = facts.vehicleSizes;
+    const codes = sizes && ldm != null ? (t2.vehicles ?? []).map((v) => v.code).filter((c2) => (sizes[c2] ?? 0) + 1e-6 >= ldm) : facts.vehicles.map((v) => v.code);
+    const ps = codes.map((c2) => vehiclePrice(t2, c2, z)).filter((p) => p != null);
+    return ps.length ? Math.min(...ps) : Infinity;
+  };
+  let vcap = () => Infinity;
+  const capV = (z) => Math.min(capOf(z), vcap(z));
   const bound = (z, p) => {
     const m = minOf(z);
-    const cap = capOf(z);
+    const cap = capV(z);
     const v = Math.min(Math.max(p, m), cap);
     return { price: v, min: m > p && v === m, cap: cap < Math.max(p, m) };
   };
@@ -474,11 +498,12 @@ function tariffQuote(facts, c, t2) {
     const b = basisQty(basis, { ...facts, pallets: facts.pallets ?? null }, c);
     if (!b) return { error: t("M\xE8tres plancher non calcul\xE9s : lancez le calcul du plan.") };
     let best = null;
+    vcap = vehCapWhole;
     for (const d of dests) {
       const z = zoneOf(d);
       const p0 = tariffPrice(t2, z, b.qty, b.units, basis);
-      if ("error" in p0 && capOf(z) === Infinity) return p0;
-      const r = "error" in p0 ? { price: capOf(z), min: false, cap: true } : bound(z, p0.price);
+      if ("error" in p0 && capV(z) === Infinity) return p0;
+      const r = "error" in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
       if (!best || r.price > best.price) best = { z, price: r.price, min: r.min, cap: r.cap };
     }
     base = best.price;
@@ -493,9 +518,11 @@ function tariffQuote(facts, c, t2) {
       const z = zoneOf(d);
       const b = basisQty(basis, loads[i], c);
       if (!b) return { error: t("M\xE8tres plancher non calcul\xE9s : lancez le calcul du plan.") };
+      const ldm = loads[i].ldm;
+      vcap = (zz) => vehCapDest(zz, ldm);
       const p0 = tariffPrice(t2, z, b.qty, b.units, basis);
-      if ("error" in p0 && capOf(z) === Infinity) return { error: `${d.agency || d.tour || ""} : ${p0.error}` };
-      const r = "error" in p0 ? { price: capOf(z), min: false, cap: true } : bound(z, p0.price);
+      if ("error" in p0 && capV(z) === Infinity) return { error: `${d.agency || d.tour || ""} : ${p0.error}` };
+      const r = "error" in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
       byDest.push({ agency: d.agency || d.tour || "", zone: t2.zones[z].code, qty: b.qty, unit: b.unit, price: r2(r.price), minApplied: r.min, capApplied: r.cap });
       base += r.price;
       qty += b.qty;
@@ -524,6 +551,30 @@ function tariffQuote(facts, c, t2) {
     byDest,
     mode: t2.mode
   };
+}
+function ftlZoneLines(facts, c, t2) {
+  const dests = facts.dests ?? [];
+  if (!dests.length) return { error: t("Destinations inconnues : choisissez les agences dans les lignes.") };
+  let best = null;
+  for (const d of dests) {
+    const z = zoneIndex(t2, d.postal, d.zone);
+    const who = d.agency || d.tour || t("Chargement");
+    if (z < 0) {
+      return { error: d.zone ? t("{agency} : zone {z} absente de la grille de ce transporteur.", { agency: who, z: d.zone }) : t("{agency} : pas de zone. Choisissez la zone de l\u2019agence (Param\xE8tres \u203A Agences) ou celle du chargement.", { agency: who }) };
+    }
+    const lines = [];
+    for (const v of facts.vehicles) {
+      const p = vehiclePrice(t2, v.code, z) ?? (c.prices?.[v.code] != null && Number.isFinite(Number(c.prices[v.code])) ? Number(c.prices[v.code]) : null);
+      if (p == null) return { error: t("Pas de forfait pour \xAB {v} \xBB en zone {z} chez ce transporteur.", { v: v.label, z: t2.zones[z].code }) };
+      lines.push({ label: v.label, count: v.count, price: p });
+    }
+    const total = lines.reduce((s, l) => s + l.count * l.price, 0);
+    if (!best || total > best.total) best = { lines, zone: t2.zones[z].code, total };
+  }
+  return { lines: best.lines, zone: best.zone };
+}
+function vehicleSizesOf(vehicles) {
+  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0).map((v) => [v.container.id, v.container.length / 1e3]));
 }
 function quote(facts, c) {
   if (c.billing !== "ftl" && usableTariff(c.tariff)) return tariffQuote(facts, c, c.tariff);
@@ -574,6 +625,16 @@ function quote(facts, c) {
     }
     case "ftl": {
       if (!facts.vehicles.length) return { error: t("Aucun v\xE9hicule : lancez le calcul du plan.") };
+      if (usableVehicleTariff(c.tariff)) {
+        const r = ftlZoneLines(facts, c, c.tariff);
+        if ("error" in r) return r;
+        ({ lines } = r);
+        zone = r.zone;
+        qty = lines.reduce((s, l) => s + l.count, 0);
+        unit = qty > 1 ? t("v\xE9hicules") : t("v\xE9hicule");
+        base = lines.reduce((s, l) => s + l.count * l.price, 0);
+        break;
+      }
       lines = [];
       for (const v of facts.vehicles) {
         const p = c.prices?.[v.code];
@@ -605,7 +666,7 @@ function quote(facts, c) {
     amount: r2(transport + fuel),
     taxable,
     lines,
-    ...c.billing !== "ftl" ? { rate, zone } : {},
+    ...c.billing !== "ftl" ? { rate, zone } : zone ? { zone } : {},
     stopsFee,
     fuelPct: f.pct,
     fuelMonth: f.month
@@ -2114,7 +2175,7 @@ async function carrierCostOf(db, org, carrier, tour, result, rows, departure) {
   if (!c) return { carrier_cost: null, carrier_quote: { carrier, error: `Transporteur ${carrier} inconnu (Param\xE8tres \u203A Transporteurs).` } };
   const route = routeOf(rows, refs.agencies);
   const dests = route.dests.map((d) => d.tour || !tour ? d : { ...d, tour });
-  const f = factsOf(result.summary, { ...route, dests, month: (departure ?? (/* @__PURE__ */ new Date()).toISOString()).slice(0, 7) });
+  const f = factsOf(result.summary, { ...route, dests, month: (departure ?? (/* @__PURE__ */ new Date()).toISOString()).slice(0, 7), vehicleSizes: vehicleSizesOf(refs.vehicles) });
   if (!f) return void 0;
   const q = { carrier: c.code, label: c.label, ...quote(f, c.data) };
   return { carrier_cost: "error" in q ? null : q.amount, carrier_quote: q };
