@@ -38,6 +38,7 @@ export async function createOrganization(name, prefs = null) {
   const { data: id, error } = await sb.rpc('create_organization', { p_name: name.trim() });
   fail(error);
   if (prefs && id) await sb.from('organizations').update(prefs).eq('id', id);
+  return id;
 }
 
 /** Devise et unités de l'entreprise (administrateurs). */

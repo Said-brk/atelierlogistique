@@ -708,6 +708,20 @@ const en: Record<string, string> = {
   "Choisir": "Choose",
   "Arrêts supplémentaires": "Extra stops",
   "Surcharge gazole": "Fuel surcharge",
+  "Préparation des données de démonstration…": "Preparing demo data…",
+  "Pour commencer": "To get started",
+  "Avec des données de démonstration": "With demo data",
+  "Agences, zones, tournées, 2 transporteurs avec leurs tarifs, 2 chargements et 2 palettisations prêts à explorer. Supprimables à tout moment.": "Locations, zones, routes, 2 carriers with their rates, 2 loads and 2 palletisations ready to explore. Removable at any time.",
+  "Espace vierge": "Blank workspace",
+  "Seulement les véhicules et palettes standard : vous saisissez vos propres données.": "Only the standard vehicles and pallets: you enter your own data.",
+  "Données de démonstration": "Demo data",
+  "Les chargements et palettisations « DÉMO », les agences, zones, tournées et transporteurs d’exemple sont dans votre espace.": "The “DEMO” loads and palletisations and the sample locations, zones, routes and carriers are in your workspace.",
+  "Retirer toutes les données de démonstration ? Vos propres données ne sont pas touchées.": "Remove all demo data? Your own data is not affected.",
+  "Données de démonstration retirées.": "Demo data removed.",
+  "Retirer les données de démonstration": "Remove demo data",
+  "Espace encore vide : ajoutez des exemples (agences, zones, transporteurs avec tarifs, 2 chargements, 2 palettisations) pour découvrir l’outil.": "Workspace still empty: add examples (locations, zones, carriers with rates, 2 loads, 2 palletisations) to discover the tool.",
+  "Données de démonstration ajoutées.": "Demo data added.",
+  "Ajouter les données de démonstration": "Add demo data",
 };
 
 export default en;
