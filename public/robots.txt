@@ -1,11 +1,29 @@
 # robots.txt — Atelier Logistique
 # https://atelierlogistique.com
+#
+# Moteurs de recherche et assistants IA bienvenus sur tout le site public
+# (outils, guides, comparatifs). Seuls l'espace connecté et les liens de chargement privés sont exclus.
+# Un groupe nommé remplace le groupe « * » : les mêmes exclusions y sont répétées.
 
 User-agent: *
 Allow: /
-# Espace connecté et liens de chargement privés
 Disallow: /app
 Disallow: /q/
 
-# Sitemap
+# Recherche et réponses des assistants IA (ChatGPT, Claude, Perplexity, Copilot, Gemini, Apple)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Bingbot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /app
+Disallow: /q/
+
 Sitemap: https://atelierlogistique.com/sitemap.xml

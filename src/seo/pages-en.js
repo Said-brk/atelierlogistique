@@ -83,6 +83,8 @@ export const TOOL_PAGES_EN = [
       'Step-by-step loading guide on the loader’s phone via QR code, with a photo of the loaded truck at the end.',
     ],
     faq: LOAD_FAQ_EN,
+    summary: 'Atelier Logistique builds a free 3D load plan for a semi-trailer (13.6 × 2.45 × 2.70 m, 24 t) or a 20ft, 40ft or 40ft High Cube container, with no sign-up. It handles multi-drop routes (first delivery by the doors), stacking, axle loads, lashing straps and loading meters used. Rule of thumb: a semi-trailer takes 33 Euro pallets or 26 1200 × 1000 pallets on the floor.',
+    updated: '2026-11-30',
   },
   {
     id: 'metre-plancher',
@@ -100,6 +102,8 @@ export const TOOL_PAGES_EN = [
     ],
     sections: LDM_SECTIONS_EN,
     faq: LDM_FAQ_EN,
+    summary: 'Loading meters = length × width ÷ 2.40 m. A Euro pallet (120 × 80) takes 0.4 m, a 1200 × 1000 pallet 0.5 m, a half pallet (80 × 60) 0.2 m; a full semi-trailer is 13.6 m, i.e. 33 Euro pallets. Stacking divides loading meters: two stacked Euro pallets take 0.4 m in total. Free calculator, no sign-up, on Atelier Logistique.',
+    updated: '2026-11-30',
   },
   {
     id: 'pallet',
@@ -117,6 +121,8 @@ export const TOOL_PAGES_EN = [
       'Printable sheet, CSV export, and one-click transfer to the 3D truck load planner.',
     ],
     faq: PALLET_FAQ_EN,
+    summary: 'Atelier Logistique builds a free 3D palletizing plan with no sign-up: cases per layer, number of layers, full pallets then mixed pallets per destination, and the best pallet (Euro 120 × 80, 1200 × 1000, half pallet, US 48 × 40). Example: 40 × 30 × 25 cm cartons give 8 cartons per layer on a Euro pallet. The pallets then go to the truck load planner in one click.',
+    updated: '2026-11-30',
   },
 ];
 
