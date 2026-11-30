@@ -3,6 +3,7 @@ import { bestLayerPattern } from '../engine/layerPattern';
 import { bestFullPallet, palletize } from '../engine/palletize';
 import { palletsToLoadRecords } from '../engine/toLoad';
 import { DEFAULT_PALLET } from '../engine/presets';
+import { withStops } from '../engine/stops';
 import type { ItemDefinition } from '../engine/types';
 import { recordsToColisRows } from '../../optimiseur-chargement/import/colisSchema';
 
@@ -158,5 +159,14 @@ describe('un format pour tout l’envoi', () => {
     const shipment = palletizeMulti(defs, [EUR, EUR3], { oneFormatPerShipment: true });
     expect(new Set(shipment.pallets.map((p) => p.specId)).size).toBe(1);
     expect(shipment.choices[0].reason).toMatch(/tout l'envoi/);
+  });
+});
+
+describe('palettisation : arrêt suivant la destination', () => {
+  it('ordre d’apparition, ou rang de l’agence dans sa tournée', () => {
+    const rows = [{ destination: 'B', stop: 9 }, { destination: 'A', stop: 9 }, { destination: 'B', stop: 1 }] as any[];
+    expect(withStops(rows).map((r: any) => r.stop)).toEqual([1, 2, 1]);
+    expect(withStops(rows, [{ code: 'A', tour: 'T', order: 1 }, { code: 'B', tour: 'T', order: 2 }]).map((r: any) => r.stop)).toEqual([2, 1, 2]);
+    expect(withStops([{ destination: '', stop: 3 }] as any[])[0].stop).toBe(3);
   });
 });
