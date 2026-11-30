@@ -136,7 +136,7 @@ for (const t of TOOL_PAGES) {
     .map((r) => ({ href: toolPath(r.id), label: r.name, desc: r.intro }));
   const guides = (t.articles ?? []).map((s) => articleBySlug[s]).filter(Boolean)
     .map((a) => ({ href: `/ressources/${a.slug}`, label: a.title }));
-  if (['optimiseur-chargement', 'pallet', 'units'].includes(t.id)) guides.push({ href: CAPACITY_HUB.path, label: `${CAPACITY_HUB.title} (tableau)` });
+  if (['optimiseur-chargement', 'pallet', 'units', 'metre-plancher'].includes(t.id)) guides.push({ href: CAPACITY_HUB.path, label: `${CAPACITY_HUB.title} (tableau)` });
   const inner = `
     <div>
       <h1 class="font-bold text-3xl">${esc(t.h1)}</h1>
@@ -144,6 +144,7 @@ for (const t of TOOL_PAGES) {
       <p class="text-sm text-slate-500 mt-1">Gratuit · sans inscription · calcul dans votre navigateur</p>
     </div>
     <section><h2 class="font-bold text-xl mb-2">Fonctionnalités</h2><ul class="list-disc pl-5 space-y-1 text-slate-700">${t.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>
+    ${(t.sections ?? []).map((x) => `<section><h2 class="font-bold text-xl mb-2">${esc(x.h)}</h2><p class="text-slate-700">${esc(x.p)}</p></section>`).join('')}
     ${t.faq?.length ? `<section><h2 class="font-bold text-xl mb-2">Questions fréquentes</h2>${t.faq.map((f) => `<details class="border border-slate-200 rounded-lg px-4 py-3 mb-2"><summary class="cursor-pointer">${esc(f.q)}</summary><p class="text-slate-600 text-sm mt-2">${esc(f.a)}</p></details>`).join('')}</section>` : ''}
     ${guides.length ? `<section><h2 class="font-bold text-xl mb-2">Guides</h2>${links(guides)}</section>` : ''}
     ${related.length ? `<section><h2 class="font-bold text-xl mb-2">Outils associés</h2>${links(related)}</section>` : ''}`;
@@ -268,6 +269,7 @@ const APP = {
     <section><h2 class="font-bold text-xl mb-2">The tools</h2>${links([
       { href: enTool['optimiseur-chargement'], label: '3D truck load planner', desc: 'Semi-trailers and containers, multi-drop routes, axle loads, automatic fleet, loader QR code.' },
       { href: enTool.pallet, label: '3D pallet calculator', desc: 'Full and mixed pallets, best pallet type, then load the truck in one click.' },
+      { href: '/en/loading-meter-calculator', label: 'Loading meter calculator', desc: 'Loading meters of your pallets and cartons, share of a semi-trailer, 3D plan with stacking.' },
       { href: '/en/capacity', label: 'How many pallets fit?', desc: 'Pallets per semi-trailer, rigid truck, van and 20ft / 40ft container.' },
       { href: ALL_TOOLS_PAGE_EN.path, label: 'All tools', desc: ALL_TOOLS_PAGE_EN.intro },
     ])}</section>`;
@@ -283,8 +285,9 @@ const APP = {
       { href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletising', desc: LOAD_LANDING_PAGE_EN.intro },
       { href: '/en/truck-load-planner', label: '3D truck load planner', desc: 'Best fill of a truck or container, cartons and pallets, 3D load plan.' },
       { href: '/en/palletizing-calculator', label: '3D pallet calculator', desc: 'Full and mixed pallets, layer plan, 3D view.' },
+      { href: '/en/loading-meter-calculator', label: 'Loading meter calculator', desc: 'Loading meters (LDM) of pallets and cartons, share of a semi-trailer.' },
       { href: '/en/capacity', label: 'Pallets per truck and container', desc: 'Capacity tables for Euro, ISO, half and US pallets.' },
-      ...TOOL_PAGES.filter((t) => !['optimiseur-chargement', 'pallet'].includes(t.id)).map((t) => ({ href: toolPath(t.id), label: `${t.name} (in French)`, desc: t.intro })),
+      ...TOOL_PAGES.filter((t) => !['optimiseur-chargement', 'pallet', 'metre-plancher'].includes(t.id)).map((t) => ({ href: toolPath(t.id), label: `${t.name} (in French)`, desc: t.intro })),
     ])}</section>`;
   write(P.path, page(head({ path: P.path, title: P.title, description: P.description, structured, alternate: ALL_TOOLS_PAGE.path, lang: 'en' }), shell([{ label: 'Tools' }], inner, ALL_TOOLS_PAGE.path, 'en'), 'en'));
 }
@@ -441,7 +444,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     { loc: `${SITE}/`, lastmod: today, freq: 'weekly', prio: '1.0' },
     { loc: SITE + ALL_TOOLS_PAGE.path, lastmod: today, freq: 'weekly', prio: '0.9' },
     { loc: SITE + LOAD_LANDING_PAGE.path, lastmod: today, freq: 'weekly', prio: '0.95' },
-    ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet'].includes(t.id) ? '0.9' : '0.7' })),
+    ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet', 'metre-plancher'].includes(t.id) ? '0.9' : '0.7' })),
     { loc: `${SITE}/ressources`, lastmod: today, freq: 'weekly', prio: '0.8' },
     ...aboutPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.7' })),
     ...comparePaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),

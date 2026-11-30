@@ -4,6 +4,7 @@ import type { Lang } from './core';
 export const TOOL_PATHS: Record<string, Record<Lang, string>> = {
   'optimiseur-chargement': { fr: '/outils/optimiseur-chargement', en: '/en/truck-load-planner' },
   pallet: { fr: '/outils/pallet', en: '/en/palletizing-calculator' },
+  'metre-plancher': { fr: '/outils/metre-plancher', en: '/en/loading-meter-calculator' },
 };
 
 /** Adresse d'un outil dans une langue (les outils non traduits restent en français). */
