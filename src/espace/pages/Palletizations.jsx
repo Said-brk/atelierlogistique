@@ -10,7 +10,7 @@ export default function Palletizations() {
   const { org } = useEspace();
   const fetch = useCallback(() => listPalletizations(org.id), [org.id]);
   return (
-    <DocList title={tr('Palettisations')} subtitle={tr('Colis → palettes complètes et mixtes, puis « Charger le camion »')} docTitle={tr('Palettisations')}
+    <DocList title={tr('Palettisations')} subtitle={tr('Articles et colis conditionnés → palettes complètes et mixtes, puis « Charger le camion »')} docTitle={tr('Palettisations')}
       newLabel={tr('Nouvelle palettisation')} newPath="/app/palettisations/nouveau" basePath="/app/palettisations" fetch={fetch}
       columns={[
         { h: N_('Origine'), cell: (r) => SOURCE[r.source] ?? r.source },

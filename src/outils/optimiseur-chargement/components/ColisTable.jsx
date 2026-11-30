@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { imperial, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
 import { validateRow, refColor, ROTATION_OPTIONS, STACKING_OPTIONS, stackingOf } from '../uiHelpers';
-import { t, tText } from '../../../shared/i18n/core';
+import { t, tText, N_ } from '../../../shared/i18n/core';
 
 export function Th({ children, className = '', title }) {
   return <th title={title} className={`font-normal text-slate-400 px-1 py-2 text-[10px] tracking-wider ${className}`}>{children}</th>;
@@ -100,8 +100,23 @@ export function agencyStop(code, agencies) {
   return a?.tour && a.order > 0 ? Math.round(a.order) : null;
 }
 
-/** agencies (facultatif, espace) : [{ code, label, city, tour, order }] — liste des destinations. */
-export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null }) {
+// Palettisation : on décrit des articles / colis déjà conditionnés posés sur une palette (pas un camion).
+// Même modèle de ligne, libellés adaptés ; l'arrêt n'est pas saisi (il suit la destination).
+const PALLET_ROTATION = { FULL: N_('Couchable'), HORIZONTAL: N_('Debout (sens haut)'), NONE: N_('Fixe') };
+const PALLET_STACKING = {
+  FREE: [N_('Gerbable'), N_('Supporte d’autres colis par-dessus.')],
+  TOP_ONLY: [N_('Fragile (rien dessus)'), N_('Toujours sur le dessus de la palette.')],
+  FLOOR: [N_('En bas de palette'), N_('Toujours en première couche, peut recevoir des colis.')],
+  FLOOR_NO_TOP: [N_('En bas, rien dessus'), N_('Première couche et rien par-dessus.')],
+};
+
+/** agencies (facultatif, espace) : [{ code, label, city, tour, order }] — liste des destinations.
+ *  variant 'pallet' : saisie de palettisation (articles / colis conditionnés, pas de colonne Arrêt). */
+export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, variant = 'load' }) {
+  const pal = variant === 'pallet';
+  const ROT = pal ? ROTATION_OPTIONS.map((o) => ({ ...o, label: PALLET_ROTATION[o.value] ?? o.label })) : ROTATION_OPTIONS;
+  const STK = pal ? STACKING_OPTIONS.map((o) => ({ ...o, label: PALLET_STACKING[o.value]?.[0] ?? o.label, hint: PALLET_STACKING[o.value]?.[1] ?? o.hint })) : STACKING_OPTIONS;
+  const refLabel = pal ? t('Article / colis') : t('Référence');
   // Destination = agence d'une tournée : l'arrêt suit son rang dans la tournée (Paramètres › Tables de référence).
   const setDestination = (r, v) => {
     updateRow(r.id, 'destination', v);
@@ -124,7 +139,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-sm shrink-0" style={{ background: refColor(i).solid }} />
                 <input value={r.reference} onChange={(e) => updateRow(r.id, 'reference', e.target.value)}
-                  placeholder={t('Référence')} aria-label={t('Référence')}
+                  placeholder={pal ? t('Ex. Carton 25') : t('Référence')} aria-label={refLabel}
                   className="flex-1 min-w-0 px-2.5 py-2 bg-white border rounded-md outline-none font-jetbrains text-base text-slate-800 focus:border-slate-400"
                   style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                 <button onClick={() => removeRow(r.id)} aria-label={t('Supprimer la référence')}
@@ -139,22 +154,22 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
               </div>
               <div className="grid grid-cols-2 gap-1.5 items-end">
                 <label className="block min-w-0">
-                  <span className="block font-jetbrains text-[10px] text-slate-400 mb-0.5">{t('Rotation')}</span>
+                  <span className="block font-jetbrains text-[10px] text-slate-400 mb-0.5">{pal ? t('Sens') : t('Rotation')}</span>
                   <select value={r.rotationMode} onChange={(e) => updateRow(r.id, 'rotationMode', e.target.value)}
                     className="w-full px-2 py-2 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-base text-slate-700">
-                    {ROTATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
+                    {ROT.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
                   </select>
                 </label>
                 <label className="block min-w-0">
                   <span className="block font-jetbrains text-[10px] text-slate-400 mb-0.5">{t('Empilage')}</span>
                   <select value={stackingOf(r)} onChange={(e) => updateStacking(r.id, e.target.value)}
                     className="w-full px-2 py-2 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-base text-slate-700">
-                    {STACKING_OPTIONS.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
+                    {STK.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
                   </select>
                 </label>
               </div>
-              <div className="grid grid-cols-[4.5rem_1fr] gap-1.5 items-end">
-                <MobileNum label={t('Arrêt')} value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} />
+              <div className={`grid ${pal ? 'grid-cols-1' : 'grid-cols-[4.5rem_1fr]'} gap-1.5 items-end`}>
+                {!pal && <MobileNum label={t('Arrêt')} value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} />}
                 <label className="block min-w-0">
                   <span className="block font-jetbrains text-[10px] text-slate-400 mb-0.5">{t('Destination (facultatif)')}</span>
                   <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies} mobile
@@ -175,7 +190,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
           );
         })}
         {rows.length === 0 && (
-          <div className="text-center text-slate-400 py-6 text-sm px-4">{t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</div>
+          <div className="text-center text-slate-400 py-6 text-sm px-4">{pal ? t('Aucun article — ajoutez un article ou un colis, ou chargez l’exemple.') : t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</div>
         )}
       </div>
 
@@ -183,10 +198,10 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
         <table className="w-full">
           <thead>
             <tr className="border-b border-slate-100">
-              <Th className="text-left">{t('Référence')}</Th>
+              <Th className="text-left">{refLabel}</Th>
               <Th>{t('Qté')}</Th><Th title={dimUnit()}>L</Th><Th title={dimUnit()}>{t('l')}</Th><Th title={dimUnit()}>H</Th><Th title={weightUnit()}>{t('Poids')}</Th>
-              <Th>{t('Rotation')}</Th><Th title={t('Libre · Dessus uniquement (rien dessus) · Au sol · Au sol, rien dessus')}>{t('Empilage')}</Th>
-              <Th title={t('1 = livré en premier')}>{t('Arrêt')}</Th><Th className="text-left">{t('Destination')}</Th>{extraSelect && <Th title={extraSelect.title}>{extraSelect.label}</Th>}<Th></Th>
+              <Th>{pal ? t('Sens') : t('Rotation')}</Th><Th title={STK.map((o) => tText(o.label)).join(' · ')}>{t('Empilage')}</Th>
+              {!pal && <Th title={t('1 = livré en premier')}>{t('Arrêt')}</Th>}<Th className="text-left">{t('Destination')}</Th>{extraSelect && <Th title={extraSelect.title}>{extraSelect.label}</Th>}<Th></Th>
             </tr>
           </thead>
           <tbody>
@@ -199,7 +214,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                       <span className="w-2.5 h-2.5 rounded-sm shrink-0 mt-1" style={{ background: refColor(i).solid }} />
                       <div className="flex-1 min-w-[64px]">
                         <input value={r.reference} onChange={(e) => updateRow(r.id, 'reference', e.target.value)}
-                          placeholder={t('Réf.')}
+                          placeholder={pal ? t('Ex. Carton 25') : t('Réf.')}
                           className="w-full px-2 py-1.5 bg-white border rounded-md outline-none font-jetbrains text-xs text-slate-800 focus:border-slate-400"
                           style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                         {err.reference && <div className="text-[9px] text-red-500 mt-0.5">{err.reference}</div>}
@@ -214,17 +229,17 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                   <td className="px-0.5 py-1.5">
                     <select value={r.rotationMode} onChange={(e) => updateRow(r.id, 'rotationMode', e.target.value)}
                       className="px-1.5 py-1.5 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-[11px] text-slate-700">
-                      {ROTATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
+                      {ROT.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
                     </select>
                   </td>
                   <td className="px-0.5 py-1.5">
                     <select value={stackingOf(r)} onChange={(e) => updateStacking(r.id, e.target.value)}
-                      title={tText(STACKING_OPTIONS.find((o) => o.value === stackingOf(r))?.hint ?? '')}
+                      title={tText(STK.find((o) => o.value === stackingOf(r))?.hint ?? '')}
                       className="w-[7.5rem] px-1 py-1.5 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-[11px] text-slate-700">
-                      {STACKING_OPTIONS.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
+                      {STK.map((o) => <option key={o.value} value={o.value}>{tText(o.label)}</option>)}
                     </select>
                   </td>
-                  <td className="px-0.5 py-1.5"><NumCell value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} width="w-10" /></td>
+                  {!pal && <td className="px-0.5 py-1.5"><NumCell value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} width="w-10" /></td>}
                   <td className="px-0.5 py-1.5">
                     <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies}
                       placeholder={t('Client…')}
@@ -245,14 +260,14 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
               );
             })}
             {rows.length === 0 && (
-              <tr><td colSpan={extraSelect ? 12 : 11} className="text-center text-slate-400 py-6 text-sm">{t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</td></tr>
+              <tr><td colSpan={(extraSelect ? 12 : 11) - (pal ? 1 : 0)} className="text-center text-slate-400 py-6 text-sm">{pal ? t('Aucun article — ajoutez un article ou un colis, ou chargez l’exemple.') : t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</td></tr>
             )}
           </tbody>
         </table>
       </div>
       <div className="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <button onClick={addRow} className="flex items-center justify-center gap-1.5 font-jetbrains text-xs px-3 py-2.5 sm:py-2 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}>
-          <Plus size={13} />{' '}{t('Ajouter une référence')}</button>
+          <Plus size={13} />{' '}{pal ? t('Ajouter un article') : t('Ajouter une référence')}</button>
         <span className="font-jetbrains text-[10px] text-slate-400 text-center sm:text-right">{footerHint}</span>
       </div>
     </>

@@ -740,6 +740,7 @@ const en: Record<string, string> = {
   "Aucun véhicule : créez vos véhicules dans Paramètres › Véhicules.": "No vehicle: create your vehicles in Settings › Vehicles.",
   "Prix en {c} par véhicule. Laissez vide un véhicule que ce transporteur ne fournit pas dans une zone.": "Prices in {c} per vehicle. Leave blank a vehicle this carrier doesn't provide in a zone.",
   "{v} véhicules × {z} zones": "{v} vehicles × {z} zones",
+  "Articles et colis conditionnés → palettes complètes et mixtes, puis « Charger le camion »": "Packed items and cases → full and mixed pallets, then “Load the truck”",
 };
 
 export default en;

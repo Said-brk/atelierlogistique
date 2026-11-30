@@ -128,21 +128,21 @@ export function demoPalletizations(lang = 'fr') {
     ({ id, reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop, destination, ...extra });
   return [
     {
-      label: T(lang, 'DÉMO · Préparation magasins : palettes mixtes par arrêt', 'DEMO · Store orders: mixed pallets per stop'),
+      label: T(lang, 'DÉMO · Préparation magasins : 5 articles pour 3 agences', 'DEMO · Store orders: 5 items for 3 branches'),
       rows: [
-        row('a1', 'EAU-6X1.5L', 48, 30, 20, 33, 9.5, 'PAR', 1),
-        row('a2', 'CAFE-GRAINS-1KG', 60, 40, 30, 20, 6.2, 'PAR', 1),
-        row('a3', 'LESSIVE-3L', 36, 40, 30, 30, 12, 'LIL', 2),
-        row('a4', 'BISCUITS-CARTON', 90, 40, 30, 25, 4.1, 'LIL', 2),
-        row('a5', 'VERRES-X12', 40, 35, 25, 30, 7.5, 'REI', 3, { stackable: false }),
+        row('a1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 48, 30, 20, 33, 9.5, 'PAR', 1),
+        row('a2', T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), 60, 40, 30, 20, 6.2, 'PAR', 1),
+        row('a3', T(lang, 'Lessive 3 L', 'Detergent 3 L'), 36, 40, 30, 30, 12, 'LIL', 2),
+        row('a4', T(lang, 'Carton 25', 'Case 25'), 90, 40, 30, 25, 4.1, 'LIL', 2),
+        row('a5', T(lang, 'Verres × 12', 'Glasses × 12'), 40, 35, 25, 30, 7.5, 'REI', 3, { stackable: false }),
       ],
     },
     {
-      label: T(lang, 'DÉMO · Export : palettes complètes mono-référence', 'DEMO · Export: full single-SKU pallets'),
+      label: T(lang, 'DÉMO · Export : 3 articles en grande quantité', 'DEMO · Export: 3 items in large quantities'),
       rows: [
-        row('b1', 'HUILE-OLIVE-6X1L', 220, 30, 20, 30, 6.4),
-        row('b2', 'PATES-12X500G', 300, 40, 30, 20, 6.3),
-        row('b3', 'CONSERVES-24X400G', 160, 40, 30, 15, 10.2),
+        row('b1', T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), 220, 30, 20, 30, 6.4),
+        row('b2', T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), 300, 40, 30, 20, 6.3),
+        row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2),
       ],
     },
   ];

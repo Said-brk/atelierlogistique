@@ -22,6 +22,7 @@ import { sendHandoff } from '../../shared/handoff';
 import useLocalDraft from '../../shared/draft/useLocalDraft';
 import { COLIS_SCHEMA, STANDARD_HEADERS, STANDARD_SAMPLE, recordsToColisRows } from '../optimiseur-chargement/import/colisSchema';
 import { palletizeMulti } from './engine/palletize';
+import { withStops } from './engine/stops';
 import SupportsPanel from './SupportsPanel';
 import { loadSupports, saveSupports, matchSupport } from './supportsStore';
 import { palletsToLoadRecords, palletLabel, palletStackingLabel, HEAVY_PALLET_KG } from './engine/toLoad';
@@ -47,20 +48,21 @@ class ViewBoundary extends Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-// Tournée de démonstration : 3 magasins, cartons de tailles courantes.
+// Exemple : articles et colis déjà conditionnés pour 3 magasins.
 function exampleRows() {
   const r = (reference, quantity, length, width, height, weight, stop, destination, extra = {}) => ({
     id: newRowId(), reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL',
     stackable: true, floorOnly: false, stop, destination, ...extra,
   });
   return [
-    r('CARTON-40x30', 110, 40, 30, 25, 8, 1, 'Nanterre'),
-    r('CARTON-60x40', 45, 60, 40, 30, 14, 1, 'Nanterre'),
-    r('SAC-25KG', 30, 60, 40, 15, 25, 2, 'Massy'),
-    r('VERRERIE', 20, 40, 30, 30, 6, 2, 'Massy', { stackable: false }),
-    r('CARTON-30x20', 70, 30, 20, 20, 4, 3, 'Créteil'),
+    r(t('Carton 25'), 110, 40, 30, 25, 8, 1, 'Nanterre'),
+    r(t('Carton 40'), 45, 60, 40, 30, 14, 1, 'Nanterre'),
+    r(t('Sac 25 kg'), 30, 60, 40, 15, 25, 2, 'Massy'),
+    r(t('Article verre'), 20, 40, 30, 30, 6, 2, 'Massy', { stackable: false }),
+    r(t('Article A'), 70, 30, 20, 20, 4, 3, 'Créteil'),
   ];
 }
+
 
 const mmToCm = (v) => Math.round(v) / 10;
 const fmtCm = (mm) => cmToDim(mmToCm(mm)).toLocaleString(numLocale(), { maximumFractionDigits: 1 }); // cm ou pouces
@@ -204,11 +206,13 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
 
   const changeSupports = (next) => { setSupports(next); if (!workspace) saveSupports(next); invalidate(); };
   const available = useMemo(() => supports.filter((s) => s.available && s.length > 0 && s.width > 0), [supports]);
+  const agencies = workspace?.references?.agencies ?? null;
+  const staged = useMemo(() => withStops(rows, agencies), [rows, agencies]);
   const stops = useMemo(() => {
     const m = new Map();
-    for (const r of rows) { const st = r.stop ?? 1; if (!m.has(st)) m.set(st, r.destination || ''); }
+    for (const r of staged) { const st = r.stop ?? 1; if (!m.has(st)) m.set(st, r.destination || ''); }
     return [...m.entries()].sort((a, b) => a[0] - b[0]);
-  }, [rows]);
+  }, [staged]);
   const supportSelect = useMemo(() => ({
     field: 'support', label: t('Support'), title: t('Support imposé pour cette ligne (vide = automatique)'),
     options: [{ value: '', label: t('Auto') }, ...available.map((s) => ({ value: s.id, label: s.label.split(' ')[0] }))],
@@ -231,7 +235,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
         if (sp) forcedByDefinition[row.id] = sp.id;
       }
       const forcedByStop = Object.fromEntries(Object.entries(forcedStops).filter(([, v]) => available.some((s) => s.id === v)));
-      const r = palletizeMulti(rowsToDefinitions(rows), available, {
+      const r = palletizeMulti(rowsToDefinitions(staged), available, {
         fullPalletsFirst: fullFirst, separateStops, oneFormatPerStop: formatMode !== 'free', oneFormatPerShipment: formatMode === 'shipment', forcedByDefinition, forcedByStop,
       });
       setResult(r);
@@ -362,9 +366,10 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
               ? { background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
               : { background: '#F0FDF4', color: '#15803D', border: '1px solid #BBF7D0' }}>{msg.text}</div>
           )}
-          <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow}
+          <div className="px-4 pt-3 text-[11px] text-slate-500">{t('Produits ou colis déjà conditionnés : une ligne = un article, sa quantité et sa destination. Une destination = des palettes séparées.')}</div>
+          <ColisTable variant="pallet" rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow}
             extraSelect={available.length > 1 ? supportSelect : null} agencies={workspace?.references?.agencies}
-            footerHint={t('dimensions en {d} · poids en {w} · un arrêt = des palettes séparées', { d: dimUnit(), w: weightUnit() })} />
+            footerHint={t('dimensions du colis en {d} · poids en {w}', { d: dimUnit(), w: weightUnit() })} />
         </div>
 
         {/* 2. Palette + options */}
@@ -397,7 +402,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                 <div className="font-jetbrains text-[10px] text-slate-500">{t('SUPPORT EXIGÉ PAR LE DESTINATAIRE')}</div>
                 {stops.map(([st, dest]) => (
                   <label key={st} className="flex items-center gap-2 text-xs text-slate-700">
-                    <span className="flex-1 truncate">{t('Arrêt {st}{v1}', { st: st, v1: dest ? ` · ${dest}` : '' })}</span>
+                    <span className="flex-1 truncate">{dest || t('Arrêt {st}{v1}', { st: st, v1: '' })}</span>
                     <select value={forcedStops[st] ?? ''} onChange={(e) => { setForcedStops((f) => ({ ...f, [st]: e.target.value })); invalidate(); }}
                       className="text-base sm:text-xs border border-slate-200 rounded-md px-2 py-1 bg-white">
                       <option value="">{t('Automatique')}</option>
@@ -408,9 +413,9 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
               </div>
             )}
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Colis')}</div><div className="font-bricolage font-bold text-xl" style={{ color: BLUE }}>{rows.reduce((s, r) => s + (r.quantity || 0), 0)}</div></div>
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Références')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{rows.length}</div></div>
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Arrêts')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{new Set(rows.map((r) => r.stop ?? 1)).size}</div></div>
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Quantité')}</div><div className="font-bricolage font-bold text-xl" style={{ color: BLUE }}>{rows.reduce((s, r) => s + (r.quantity || 0), 0)}</div></div>
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Articles')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{rows.length}</div></div>
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Destinations')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{stops.length}</div></div>
             </div>
             <button onClick={run} disabled={!valid || running}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-jetbrains text-sm font-medium text-white"
@@ -489,13 +494,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                 )}
                 <div className="rounded-lg p-3 space-y-2" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
                   <div className="text-xs text-slate-700 font-medium flex items-center gap-1.5"><Truck size={13} />{' '}{t('Charger ces palettes dans un camion')}</div>
-                  <label className="flex items-center gap-2 text-[11px] text-slate-600">{t('Gerbage au camion')}<select value={stacking} onChange={(e) => setStacking(e.target.value)} className="flex-1 text-base sm:text-xs border border-slate-200 rounded-md px-2 py-1 bg-white">
-                      <option value="AUTO">{t('Automatique (colis + palettes lourdes au sol)')}</option>
-                      <option value="FREE">{t('Toutes gerbables')}</option>
-                      <option value="TOP_ONLY">{t('Rien dessus')}</option>
-                      <option value="FLOOR_NO_TOP">{t('Au sol, rien dessus')}</option>
-                    </select>
-                  </label>
+                  {/* Gerbage au camion : décidé dans le chargement (automatique ici : colis gerbables, palettes lourdes au sol). */}
                   <button onClick={sendToTruck} disabled={result.pallets.length === 0}
                     className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg font-jetbrains text-sm font-semibold"
                     style={{ background: AMBER, color: '#0F172A' }}>{t('Charger le camion')}{' '}<ArrowRight size={15} />
