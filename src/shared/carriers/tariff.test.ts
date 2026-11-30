@@ -138,11 +138,13 @@ describe('prix par zone et par véhicule', () => {
   });
   it('plafond par véhicule : par destination = le moins cher des véhicules assez longs', () => {
     const t: Tariff = { mode: 'per_dest', zones, bands: [{ upTo: 99999, prices: [7, 9] }], vehicles };
-    const f = factsOf(summary(semi, 2500, 6), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: 13.6, PORTEUR: 7.2 } })!;
+    const f = factsOf(summary(semi, 2500, 6), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: { ldm: 13.6, kg: 24000 }, PORTEUR: { ldm: 7.2, kg: 9000 } } })!;
     const q = quote(f, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any; // 10 500 kg → 735 € > porteur 450
     expect(q.base).toBe(450);
-    const long = factsOf(summary(semi, 2500, 9.4), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: 13.6, PORTEUR: 7.2 } })!;
+    const long = factsOf(summary(semi, 2500, 9.4), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: { ldm: 13.6, kg: 24000 }, PORTEUR: { ldm: 7.2, kg: 9000 } } })!;
     expect((quote(long, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any).base).toBe(800);
+    const heavy = factsOf(summary(semi, 12000, 6), { dests: [{ agency: 'A', tour: null, zone: 'Z1' }], stops: 1, vehicleSizes: { SEMI: { ldm: 13.6, kg: 24000 }, PORTEUR: { ldm: 7.2, kg: 9000 } } })!;
+    expect((quote(heavy, { billing: 'weight', kgPerLdm: 1750, tariff: t }) as any).base).toBe(800); // 12 t : trop lourd pour le porteur
   });
   it('collage : lignes au nom des véhicules', () => {
     const p = parseTariffTable('Véhicule\tZ1\tZ2\nSemi 13,60 m\t800\t1100\nPorteur\t450\t', [{ code: 'SEMI', label: 'Semi 13,60 m' }, { code: 'PORTEUR', label: 'Porteur' }]) as any;
