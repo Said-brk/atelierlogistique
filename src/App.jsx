@@ -13,6 +13,7 @@ import {
   Shield, ShieldCheck, X, Ruler,
 } from 'lucide-react';
 import LoadOptimizer from './outils/optimiseur-chargement/LoadOptimizer.jsx';
+import InfoNote from './shared/ui/InfoNote.jsx';
 import Palletizer from './outils/palettisation/Palletizer.jsx';
 // Guide cariste (plan de chargement pas à pas sur téléphone, ouvert par QR code).
 const LoadingGuide = lazy(() => import('./outils/optimiseur-chargement/guide/LoadingGuide.jsx'));
@@ -361,6 +362,7 @@ function ToolTopBar({ id, lang = 'fr' }) {
           {!en && toolSeo(id) && !toolSeo(id).ownH1
             ? <h1 className="text-slate-900 truncate text-xs sm:text-sm font-semibold font-bricolage">{toolSeo(id).h1}</h1>
             : <span className="text-slate-900 truncate text-xs sm:text-sm font-semibold font-bricolage">{name}</span>}
+          {(() => { const seo = en ? toolSeoEn(id) : toolSeo(id); return <InfoNote summary={seo?.summary} updated={seo?.updated} lang={lang} />; })()}
         </div>
         <div className="shrink-0 ml-3 flex items-center gap-3">
           <SiteNav compact lang={lang} switchHref={other ?? null} />

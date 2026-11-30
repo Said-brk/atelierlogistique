@@ -11,10 +11,11 @@ export const EN_TOOL_ALTERNATES = Object.fromEntries(TOOL_PAGES_EN.map((t) => [t
 
 const faqHtml = (faq) => `<section><h2 class="font-bold text-xl mb-3">Frequently asked questions</h2>${faq.map((f) => `<details class="border border-slate-200 rounded-lg px-4 py-3 mb-2"><summary class="cursor-pointer font-medium">${esc(f.q)}</summary><p class="text-slate-600 text-sm mt-2">${esc(f.a)}</p></details>`).join('')}</section>`;
 const featuresHtml = (items) => `<section><h2 class="font-bold text-xl mb-2">What it does</h2><ul class="list-disc pl-5 space-y-1.5 text-slate-700">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></section>`;
-const appLd = (name, path, description) => ({
+const appLd = (name, path, description, extra = {}) => ({
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, url: SITE + path, description, inLanguage: 'en',
   applicationCategory: 'BusinessApplication', operatingSystem: 'Web', isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+  ...extra,
 });
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'en', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
 
@@ -29,13 +30,14 @@ export function enToolPages() {
     title: t.title,
     description: t.description,
     crumbs: [{ label: t.name }],
-    structured: [appLd(t.name, t.path, t.description), faqLd(t.faq)],
+    structured: [appLd(t.name, t.path, t.description, { ...(t.summary ? { abstract: t.summary } : {}), ...(t.updated ? { dateModified: t.updated } : {}) }), faqLd(t.faq)],
     inner: `
     <div>
       <h1 class="font-bold text-3xl">${esc(t.h1)}</h1>
       <p class="text-slate-600 mt-2">${esc(t.intro)}</p>
       <p class="text-sm text-slate-500 mt-1">Free · no sign-up · runs in your browser</p>
     </div>
+    ${t.summary ? `<section><h2 class="font-bold text-xl mb-2">In short</h2><p class="text-slate-700">${esc(t.summary)}</p>${t.updated ? `<p class="text-sm text-slate-500 mt-1">Updated <time datetime="${t.updated}">${new Date(t.updated + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>` : ''}</section>` : ''}
     ${featuresHtml(t.features)}
     ${(t.sections ?? []).map((x) => `<section><h2 class="font-bold text-xl mb-2">${esc(x.h)}</h2><p class="text-slate-700">${esc(x.p)}</p></section>`).join('')}
     <p class="text-sm">Quick answers: <a class="underline" href="${CAPACITY_HUB_EN.path}">how many pallets fit in a truck or container →</a></p>

@@ -114,6 +114,8 @@ for (const t of TOOL_PAGES) {
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
       publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+      ...(t.summary ? { abstract: t.summary } : {}),
+      ...(t.updated ? { dateModified: t.updated } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -143,6 +145,7 @@ for (const t of TOOL_PAGES) {
       <p class="text-slate-600 mt-2">${esc(t.intro)}</p>
       <p class="text-sm text-slate-500 mt-1">Gratuit · sans inscription · calcul dans votre navigateur</p>
     </div>
+    ${t.summary ? `<section><h2 class="font-bold text-xl mb-2">En bref</h2><p class="text-slate-700">${esc(t.summary)}</p>${t.updated ? `<p class="text-sm text-slate-500 mt-1">Mis à jour le <time datetime="${t.updated}">${new Date(t.updated + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>` : ''}</section>` : ''}
     <section><h2 class="font-bold text-xl mb-2">Fonctionnalités</h2><ul class="list-disc pl-5 space-y-1 text-slate-700">${t.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>
     ${(t.sections ?? []).map((x) => `<section><h2 class="font-bold text-xl mb-2">${esc(x.h)}</h2><p class="text-slate-700">${esc(x.p)}</p></section>`).join('')}
     ${t.faq?.length ? `<section><h2 class="font-bold text-xl mb-2">Questions fréquentes</h2>${t.faq.map((f) => `<details class="border border-slate-200 rounded-lg px-4 py-3 mb-2"><summary class="cursor-pointer">${esc(f.q)}</summary><p class="text-slate-600 text-sm mt-2">${esc(f.a)}</p></details>`).join('')}</section>` : ''}
