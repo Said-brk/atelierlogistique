@@ -475,9 +475,13 @@ function tariffQuote(facts, c, t2) {
     }
     return s;
   };
-  const vehCapDest = (z, ldm) => {
+  const vehCapDest = (z, ldm, kg) => {
     const sizes = facts.vehicleSizes;
-    const codes = sizes && ldm != null ? (t2.vehicles ?? []).map((v) => v.code).filter((c2) => (sizes[c2] ?? 0) + 1e-6 >= ldm) : facts.vehicles.map((v) => v.code);
+    const fits = (c2) => {
+      const v = sizes?.[c2];
+      return !!v && v.ldm + 1e-6 >= (ldm ?? 0) && (v.kg == null || v.kg + 1e-6 >= kg);
+    };
+    const codes = sizes && ldm != null ? (t2.vehicles ?? []).map((v) => v.code).filter(fits) : facts.vehicles.map((v) => v.code);
     const ps = codes.map((c2) => vehiclePrice(t2, c2, z)).filter((p) => p != null);
     return ps.length ? Math.min(...ps) : Infinity;
   };
@@ -519,7 +523,8 @@ function tariffQuote(facts, c, t2) {
       const b = basisQty(basis, loads[i], c);
       if (!b) return { error: t("M\xE8tres plancher non calcul\xE9s : lancez le calcul du plan.") };
       const ldm = loads[i].ldm;
-      vcap = (zz) => vehCapDest(zz, ldm);
+      const kg = loads[i].weightKg;
+      vcap = (zz) => vehCapDest(zz, ldm, kg);
       const p0 = tariffPrice(t2, z, b.qty, b.units, basis);
       if ("error" in p0 && capV(z) === Infinity) return { error: `${d.agency || d.tour || ""} : ${p0.error}` };
       const r = "error" in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
@@ -574,7 +579,7 @@ function ftlZoneLines(facts, c, t2) {
   return { lines: best.lines, zone: best.zone };
 }
 function vehicleSizesOf(vehicles) {
-  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0).map((v) => [v.container.id, v.container.length / 1e3]));
+  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0).map((v) => [v.container.id, { ldm: v.container.length / 1e3, kg: v.container.maxWeight ? Number(v.container.maxWeight) : null }]));
 }
 function quote(facts, c) {
   if (c.billing !== "ftl" && usableTariff(c.tariff)) return tariffQuote(facts, c, c.tariff);

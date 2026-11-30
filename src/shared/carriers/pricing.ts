@@ -68,8 +68,8 @@ export interface LoadFacts {
   stops?: number;
   /** Mois de départ (AAAA-MM) : surcharge gazole du mois. */
   month?: string | null;
-  /** Longueur utile des véhicules (m) par code : plafond par destination = plus petit véhicule qui la transporte. */
-  vehicleSizes?: Record<string, number>;
+  /** Longueur utile (m) et charge utile (kg) des véhicules par code : plafond par destination = véhicule qui peut la transporter. */
+  vehicleSizes?: Record<string, { ldm: number; kg: number | null }>;
 }
 
 export interface Quote {
@@ -211,9 +211,10 @@ function tariffQuote(facts: LoadFacts, c: CarrierData, t: Tariff): QuoteResult {
     for (const v of facts.vehicles) { const p = vehiclePrice(t, v.code, z); if (p == null) return Infinity; s += v.count * p; }
     return s;
   };
-  const vehCapDest = (z: number, ldm: number | null) => {
+  const vehCapDest = (z: number, ldm: number | null, kg: number) => {
     const sizes = facts.vehicleSizes;
-    const codes = sizes && ldm != null ? (t.vehicles ?? []).map((v) => v.code).filter((c) => (sizes[c] ?? 0) + 1e-6 >= ldm) : facts.vehicles.map((v) => v.code);
+    const fits = (c: string) => { const v = sizes?.[c]; return !!v && v.ldm + 1e-6 >= (ldm ?? 0) && (v.kg == null || v.kg + 1e-6 >= kg); };
+    const codes = sizes && ldm != null ? (t.vehicles ?? []).map((v) => v.code).filter(fits) : facts.vehicles.map((v) => v.code);
     const ps = codes.map((c) => vehiclePrice(t, c, z)).filter((p): p is number => p != null);
     return ps.length ? Math.min(...ps) : Infinity;
   };
@@ -245,7 +246,8 @@ function tariffQuote(facts: LoadFacts, c: CarrierData, t: Tariff): QuoteResult {
       const b = basisQty(basis, loads[i], c);
       if (!b) return { error: tr('Mètres plancher non calculés : lancez le calcul du plan.') };
       const ldm = loads[i].ldm;
-      vcap = (zz: number) => vehCapDest(zz, ldm);
+      const kg = loads[i].weightKg;
+      vcap = (zz: number) => vehCapDest(zz, ldm, kg);
       const p0 = tariffPrice(t, z, b.qty, b.units, basis);
       if ('error' in p0 && capV(z) === Infinity) return { error: `${d.agency || d.tour || ''} : ${p0.error}` };
       const r = 'error' in p0 ? { price: capV(z), min: false, cap: true } : bound(z, p0.price);
@@ -304,9 +306,10 @@ export function ftlPrices(c: CarrierData, dests: Dest[] = []): Record<string, nu
   return out;
 }
 
-/** Longueurs utiles (m) des véhicules de référence, par code (plafond par destination). */
-export function vehicleSizesOf(vehicles: { container: { id: string; length: number } }[] | null | undefined): Record<string, number> {
-  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0).map((v) => [v.container.id, v.container.length / 1000]));
+/** Longueur utile (m) et charge utile (kg) des véhicules de référence, par code (plafond par destination). */
+export function vehicleSizesOf(vehicles: { container: { id: string; length: number; maxWeight?: number | null } }[] | null | undefined): Record<string, { ldm: number; kg: number | null }> {
+  return Object.fromEntries((vehicles ?? []).filter((v) => v.container?.length > 0)
+    .map((v) => [v.container.id, { ldm: v.container.length / 1000, kg: v.container.maxWeight ? Number(v.container.maxWeight) : null }]));
 }
 
 export function quote(facts: LoadFacts, c: CarrierData): QuoteResult {

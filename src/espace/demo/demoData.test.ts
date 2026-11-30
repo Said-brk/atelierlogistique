@@ -16,6 +16,11 @@ describe('données de démonstration', () => {
     for (const a of r.agencies) { expect(r.zones.some((z) => z.code === a.zone)).toBe(true); expect(a.tour).not.toBeNull(); }
     expect(r.carriers.map((c) => c.code)).toEqual(['DEMO-MESS', 'DEMO-LOT']);
     expect(demoReferences('en').find((i) => i.code === 'NORD')?.label).toBe('North route');
+    const lot = r.carriers.find((c) => c.code === 'DEMO-LOT')!.data as any;
+    const mess = r.carriers.find((c) => c.code === 'DEMO-MESS')!.data as any;
+    expect(lot.tariff.vehicles.length).toBe(3); expect(lot.tariff.bands).toEqual([]); // tarification simplifiée
+    expect(mess.tariff.max).toHaveLength(3); expect(mess.tariff.vehicles.length).toBe(3); // plafonds zone et véhicule
+    for (const v of [...lot.tariff.vehicles, ...mess.tariff.vehicles]) expect(r.vehicles.some((x) => x.container.id === v.code)).toBe(true);
   });
   it('chargements : conformes à l’API, plans calculés, coût transporteur calculable', async () => {
     const refs = refsOf('fr');

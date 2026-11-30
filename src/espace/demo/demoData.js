@@ -49,12 +49,32 @@ export function demoReferences(lang = 'fr') {
             { upTo: null, prices: [6, 8, 10] },
           ],
           min: [35, 45, 55],
+          // Plafond par zone (tous véhicules) puis par véhicule : jamais plus cher que le camion seul.
+          max: [450, 750, 1100],
+          vehicles: [
+            { code: 'semi', prices: [480, 800, 1150] },
+            { code: 'porteur19', prices: [350, 560, 820] },
+            { code: 'fourgon20', prices: [180, 320, 480] },
+          ],
         },
       },
     },
     {
       code: 'DEMO-LOT', label: T(lang, 'Affrètement Démo', 'Demo FTL carrier'),
-      data: { billing: 'ftl', rate: null, prices: { semi: 980, porteur19: 690, fourgon20: 390 }, minCharge: null, fuelPct: 12, fuelByMonth: {}, zones: [], stopFee: 40 },
+      data: {
+        billing: 'ftl', rate: null, prices: { semi: 980, porteur19: 690, fourgon20: 390 }, minCharge: null, fuelPct: 12, fuelByMonth: {}, zones: [], stopFee: 40,
+        // Tarification simplifiée : forfait par type de camion et par zone (pas de tranches).
+        tariff: {
+          mode: 'whole',
+          zones: [{ code: 'Z1', match: '' }, { code: 'Z2', match: '' }, { code: 'Z3', match: '' }],
+          bands: [],
+          vehicles: [
+            { code: 'semi', prices: [520, 850, 1250] },
+            { code: 'porteur19', prices: [380, 600, 880] },
+            { code: 'fourgon20', prices: [220, 360, 520] },
+          ],
+        },
+      },
     },
   ];
   return [
