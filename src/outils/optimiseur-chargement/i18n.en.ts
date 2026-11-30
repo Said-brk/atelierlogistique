@@ -516,6 +516,12 @@ const en: Record<string, string> = {
   "Produits ou colis déjà conditionnés : une ligne = un article, sa quantité et sa destination. Une destination = des palettes séparées.": "Products or cases already packed: one row = one item, its quantity and its destination. One destination = separate pallets.",
   "dimensions du colis en {d} · poids en {w}": "case dimensions in {d} · weight in {w}",
   "Articles": "Items",
+  "Calcul 3D réel, gerbage compris.": "Real 3D calculation, stacking included.",
+  "Estimation sans gerbage (surface au sol ÷ 2,40 m).": "Estimate without stacking (floor area ÷ 2.40 m).",
+  "{p} % d’une semi-remorque de 13,6 m · {n} camion(s)": "{p}% of a 13.6 m semi-trailer · {n} truck(s)",
+  "mètres plancher": "loading meters",
+  "Recalculer": "Recalculate",
+  "Calculer avec le gerbage": "Calculate with stacking",
 };
 
 export default en;

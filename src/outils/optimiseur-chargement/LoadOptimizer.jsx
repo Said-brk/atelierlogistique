@@ -97,6 +97,37 @@ function useDocumentMeta(title, description) {
 }
 
 // ---- Petits composants d'interface ----
+
+/**
+ * Page « Calcul du mètre plancher » : le résultat mis en avant au-dessus de l'outil.
+ * Avant calcul : estimation sans gerbage (surface au sol ÷ 2,4 m) ; après : mètres plancher du plan 3D.
+ */
+const SEMI_LDM = 13.6;
+function LdmHeadline({ floor, fmt1, computed, running, onCompute, canCompute }) {
+  const real = floor.ldm != null;
+  const v = real ? floor.ldm : floor.maxLdm;
+  const pct = Math.round((v / SEMI_LDM) * 100);
+  const trucks = Math.max(1, Math.ceil(v / SEMI_LDM - 1e-9));
+  const unit = imperial() ? ldmUnit() : tr('mètres plancher');
+  return (
+    <div className="mt-4 rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3" style={{ borderColor: '#BFDBFE', background: BLUE_LIGHT }}>
+      <div className="flex items-baseline gap-2 flex-wrap">
+        <span className="font-bricolage font-bold text-3xl sm:text-4xl" style={{ color: BLUE }} data-testid="ldm-value">{fmt1(ldmToU(v))}</span>
+        <span className="font-jetbrains text-xs text-slate-600">{unit}</span>
+      </div>
+      <div className="flex-1 text-sm text-slate-600 leading-snug">
+        <div>{real ? tr('Calcul 3D réel, gerbage compris.') : tr('Estimation sans gerbage (surface au sol ÷ 2,40 m).')}</div>
+        <div className="font-jetbrains text-[11px] text-slate-500 mt-0.5">{tr('{p} % d’une semi-remorque de 13,6 m · {n} camion(s)', { p: pct, n: trucks })}</div>
+      </div>
+      {!real && (
+        <button onClick={onCompute} disabled={!canCompute || running}
+          className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-bricolage font-semibold text-white text-sm disabled:opacity-50" style={{ background: BLUE }}>
+          {running ? <Loader2 size={15} className="animate-spin" /> : null}{computed ? tr('Recalculer') : tr('Calculer avec le gerbage')}
+        </button>
+      )}
+    </div>
+  );
+}
 const BAL_COLORS = { ok: '#15803D', warn: '#B45309', over: '#B91C1C' };
 const BAL_BG = { ok: '#F0FDF4', warn: '#FFFBEB', over: '#FEF2F2' };
 const BAL_LABEL = { ok: N_('Conforme'), warn: N_('À surveiller'), over: N_('Hors limites') };
@@ -464,7 +495,9 @@ function Kpi({ label, value, sub }) {
  *              et s'ajoutent aux autres lignes au lieu de tout remplacer.
  * Sans workspace : page publique (barre d'outil, en-tête SEO, FAQ).
  */
-export default function LoadOptimizer({ onBack, workspace = null }) {
+/** page : 'optimiseur-chargement' (défaut) ou 'metre-plancher' (même outil, présenté pour le calcul du mètre plancher). */
+export default function LoadOptimizer({ onBack, workspace = null, page = 'optimiseur-chargement' }) {
+  const ldmPage = page === 'metre-plancher' && !workspace;
   const embedded = !!workspace;
   // Espace : chargement envoyé au quai / chargé → saisie, flotte et plan figés (message affiché), rouvrir pour modifier.
   const locked = workspace?.locked ?? null;
@@ -472,7 +505,8 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
   const draft = useLocalDraft('al.draft.chargement', !workspace);
   const init = (workspace ?? draft)?.initial ?? {};
   const lang = getCurrentLang();
-  const seo = lang === 'en' ? toolSeoEn('optimiseur-chargement') : toolSeo('optimiseur-chargement');
+  const seo = (lang === 'en' ? toolSeoEn(ldmPage ? page : 'optimiseur-chargement') : toolSeo(ldmPage ? page : 'optimiseur-chargement'))
+    ?? toolSeo('optimiseur-chargement');
   useDocumentMeta(embedded ? null : seo.title, seo.description);
 
   const [rows, setRows] = useState(() => (Array.isArray(init.rows) ? init.rows : exampleRows()));
@@ -1063,8 +1097,9 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
 
       {/* En-tête SEO */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-1 sm:pb-2">
-        <h1 className="font-bricolage font-bold text-2xl md:text-3xl text-slate-900">{tr('Optimiseur de chargement 3D')}</h1>
-        <p className="text-slate-600 mt-1 text-sm sm:text-base">{tr('Optimisez le remplissage de vos camions et conteneurs en quelques secondes.')}</p>
+        <h1 className="font-bricolage font-bold text-2xl md:text-3xl text-slate-900">{ldmPage ? seo.h1 : tr('Optimiseur de chargement 3D')}</h1>
+        <p className="text-slate-600 mt-1 text-sm sm:text-base">{ldmPage ? seo.intro : tr('Optimisez le remplissage de vos camions et conteneurs en quelques secondes.')}</p>
+        {ldmPage && <LdmHeadline floor={headerFloor} fmt1={fmt1} computed={!!(result || fleetPlan)} running={status === 'running' || fleetStatus === 'running'} onCompute={optimize} canCompute={valid} />}
       </div>
       </>)}
 
@@ -1734,6 +1769,12 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
 
       {/* Contenu SEO, replié par défaut */}
       {!embedded && <SeoFold>
+        {ldmPage && (seo.sections ?? []).map((x) => (
+          <section key={x.h}>
+            <h2 className="font-bricolage font-bold text-xl text-slate-900 mb-2">{x.h}</h2>
+            <p className="text-slate-600 leading-relaxed">{x.p}</p>
+          </section>
+        ))}
         <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">{tr('Guide complet :')}{' '}<a href="/ressources/plan-de-chargement-camion" className="font-medium underline underline-offset-2" style={{ color: BLUE }}>{tr('comment faire un plan de chargement de camion ou de conteneur')}</a>{' '}{tr('(dimensions utiles, palettes, tournées multi-arrêts) et')}{' '}<a href="/ressources/arrimage-des-charges" className="font-medium underline underline-offset-2" style={{ color: BLUE }}>{tr('combien de sangles poser pour l\'arrimage')}</a>.
         </p>
         <section>
@@ -1751,7 +1792,7 @@ export default function LoadOptimizer({ onBack, workspace = null }) {
         <section>
           <h2 className="font-bricolage font-bold text-xl text-slate-900 mb-3">{tr('Questions fréquentes')}</h2>
           <div className="space-y-3">
-            {faqOf(lang).map((f) => (
+            {(ldmPage ? seo.faq : faqOf(lang)).map((f) => (
               <details key={f.q} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                 <summary className="font-jetbrains text-sm text-slate-800 cursor-pointer">{f.q}</summary>
                 <p className="text-slate-600 text-sm mt-2 leading-relaxed">{f.a}</p>

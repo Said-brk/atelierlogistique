@@ -49,6 +49,21 @@ export const LOAD_LANDING_PAGE_EN = {
   intro: 'From cartons to a full truck, all the way to the carrier invoice: optimised pallets, 3D load plan, loading meters, cheapest carrier and freight invoice audit.',
 };
 
+export const LDM_FAQ_EN = [
+  { q: 'What is a loading meter?', a: 'A loading meter (LDM) is one metre of trailer length across its full width (2.40 m). Carriers use it to charge for goods that take up floor space without being heavy.' },
+  { q: 'How do you calculate loading meters?', a: 'Length (m) × width (m) ÷ 2.40 for each unit on the floor. Example: a Euro pallet of 1.20 × 0.80 m = 0.96 m² ÷ 2.40 = 0.4 loading meters. 20 unstacked Euro pallets: 8 loading meters.' },
+  { q: 'How many loading meters for a Euro pallet, a 1200 × 1000 pallet or a half pallet?', a: 'Euro pallet 120 × 80: 0.4 m. 1200 × 1000 pallet: 0.5 m. Half pallet 80 × 60: 0.2 m. A 13.6 m semi-trailer takes 33 Euro pallets or 26 1200 × 1000 pallets on the floor.' },
+  { q: 'Does stacking reduce loading meters?', a: 'Yes. Two stacked pallets use the floor space of one: 0.2 m each instead of 0.4 m for Euro pallets. The 3D calculation takes allowed stacking, height and weight into account.' },
+  { q: 'How do carriers charge by loading meter?', a: 'Usually on the higher of the actual weight and a chargeable weight derived from loading meters (for example 1,750 kg per loading meter). That is why a light but bulky load can be expensive.' },
+  { q: 'Is the calculator free?', a: 'Yes, free and with no sign-up. Everything runs in your browser.' },
+];
+
+export const LDM_SECTIONS_EN = [
+  { h: 'Loading meter formula', p: 'Loading meters = length × width ÷ 2.40, summed over every unit standing on the floor. A semi-trailer is 2.40 m wide inside, so one loading meter equals 2.40 m² of floor. Units stacked on another one do not count.' },
+  { h: 'Reference values', p: 'Euro pallet 120 × 80: 0.4 m · 1200 × 1000 pallet: 0.5 m · Half pallet 80 × 60: 0.2 m · Full semi-trailer: 13.6 m (33 Euro or 26 1200 × 1000 pallets) · 7.2 m rigid truck: 18 Euro pallets.' },
+  { h: 'Estimate or real calculation?', p: 'The instant estimate assumes nothing is stacked. The 3D calculation actually places the units in the vehicle: stacking, rotation, payload and height. Use that result to check a freight invoice or choose the right vehicle.' },
+];
+
 /** Outils disponibles en anglais (mêmes id que TOOL_PAGES). */
 export const TOOL_PAGES_EN = [
   {
@@ -68,6 +83,23 @@ export const TOOL_PAGES_EN = [
       'Step-by-step loading guide on the loader’s phone via QR code, with a photo of the loaded truck at the end.',
     ],
     faq: LOAD_FAQ_EN,
+  },
+  {
+    id: 'metre-plancher',
+    path: '/en/loading-meter-calculator',
+    name: 'Loading meter calculator',
+    title: `Free loading meter calculator (LDM) for trucks | ${SITE_NAME}`,
+    description: 'Free loading meter (LDM) calculator for pallets and cartons: formula, Euro pallet = 0.4 m, stacking, share of a 13.6 m semi-trailer and 3D load plan. No sign-up.',
+    h1: 'Loading meter calculator',
+    intro: 'How many loading meters do your pallets and cartons take? Instant estimate, then the real 3D calculation with stacking.',
+    features: [
+      'Loading meters, share of a 13.6 m semi-trailer and number of trucks.',
+      'Instant estimate without stacking, then a real 3D calculation with stacking, rotation and payload.',
+      'Euro and 1200 × 1000 pallets, half pallets, cartons and custom sizes, Excel / CSV import.',
+      '3D load plan and printable sheet with loading meters per truck.',
+    ],
+    sections: LDM_SECTIONS_EN,
+    faq: LDM_FAQ_EN,
   },
   {
     id: 'pallet',

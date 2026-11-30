@@ -27,6 +27,22 @@ export const PALLET_FAQ = [
   { q: 'L’outil est-il gratuit ?', a: 'Oui, gratuit et sans inscription. Le calcul se fait dans votre navigateur : vos données ne sont envoyées à aucun serveur.' },
 ];
 
+export const LDM_FAQ = [
+  { q: 'Qu’est-ce qu’un mètre plancher ?', a: 'Le mètre plancher (MPL, ou LDM pour loading meter) est un mètre de longueur de remorque, sur toute sa largeur (2,40 m). Les transporteurs l’utilisent pour facturer les marchandises qui prennent de la place au sol sans être lourdes.' },
+  { q: 'Comment calculer le mètre plancher ?', a: 'Longueur (m) × largeur (m) ÷ 2,40 pour chaque unité au sol. Exemple : une palette EUR de 1,20 × 0,80 m = 0,96 m² ÷ 2,40 = 0,4 mètre plancher. Avec 20 palettes EUR non gerbées : 8 mètres plancher.' },
+  { q: 'Combien de mètres plancher pour une palette EUR, EUR3 ou une demi-palette ?', a: 'Palette EUR 120 × 80 : 0,4 m. Palette EUR3 / ISO 120 × 100 : 0,5 m. Demi-palette 80 × 60 : 0,2 m. Une semi-remorque de 13,6 m reçoit 33 palettes EUR ou 26 palettes EUR3 au sol.' },
+  { q: 'Le gerbage réduit-il les mètres plancher ?', a: 'Oui. Deux palettes gerbées occupent la place au sol d’une seule : 0,2 m chacune au lieu de 0,4 m pour des palettes EUR. Le calcul 3D de l’outil tient compte du gerbage autorisé, de la hauteur et du poids.' },
+  { q: 'Comment les transporteurs facturent-ils au mètre plancher ?', a: 'Souvent au plus élevé entre le poids réel et un poids taxable calculé à partir des mètres plancher (par exemple 1 750 kg par mètre plancher). C’est pourquoi un chargement léger mais encombrant peut coûter cher.' },
+  { q: 'L’outil est-il gratuit ?', a: 'Oui, gratuit et sans inscription. Le calcul se fait dans votre navigateur.' },
+];
+
+/** Contenu explicatif d'une page outil (affiché dans la page React et pré-rendu). */
+export const LDM_SECTIONS = [
+  { h: 'Formule du mètre plancher', p: 'Mètres plancher = longueur × largeur ÷ 2,40, additionnés pour toutes les unités posées au sol. La largeur utile d’une semi-remorque est de 2,40 m : un mètre plancher correspond donc à 2,40 m² de surface au sol. Les unités gerbées sur une autre ne comptent pas.' },
+  { h: 'Repères à connaître', p: 'Palette EUR 120 × 80 : 0,4 m · Palette EUR3 / ISO 120 × 100 : 0,5 m · Demi-palette 80 × 60 : 0,2 m · Semi-remorque complète : 13,6 m (33 palettes EUR ou 26 EUR3) · Porteur 7,2 m : 18 palettes EUR.' },
+  { h: 'Estimation ou calcul réel ?', p: 'L’estimation instantanée suppose que rien n’est gerbé. Le calcul 3D place réellement les unités dans le véhicule : gerbage, rotation, poids maxi et hauteur. C’est ce résultat qui sert à vérifier une facture transport ou à choisir le bon véhicule.' },
+];
+
 /** Pages outils. `path` = URL ; `related` = outils liés ; `articles` = guides liés (slugs). */
 export const TOOL_PAGES = [
   {
@@ -44,8 +60,27 @@ export const TOOL_PAGES = [
       'Import Excel / CSV depuis votre ERP ou WMS et export de la séquence de chargement.',
     ],
     faq: OPTIMIZER_FAQ,
-    related: ['pallet', 'units', 'cmr'],
+    related: ['pallet', 'metre-plancher', 'units', 'cmr'],
     articles: ['plan-de-chargement-camion', 'repartition-des-charges-camion', 'arrimage-des-charges', 'controle-factures-transport'],
+  },
+  {
+    id: 'metre-plancher',
+    ownH1: true, // la page React affiche déjà son <h1>
+    name: 'Calcul du mètre plancher',
+    title: 'Calcul du mètre plancher gratuit : calculateur MPL camion | Atelier Logistique',
+    description: 'Calculez gratuitement les mètres plancher (MPL / LDM) de vos palettes et colis : formule, palette EUR = 0,4 m, gerbage, taux de remplissage d’une semi de 13,6 m et plan 3D.',
+    h1: 'Calcul du mètre plancher',
+    intro: 'Combien de mètres plancher pour vos palettes et colis ? Estimation immédiate, puis calcul réel en 3D avec le gerbage.',
+    features: [
+      'Mètres plancher, part d’une semi-remorque de 13,6 m et nombre de camions.',
+      'Estimation instantanée sans gerbage, puis calcul 3D réel avec gerbage, rotation et poids.',
+      'Palettes EUR, EUR3, demi-palettes, colis et dimensions sur mesure, import Excel / CSV.',
+      'Plan de chargement 3D et fiche imprimable avec les mètres plancher par camion.',
+    ],
+    sections: LDM_SECTIONS,
+    faq: LDM_FAQ,
+    related: ['optimiseur-chargement', 'pallet', 'units'],
+    articles: ['plan-de-chargement-camion', 'controle-factures-transport'],
   },
   {
     id: 'pallet',

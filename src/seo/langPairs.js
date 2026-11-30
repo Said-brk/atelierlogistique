@@ -10,6 +10,7 @@ export const PAGE_PAIRS = [
   ['/outils', '/en/tools'],
   ['/outils/optimiseur-chargement', '/en/truck-load-planner'],
   ['/outils/pallet', '/en/palletizing-calculator'],
+  ['/outils/metre-plancher', '/en/loading-meter-calculator'],
   ['/capacite', '/en/capacity'],
   ['/a-propos', '/en/about'],
   [COMPARE_HUB.fr.path, COMPARE_HUB.en.path],
