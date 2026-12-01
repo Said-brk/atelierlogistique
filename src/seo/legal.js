@@ -4,19 +4,20 @@
 
 export const LEGAL_UPDATED = '2026-12-01';
 
+// Champs bilingues : { fr, en }. Seules ces pages nomment la société éditrice (obligation légale).
 export const LEGAL = {
-  publisher: null,      // raison sociale, ex. « Société X »
-  legalForm: null,      // forme et capital, ex. « SAS au capital de 1 000 € »
-  address: null,        // adresse du siège
-  registration: null,   // immatriculation, ex. « RCS Paris 123 456 789 » ou « RC Casablanca 123456 – ICE … »
-  vat: null,            // n° de TVA intracommunautaire (facultatif)
-  director: null,       // directeur de la publication (personne physique)
-  dbRegion: null,       // région d'hébergement de la base Supabase, ex. « Union européenne (Francfort) »
+  publisher: 'WALYCONSEIL',
+  legalForm: { fr: 'SASU (société par actions simplifiée unipersonnelle)', en: 'SASU (French single-shareholder simplified joint-stock company)' },
+  address: { fr: '49 rue de Ponthieu, 75008 Paris, France', en: '49 rue de Ponthieu, 75008 Paris, France' },
+  registration: { fr: 'RCS Paris 912 209 806 — SIRET 912 209 806 00013', en: 'Paris Trade and Companies Register (RCS) 912 209 806 — SIRET 912 209 806 00013' },
+  vat: null,
+  director: 'Saïd Barkam',
+  dbRegion: { fr: 'Union européenne', en: 'European Union' },
   email: 'contact@atelierlogistique.com',
 };
 
 const TODO = { fr: '[à compléter]', en: '[to be completed]' };
-const v = (x, lang) => x || TODO[lang];
+const v = (x, lang) => (x && typeof x === 'object' ? x[lang] : x) || TODO[lang];
 export const legalComplete = () => ['publisher', 'legalForm', 'address', 'registration', 'director', 'dbRegion'].every((k) => LEGAL[k]);
 
 const HOST = 'Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis — vercel.com';
@@ -29,7 +30,7 @@ export const LEGAL_PATHS = {
 
 function privacy(lang) {
   const en = lang === 'en';
-  const P = v(LEGAL.publisher, lang);
+  const P = `${v(LEGAL.publisher, lang)}, ${v(LEGAL.address, lang)}`;
   if (en) return {
     path: LEGAL_PATHS.privacy.en, alt: LEGAL_PATHS.privacy.fr,
     title: 'Privacy policy | Atelier Logistique', kicker: 'PRIVACY',
@@ -96,7 +97,7 @@ function privacy(lang) {
 
 function notice(lang) {
   const en = lang === 'en';
-  const id = [LEGAL.publisher, LEGAL.legalForm].filter(Boolean).join(', ') || TODO[lang];
+  const id = [LEGAL.publisher, v(LEGAL.legalForm, lang)].filter(Boolean).join(', ');
   if (en) return {
     path: LEGAL_PATHS.notice.en, alt: LEGAL_PATHS.notice.fr,
     title: 'Legal notice | Atelier Logistique', kicker: 'LEGAL NOTICE',
