@@ -31,6 +31,7 @@ import { I18nProvider } from './shared/i18n/I18nProvider.jsx';
 import { TOOL_PATHS, toolFromEnPath, toolHref } from './shared/i18n/paths';
 import SiteNav from './components/SiteNav.jsx';
 import { aboutPage, LINKEDIN_URL } from './seo/about.js';
+import { legalPage } from './seo/legal.js';
 import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, competitorBySlug } from './seo/comparatifs.js';
 import LoadHeroBanner from './components/home/LoadHeroBanner.jsx';
 import AuditBanner from './components/home/AuditBanner.jsx';
@@ -254,6 +255,10 @@ export default function App() {
         <Route path="/en/compare" element={<ComparePage lang="en" hub />} />
         <Route path="/en/compare/:slug" element={<ComparePage lang="en" />} />
         <Route path="/en/about" element={<AboutPage lang="en" />} />
+        <Route path="/confidentialite" element={<LegalPage kind="privacy" />} />
+        <Route path="/mentions-legales" element={<LegalPage kind="notice" />} />
+        <Route path="/en/privacy" element={<LegalPage kind="privacy" lang="en" />} />
+        <Route path="/en/legal-notice" element={<LegalPage kind="notice" lang="en" />} />
         <Route path="/en/loading" element={<I18nProvider lang="en"><Suspense fallback={null}><LoadingGuide /></Suspense></I18nProvider>} />
         <Route path="/en/:page" element={<EnToolRoute />} />
         <Route path="/connexion" element={<AccountShell><LoginPage /></AccountShell>} />
@@ -316,6 +321,8 @@ function SiteFooter({ lang = 'fr' }) {
             <a href="/en/tools" className="hover:text-slate-800">Tools</a>
             <a href="/en/compare" className="hover:text-slate-800">Comparisons</a>
             <a href="/en/about" className="hover:text-slate-800">About</a>
+            <a href="/en/privacy" className="hover:text-slate-800">Privacy</a>
+            <a href="/en/legal-notice" className="hover:text-slate-800">Legal notice</a>
             <span>Contact: <a href="mailto:contact@atelierlogistique.com" className="hover:text-slate-800 hover:underline">contact@atelierlogistique.com</a></span>
           </div>
         </div>
@@ -335,6 +342,8 @@ function SiteFooter({ lang = 'fr' }) {
           <Link to="/ressources" className="hover:text-slate-800 transition-colors">Ressources</Link>
           <Link to="/comparatifs" className="hover:text-slate-800 transition-colors">Comparatifs</Link>
           <Link to="/a-propos" className="hover:text-slate-800 transition-colors">À propos</Link>
+          <Link to="/confidentialite" className="hover:text-slate-800 transition-colors">Confidentialité</Link>
+          <Link to="/mentions-legales" className="hover:text-slate-800 transition-colors">Mentions légales</Link>
           <span>Contact : <a href="mailto:contact@atelierlogistique.com" className="hover:text-slate-800 transition-colors underline-offset-2 hover:underline">contact@atelierlogistique.com</a></span>
         </div>
       </div>
@@ -646,6 +655,37 @@ function AboutPage({ lang = 'fr' }) {
           <p className="mt-2"><a className="underline" style={{ color: BLUE }} href={LINKEDIN_URL} target="_blank" rel="me noopener noreferrer">{A.linkedin}</a></p>
         </section>
         <a href={A.ctaHref} className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg font-jetbrains text-sm font-semibold" style={{ background: '#F59E0B', color: '#0F172A' }}>{A.cta} →</a>
+      </main>
+      <SiteFooter lang={lang} />
+    </div>
+  );
+}
+
+// Pages légales : /confidentialite, /mentions-legales (+ /en/privacy, /en/legal-notice). Textes : src/seo/legal.js.
+function LegalPage({ kind, lang = 'fr' }) {
+  const L = legalPage(kind, lang);
+  const en = lang === 'en';
+  useSeoMeta(L, L.path);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const other = legalPage(kind === 'privacy' ? 'notice' : 'privacy', lang);
+  return (
+    <div className="min-h-screen text-slate-900" style={{ background: '#FFFFFF', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+      <FontsAndStyles />
+      <SiteHeader lang={lang} alt={L.alt} />
+      <main className="max-w-3xl mx-auto px-6 md:px-10 pt-14 md:pt-20 pb-20">
+        <div className="font-jetbrains text-xs mb-5 flex items-center gap-2 tracking-wider" style={{ color: BLUE }}><span>●</span><span>{L.kicker}</span></div>
+        <h1 className="font-bricolage font-bold text-4xl md:text-5xl leading-tight mb-4 tracking-tight">{L.h1}</h1>
+        <p className="text-lg text-slate-700 leading-relaxed mb-2">{L.intro}</p>
+        <p className="font-jetbrains text-xs text-slate-400 mb-10">{en ? 'Updated' : 'Mise à jour le'} <time dateTime={L.updated}>{new Date(`${L.updated}T12:00:00Z`).toLocaleDateString(en ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
+        {L.sections.map((x) => (
+          <section key={x.h} className="mb-8">
+            <h2 className="font-bricolage font-semibold text-xl mb-2">{x.h}</h2>
+            {x.items
+              ? <ul className="space-y-1.5 list-disc pl-5 text-slate-700 leading-relaxed">{x.items.map((i) => <li key={i}>{i}</li>)}</ul>
+              : <p className="text-slate-700 leading-relaxed">{x.text}</p>}
+          </section>
+        ))}
+        <p className="text-sm"><a className="underline" style={{ color: BLUE }} href={other.path}>{other.h1}</a></p>
       </main>
       <SiteFooter lang={lang} />
     </div>

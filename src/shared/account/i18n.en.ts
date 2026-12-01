@@ -48,6 +48,8 @@ const en: Record<string, string> = {
   "Sans compte, les fonctionnalités sont réduites : les calculs marchent, mais rien n’est enregistré. Idéal pour tester.": "Without an account, features are limited: calculations work, but nothing is saved. Ideal for testing.",
   "Vos chargements et palettisations enregistrés, retrouvés partout": "Your loads and palletisations saved, available anywhere",
   "Vos véhicules, transporteurs et grilles tarifaires": "Your vehicles, carriers and rate cards",
+  "Vos données sont traitées selon notre": "Your data is handled according to our",
+  "politique de confidentialité": "privacy policy",
 };
 
 export default en;
