@@ -87,6 +87,14 @@
       "destination": "/a-propos/index.html"
     },
     {
+      "source": "/mentions-legales",
+      "destination": "/mentions-legales/index.html"
+    },
+    {
+      "source": "/confidentialite",
+      "destination": "/confidentialite/index.html"
+    },
+    {
       "source": "/capacite",
       "destination": "/capacite/index.html"
     },

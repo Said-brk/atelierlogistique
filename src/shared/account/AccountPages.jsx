@@ -220,6 +220,7 @@ export function LoginPage() {
             <div className="pt-2 border-t border-slate-100 text-sm text-slate-500">
               {mode === 'login' ? <p>{t('Pas encore de compte ?')} {link('signup', t('Créer un compte'))}</p> : <p>{link('login', t('← Retour à la connexion'))}</p>}
             </div>
+            <p className="text-[11px] text-slate-400 leading-snug">{t('Vos données sont traitées selon notre')} <a href={lang === 'en' ? '/en/privacy' : '/confidentialite'} target="_blank" rel="noopener" className="underline hover:text-slate-600">{t('politique de confidentialité')}</a>.</p>
           </form>
         </>)}
       </Card>

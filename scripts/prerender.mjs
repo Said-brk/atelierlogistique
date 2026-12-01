@@ -20,6 +20,7 @@ import { writeCapacityPages, CAPACITY_HUB } from './capacity-pages.mjs';
 import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
 import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/seo/pages-en.js';
 import { BRAND, aboutPage } from '../src/seo/about.js';
+import { legalPage } from '../src/seo/legal.js';
 import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath } from '../src/seo/comparatifs.js';
 const L_FR_PATH = '/chargement-palettisation';
 
@@ -358,6 +359,18 @@ for (const lang of ['fr', 'en']) {
   aboutPaths.push(A.path);
 }
 
+// ---------- Pages légales (/confidentialite, /mentions-legales, /en/privacy, /en/legal-notice) ----------
+const legalPaths = [];
+for (const kind of ['privacy', 'notice']) for (const lang of ['fr', 'en']) {
+  const L = legalPage(kind, lang);
+  const inner = `<div><h1 class="font-bold text-3xl">${esc(L.h1)}</h1><p class="text-slate-600 mt-2">${esc(L.intro)}</p><p class="text-sm text-slate-500 mt-1">${lang === 'en' ? 'Updated' : 'Mise à jour le'} <time datetime="${L.updated}">${L.updated}</time></p></div>
+    ${L.sections.map((x) => `<section><h2 class="font-bold text-xl mb-2">${esc(x.h)}</h2>${x.items ? `<ul class="list-disc pl-5 space-y-1">${x.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : `<p>${esc(x.text)}</p>`}</section>`).join('')}`;
+  write(L.path, page(head({ path: L.path, title: L.title, description: L.description, alternate: L.alt, lang,
+    structured: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: L.title, url: SITE + L.path, inLanguage: lang, dateModified: L.updated, isPartOf: { '@id': `${SITE}/#website` } }] }),
+    shell([{ label: L.h1 }], inner, L.alt, lang), lang));
+  legalPaths.push(L.path);
+}
+
 // ---------- Comparatifs (/comparatifs, /en/compare) ----------
 const comparePaths = [];
 for (const lang of ['fr', 'en']) {
@@ -450,6 +463,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet', 'metre-plancher'].includes(t.id) ? '0.9' : '0.7' })),
     { loc: `${SITE}/ressources`, lastmod: today, freq: 'weekly', prio: '0.8' },
     ...aboutPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.7' })),
+    ...legalPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'yearly', prio: '0.2' })),
     ...comparePaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
     ...ARTICLE_PAGES.map((a) => ({ loc: `${SITE}/ressources/${a.slug}`, lastmod: lastmodOf(`${SITE}/ressources/${a.slug}`), freq: 'monthly', prio: '0.8' })),
     ...capacityPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CAPACITY_HUB.path || p === '/en/capacity' ? '0.8' : '0.6' })),

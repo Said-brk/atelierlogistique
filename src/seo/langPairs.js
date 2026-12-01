@@ -13,6 +13,8 @@ export const PAGE_PAIRS = [
   ['/outils/metre-plancher', '/en/loading-meter-calculator'],
   ['/capacite', '/en/capacity'],
   ['/a-propos', '/en/about'],
+  ['/confidentialite', '/en/privacy'],
+  ['/mentions-legales', '/en/legal-notice'],
   [COMPARE_HUB.fr.path, COMPARE_HUB.en.path],
   ...COMPETITORS.map((c) => [comparePath(c, 'fr'), comparePath(c, 'en')]),
 ];
