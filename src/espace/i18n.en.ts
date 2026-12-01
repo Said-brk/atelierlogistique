@@ -741,6 +741,19 @@ const en: Record<string, string> = {
   "Prix en {c} par véhicule. Laissez vide un véhicule que ce transporteur ne fournit pas dans une zone.": "Prices in {c} per vehicle. Leave blank a vehicle this carrier doesn't provide in a zone.",
   "{v} véhicules × {z} zones": "{v} vehicles × {z} zones",
   "Articles et colis conditionnés → palettes complètes et mixtes, puis « Charger le camion »": "Packed items and cases → full and mixed pallets, then “Load the truck”",
+  "Vos données": "Your data",
+  "Téléchargez une copie de vos données (format JSON), ou supprimez définitivement votre compte.": "Download a copy of your data (JSON format), or permanently delete your account.",
+  "Télécharger mes données": "Download my data",
+  "Supprimer mon compte": "Delete my account",
+  "Suppression définitive : votre compte de connexion, vos accès et vos invitations sont effacés. Cette action est irréversible.": "Permanent deletion: your login account, your access and your invitations are erased. This cannot be undone.",
+  "Vous êtes seul : l’entreprise et toutes ses données ({s} chargements, {p} palettisations, tables de référence, photos, clés d’API) seront effacées.": "You are the only member: the company and all its data ({s} loads, {p} palletizations, reference tables, photos, API keys) will be erased.",
+  "Vous quittez l’entreprise : ses données restent à l’équipe, votre nom n’y apparaît plus.": "You leave the company: its data stays with the team, your name no longer appears.",
+  "Vous en êtes propriétaire : choisissez le nouveau propriétaire. Les données restent à l’équipe.": "You own it: choose the new owner. The data stays with the team.",
+  "administrateur": "admin",
+  "Pensez à télécharger vos données avant. Les sauvegardes techniques sont effacées à leur expiration.": "Download your data first. Technical backups are erased when they expire.",
+  "Pour confirmer, saisissez votre adresse e-mail : {e}": "To confirm, type your email address: {e}",
+  "Adresse e-mail de confirmation": "Confirmation email address",
+  "Supprimer définitivement": "Delete permanently",
 };
 
 export default en;

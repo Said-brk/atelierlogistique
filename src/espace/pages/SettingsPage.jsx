@@ -16,6 +16,7 @@ import { N_ } from '../../shared/i18n/core';
 import LangSwitch from '../../shared/i18n/LangSwitch';
 import { rememberLang } from '../../shared/i18n/userLang';
 import TeamPage from './TeamPage';
+import AccountPrivacy from '../AccountPrivacy';
 import ApiKeysPage from './ApiKeysPage';
 import ReferencesPage from './ReferencesPage';
 
@@ -146,6 +147,7 @@ function AccountTab() {
       <div className="pt-3 border-t border-slate-100">
         <Btn variant="ghost" onClick={async () => { await signOut(); navigate('/', { replace: true }); }}><LogOut size={15} /> {t('Se déconnecter')}</Btn>
       </div>
+      <AccountPrivacy user={user} />
     </section>
   );
 }
