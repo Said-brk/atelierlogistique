@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import LoadOptimizer from './outils/optimiseur-chargement/LoadOptimizer.jsx';
 import InfoNote from './shared/ui/InfoNote.jsx';
+import AccountDeletedNotice from './shared/account/AccountDeletedNotice.jsx';
 import Palletizer from './outils/palettisation/Palletizer.jsx';
 // Guide cariste (plan de chargement pas à pas sur téléphone, ouvert par QR code).
 const LoadingGuide = lazy(() => import('./outils/optimiseur-chargement/guide/LoadingGuide.jsx'));
@@ -232,6 +233,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <AccountDeletedNotice />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/outils" element={<AllToolsPage />} />

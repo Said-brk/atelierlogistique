@@ -634,3 +634,60 @@ export async function saveInvoice(id, { invoiced_amount, invoiced_qty, invoice_r
   fail(error);
   return data;
 }
+
+// ---------------------------------------------------------------- Compte : export et suppression (RGPD)
+const SQL_ACCOUNT = '20261201000019';
+
+/** Ce que la suppression du compte va faire, entreprise par entreprise (delete / transfer / leave). */
+export async function accountDeletionPreview() {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc('account_deletion_preview');
+  if (missingFn(error, 'account_deletion_preview')) throw new Error(tr('Suppression indisponible : exécutez le script SQL {n} dans Supabase.', { n: SQL_ACCOUNT }));
+  fail(error);
+  return data;
+}
+
+/** Export de portabilité (RGPD art. 20) : compte et données des entreprises dont on est membre, en JSON. */
+export async function exportMyData(user) {
+  const sb = await getSupabase();
+  const { data: orgs, error } = await sb.from('organization_members').select('role, created_at, organizations(*)').eq('user_id', user.id);
+  fail(error);
+  const all = async (table, orgId) => {
+    const { data, error: e } = await sb.from(table).select('*').eq('org_id', orgId).limit(10000);
+    return e ? { error: e.message } : data;
+  };
+  const organizations = [];
+  for (const m of orgs ?? []) {
+    const o = m.organizations; if (!o) continue;
+    organizations.push({
+      ...o, my_role: m.role, joined_at: m.created_at,
+      shipments: await all('shipments', o.id),
+      palletizations: await all('palletizations', o.id),
+      reference_items: await all('reference_items', o.id),
+      loadings: await all('shipment_loadings', o.id),
+    });
+  }
+  return {
+    exported_at: new Date().toISOString(),
+    account: { id: user.id, email: user.email, created_at: user.created_at, last_sign_in_at: user.last_sign_in_at, providers: user.app_metadata?.providers ?? [], profile: user.user_metadata ?? {} },
+    organizations,
+  };
+}
+
+/**
+ * Supprime définitivement le compte. Photos de preuve des entreprises effacées retirées du stockage d'abord
+ * (au mieux), puis tout le reste côté base ; enfin, déconnexion locale (la session n'existe plus).
+ */
+export async function deleteMyAccount({ confirm, successors = {}, deleteOrgIds = [] }) {
+  const sb = await getSupabase();
+  if (deleteOrgIds.length) {
+    const { data: loads } = await sb.from('shipment_loadings').select('photos').in('org_id', deleteOrgIds);
+    const photos = (loads ?? []).flatMap((l) => l.photos ?? []);
+    for (let i = 0; i < photos.length; i += 100) await sb.storage.from('preuves').remove(photos.slice(i, i + 100)).catch(() => {});
+  }
+  const { data, error } = await sb.rpc('delete_my_account', { p_confirm: confirm, p_successors: successors });
+  if (missingFn(error, 'delete_my_account')) throw new Error(tr('Suppression indisponible : exécutez le script SQL {n} dans Supabase.', { n: SQL_ACCOUNT }));
+  fail(error);
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  return data;
+}

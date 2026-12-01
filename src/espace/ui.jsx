@@ -32,6 +32,7 @@ export function Btn({ children, variant = 'primary', ...props }) {
     success: { background: '#15803D', color: '#fff' },
     ghost: { background: '#fff', color: '#334155', border: '1px solid #CBD5E1' },
     amber: { background: '#F59E0B', color: '#0F172A' },
+    danger: { background: '#DC2626', color: '#fff' },
   }[variant];
   return <button {...props} className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-sm font-semibold whitespace-nowrap disabled:opacity-50 transition hover:brightness-105 ${props.className ?? ''}`} style={styles}>{children}</button>;
 }
