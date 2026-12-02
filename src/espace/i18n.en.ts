@@ -824,6 +824,12 @@ const en: Record<string, string> = {
   "{n} chargement(s) de la période pas encore facturé(s) : {c}.": "{n} load(s) of the period not invoiced yet: {c}.",
   "Aucun écart : facture conforme à la grille.": "No gap: invoice matches the rate card.",
   "Ligne {n} illisible : {v}": "Line {n} unreadable: {v}",
+  "Aucun chargement de ce transporteur du {a} au {b}, mais {n} autre(s) sur la période (sans transporteur ou autre transporteur) : utilisez « Choisir… ».": "No load for this carrier from {a} to {b}, but {n} other(s) in the period (no carrier or another carrier): use “Choose…”.",
+  "Aucun chargement du {a} au {b}. La date retenue est la date de départ, sinon la date de création du chargement.": "No load from {a} to {b}. The date used is the departure date, otherwise the load's creation date.",
+  "Chargements du {a} au {b} (date de départ, sinon de création).": "Loads from {a} to {b} (departure date, otherwise creation date).",
+  "sans transporteur": "no carrier",
+  "facturé {f}": "invoiced {f}",
+  "Ajouter la sélection ({n})": "Add selection ({n})",
 };
 
 export default en;

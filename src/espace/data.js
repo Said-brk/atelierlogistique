@@ -754,13 +754,17 @@ export async function deleteCarrierInvoice(id) {
   invoicesFail(error);
 }
 
-/** Chargements d'un transporteur sur une période (départ, sinon création), hors annulés / regroupés. */
+/**
+ * Chargements d'une période (date de départ, sinon de création), hors annulés / regroupés.
+ * carrier : un transporteur, ou null pour tous (y compris ceux sans transporteur).
+ */
 export async function carrierShipments(orgId, carrier, from, to) {
   const sb = await getSupabase();
   const f = new Date(`${from}T00:00:00Z`).toISOString();
   const t = new Date(new Date(`${to}T00:00:00Z`).getTime() + 86400000).toISOString();
-  const { data, error } = await sb.from('shipments').select(CONTROL_FIELDS)
-    .eq('org_id', orgId).eq('carrier', carrier).neq('status', 'cancelled').is('merged_into', null)
+  let q = sb.from('shipments').select(CONTROL_FIELDS).eq('org_id', orgId);
+  if (carrier) q = q.eq('carrier', carrier);
+  const { data, error } = await q.neq('status', 'cancelled').is('merged_into', null)
     .or(`and(departure_at.gte.${f},departure_at.lt.${t}),and(departure_at.is.null,created_at.gte.${f},created_at.lt.${t})`)
     .order('departure_at', { ascending: true, nullsFirst: false }).limit(1000);
   fail(error);
