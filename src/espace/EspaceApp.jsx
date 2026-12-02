@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
-import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt } from 'lucide-react';
+import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText } from 'lucide-react';
 import { EspaceProvider, useEspace } from './useEspace';
 import { I18nProvider, useT } from '../shared/i18n/I18nProvider.jsx';
 import { N_ } from '../shared/i18n/core';
@@ -26,6 +26,8 @@ import PalletizationEditor, { NewPalletization } from './pages/PalletizationEdit
 import SettingsPage from './pages/SettingsPage';
 import ConsolidationPage from './pages/ConsolidationPage';
 import TransportControlPage from './pages/TransportControlPage';
+import CarrierInvoices from './pages/CarrierInvoices';
+import CarrierInvoiceEditor from './pages/CarrierInvoiceEditor';
 import { ToolsHome, ToolInApp } from './pages/ToolsPages';
 import { TOOL_GROUPS } from './tools';
 
@@ -36,7 +38,8 @@ const NAV = [
     { to: '/app/chargements', icon: Truck, label: N_('Chargements') },
     { to: '/app/palettisations', icon: Boxes, label: N_('Palettisations') },
     { to: '/app/regrouper', icon: Combine, label: N_('Regrouper') },
-    { to: '/app/transport', icon: Receipt, label: N_('Contrôle transport') },
+    { to: '/app/transport', end: true, icon: Receipt, label: N_('Contrôle transport') },
+    { to: '/app/transport/factures', icon: FileText, label: N_('Factures transporteurs') },
   ] },
 ];
 
@@ -385,6 +388,8 @@ function Shell() {
           <Route path="palettisations/:code" element={<PalletizationEditor />} />
           <Route path="regrouper" element={<ConsolidationPage />} />
           <Route path="transport" element={<TransportControlPage />} />
+          <Route path="transport/factures" element={<CarrierInvoices />} />
+          <Route path="transport/factures/:id" element={<CarrierInvoiceEditor />} />
           <Route path="palettisation" element={<Navigate to="/app/palettisations" replace />} />
           <Route path="outils" element={<ToolsHome />} />
           <Route path="outils/:id" element={<ToolInApp />} />
