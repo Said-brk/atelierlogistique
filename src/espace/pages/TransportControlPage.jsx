@@ -1,17 +1,17 @@
 // /app/transport : contrôle des factures transport, par mois.
 //   Synthèse par transporteur (MPL réalisés / facturés, coût théorique vs facturé, écart, coût au MPL, remplissage),
-//   détail par chargement avec saisie du montant facturé, import d'une facture (CSV / Excel copié) et export.
+//   détail par chargement avec saisie rapide du montant facturé, et export. Les factures se saisissent dans /app/transport/factures.
 // Coût théorique = grille du transporteur (Paramètres › Transporteurs), figé à l'envoi au quai.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, ChevronLeft, ChevronRight, Upload, Download, Receipt, X, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Download, Receipt, CheckCircle2, Info, X } from 'lucide-react';
 import { useEspace } from '../useEspace';
 import useReferences from '../useReferences';
 import { controlShipments, saveInvoice } from '../data';
 import { PageHeader, Btn, ReferencesError } from '../ui';
 import ResizableTable from '../ResizableTable';
-import { controlRows, carrierStats, parseInvoiceCsv, matchInvoice, tolerance, TOLERANCE_KEY as TOL_KEY } from '../transport/control';
+import { controlRows, carrierStats, tolerance, TOLERANCE_KEY as TOL_KEY } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, currencySymbol, parseNumber } from '../../shared/units/units';
 
@@ -54,57 +54,6 @@ function AmountCell({ row, onSaved }) {
   );
 }
 
-function ImportDialog({ list, onClose, onDone }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const fileRef = useRef(null);
-  const parsed = useMemo(() => (text.trim() ? parseInvoiceCsv(text) : null), [text]);
-  const match = useMemo(() => (parsed ? matchInvoice(parsed.lines, list) : null), [parsed, list]);
-  const apply = async () => {
-    setBusy(true); setMsg('');
-    let ok = 0;
-    for (const { line, shipment } of match.matched) {
-      try { await saveInvoice(shipment.id, { invoiced_amount: line.amount, ...(line.qty != null ? { invoiced_qty: line.qty } : {}), ...(line.invoice ? { invoice_ref: line.invoice } : {}) }); ok += 1; } catch (e) { setMsg(e.message); }
-    }
-    setBusy(false);
-    onDone(ok);
-  };
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-end sm:items-center justify-center p-0 sm:p-6" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="bg-white w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-xl">
-        <div className="sticky top-0 bg-white px-5 py-4 border-b border-slate-200 flex items-center gap-2">
-          <Upload size={18} className="text-blue-700" /><div className="font-semibold text-slate-900 flex-1">{tr('Importer une facture transporteur')}</div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700" aria-label={tr('Fermer')}><X size={18} /></button>
-        </div>
-        <div className="p-5 space-y-3 text-sm">
-          <p className="text-slate-600">{tr('Fichier CSV ou lignes copiées depuis Excel, avec un en-tête. Colonnes reconnues : Référence (n° de chargement CH-… ou réf. WMS / ERP), Montant, et si présents Quantité / MPL et N° facture.')}</p>
-          <div className="flex gap-2">
-            <Btn variant="ghost" onClick={() => fileRef.current?.click()}><Upload size={15} /> {tr('Choisir un fichier')}</Btn>
-            <input ref={fileRef} type="file" accept=".csv,.txt,.tsv" className="hidden"
-              onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
-          </div>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder={tr('Référence;Montant;MPL;N° facture') + '\nCH-0012;685,40;6,8;F-2026-118'}
-            className="w-full rounded-lg border border-slate-200 p-2 font-jetbrains text-xs" />
-          {parsed?.errors.map((e) => <div key={e} className="text-xs text-red-700">{e}</div>)}
-          {match && (
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-700"><CheckCircle2 size={15} /> {tr('{n} ligne(s) rapprochée(s) d’un chargement du mois', { n: match.matched.length })}</div>
-              {match.unmatched.length > 0 && <div className="flex items-start gap-1.5 text-amber-700"><AlertTriangle size={15} className="mt-0.5 shrink-0" />
-                <span>{tr('{n} référence(s) inconnue(s) ce mois-ci :', { n: match.unmatched.length })} {match.unmatched.slice(0, 8).map((l) => l.ref).join(', ')}{match.unmatched.length > 8 ? '…' : ''}</span></div>}
-            </div>
-          )}
-          {msg && <div className="text-xs text-red-700">{msg}</div>}
-        </div>
-        <div className="sticky bottom-0 bg-white px-5 py-3 border-t border-slate-200 flex justify-end gap-2">
-          <Btn variant="ghost" onClick={onClose}>{tr('Annuler')}</Btn>
-          <Btn onClick={apply} disabled={busy || !match?.matched.length}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Receipt size={15} />} {tr('Enregistrer {n} montant(s)', { n: match?.matched.length || '' })}</Btn>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function exportCsv(rows, month) {
   const head = [tr('Chargement'), tr('Réf. WMS / ERP'), tr('Départ'), tr('Tournée'), tr('Transporteur'), tr('MPL réalisés'), tr('Qté facturée'), tr('Coût théorique'), tr('Facturé'), tr('Écart'), tr('Écart %'), tr('N° facture'), tr('Contrôle')];
   const f = (v) => (v == null ? '' : String(v).replace('.', ','));
@@ -125,7 +74,6 @@ export default function TransportControlPage() {
   const [carrier, setCarrier] = useState('');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [tol, setTol] = useState(tolerance);
-  const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
 
   const load = () => { setList(null); setError(''); controlShipments(org.id, month).then(setList).catch((e) => { setError(e.message); setList([]); }); };
@@ -170,7 +118,8 @@ export default function TransportControlPage() {
     <>
       <PageHeader title={tr('Contrôle transport')} subtitle={tr('Coût théorique (grille du transporteur) face au montant facturé, par mois.')}
         actions={<>
-          <Btn variant="ghost" onClick={() => setImporting(true)} disabled={!list?.length}><Upload size={15} /> {tr('Importer une facture')}</Btn>
+          <Btn onClick={() => navigate('/app/transport/factures/nouveau')}><Receipt size={15} /> {tr('Saisir une facture')}</Btn>
+          <Btn variant="ghost" onClick={() => navigate('/app/transport/factures')}>{tr('Factures')}</Btn>
           <Btn variant="ghost" onClick={() => exportCsv(shown, month)} disabled={!shown.length}><Download size={15} /> {tr('Export')}</Btn>
         </>} />
       <div className="px-5 sm:px-8 py-5 space-y-4">
@@ -224,8 +173,6 @@ export default function TransportControlPage() {
             Le coût théorique est calculé avec la grille du transporteur à l’enregistrement du chargement, puis figé à l’envoi au quai. « Sans devis » : transporteur choisi mais plan non calculé (relancez le calcul).</p>
         </>)}
       </div>
-      {importing && <ImportDialog list={list ?? []} onClose={() => setImporting(false)}
-        onDone={(n) => { setImporting(false); setNotice(tr('{n} montant(s) facturé(s) enregistré(s).', { n })); load(); }} />}
     </>
   );
 }

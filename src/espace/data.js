@@ -691,3 +691,114 @@ export async function deleteMyAccount({ confirm, successors = {}, deleteOrgIds =
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
   return data;
 }
+
+// ---------------------------------------------------------------- Factures transporteurs (fiche + lignes)
+const SQL_INVOICES = '20261202000020';
+const missingInvoices = (error) => error && (error.code === '42P01' || /carrier_invoice/.test(error.message ?? '') && /(does not exist|schema cache|n'existe pas)/i.test(error.message ?? ''));
+const invoicesFail = (error) => {
+  if (missingInvoices(error)) throw new Error(tr('Factures indisponibles : exécutez le script SQL {n} dans Supabase.', { n: SQL_INVOICES }));
+  if (error?.code === '23505') throw new Error(tr('Ce n° de facture existe déjà pour ce transporteur.'));
+  fail(error);
+};
+
+export async function listCarrierInvoices(orgId) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('carrier_invoices')
+    .select('id, carrier, number, invoice_date, period_from, period_to, total_ht, status, updated_at, carrier_invoice_lines(amount, kind, shipment_id)')
+    .eq('org_id', orgId).order('invoice_date', { ascending: false }).limit(500);
+  invoicesFail(error);
+  return data;
+}
+
+export async function getCarrierInvoice(id) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('carrier_invoices').select('*, carrier_invoice_lines(*)').eq('id', id).single();
+  invoicesFail(error);
+  data.lines = (data.carrier_invoice_lines ?? []).sort((a, b) => a.sort - b.sort);
+  delete data.carrier_invoice_lines;
+  return data;
+}
+
+/** Enregistre la fiche puis remplace ses lignes. Renvoie l'id. */
+export async function saveCarrierInvoice(orgId, inv, lines) {
+  const sb = await getSupabase();
+  const head = {
+    carrier: inv.carrier, number: inv.number.trim(), invoice_date: inv.invoice_date, period_from: inv.period_from || null,
+    period_to: inv.period_to || null, total_ht: inv.total_ht ?? null, status: inv.status ?? 'to_check', note: inv.note || null,
+  };
+  let id = inv.id;
+  if (id) { const { error } = await sb.from('carrier_invoices').update(head).eq('id', id); invoicesFail(error); }
+  else {
+    const { data, error } = await sb.from('carrier_invoices').insert({ ...head, org_id: orgId }).select('id').single();
+    invoicesFail(error); id = data.id;
+  }
+  const { error: de } = await sb.from('carrier_invoice_lines').delete().eq('invoice_id', id);
+  invoicesFail(de);
+  const rows = lines.filter((l) => l.amount != null).map((l, i) => ({
+    invoice_id: id, org_id: orgId, shipment_id: l.shipment_id || null, shipment_code: l.shipment_code || null,
+    kind: l.kind, label: l.label || null, qty: l.qty ?? null, amount: l.amount, sort: i,
+  }));
+  if (rows.length) { const { error } = await sb.from('carrier_invoice_lines').insert(rows); invoicesFail(error); }
+  return id;
+}
+
+export async function setCarrierInvoiceStatus(id, status) {
+  const sb = await getSupabase();
+  const { error } = await sb.from('carrier_invoices').update({ status }).eq('id', id);
+  invoicesFail(error);
+}
+
+export async function deleteCarrierInvoice(id) {
+  const sb = await getSupabase();
+  const { error } = await sb.from('carrier_invoices').delete().eq('id', id);
+  invoicesFail(error);
+}
+
+/** Chargements d'un transporteur sur une période (départ, sinon création), hors annulés / regroupés. */
+export async function carrierShipments(orgId, carrier, from, to) {
+  const sb = await getSupabase();
+  const f = new Date(`${from}T00:00:00Z`).toISOString();
+  const t = new Date(new Date(`${to}T00:00:00Z`).getTime() + 86400000).toISOString();
+  const { data, error } = await sb.from('shipments').select(CONTROL_FIELDS)
+    .eq('org_id', orgId).eq('carrier', carrier).neq('status', 'cancelled').is('merged_into', null)
+    .or(`and(departure_at.gte.${f},departure_at.lt.${t}),and(departure_at.is.null,created_at.gte.${f},created_at.lt.${t})`)
+    .order('departure_at', { ascending: true, nullsFirst: false }).limit(1000);
+  fail(error);
+  return data;
+}
+
+/** Chargements par code ou réf. WMS / ERP (rapprochement du collage). */
+export async function shipmentsByRefs(orgId, refs) {
+  const sb = await getSupabase();
+  const up = [...new Set(refs.map((r) => r.trim()).filter(Boolean))];
+  if (!up.length) return [];
+  const list = up.map((r) => `"${r.replace(/"/g, '')}"`).join(',');
+  const { data, error } = await sb.from('shipments').select(CONTROL_FIELDS).eq('org_id', orgId)
+    .or(`code.in.(${list}),external_id.in.(${list})`).limit(1000);
+  fail(error);
+  return data;
+}
+
+/** Autres factures où ces chargements sont déjà facturés (transport) : { shipment_id: [n°…] }. */
+export async function invoicedElsewhere(orgId, shipmentIds, exceptInvoiceId) {
+  if (!shipmentIds.length) return {};
+  const sb = await getSupabase();
+  let q = sb.from('carrier_invoice_lines').select('shipment_id, invoice_id, carrier_invoices(number)')
+    .eq('org_id', orgId).eq('kind', 'transport').in('shipment_id', shipmentIds);
+  if (exceptInvoiceId) q = q.neq('invoice_id', exceptInvoiceId);
+  const { data, error } = await q;
+  if (missingInvoices(error)) return {};
+  fail(error);
+  const out = {};
+  for (const l of data ?? []) (out[l.shipment_id] ??= []).push(l.carrier_invoices?.number ?? '?');
+  for (const k of Object.keys(out)) out[k] = [...new Set(out[k])];
+  return out;
+}
+
+export async function shipmentsByIdList(orgId, ids) {
+  if (!ids.length) return [];
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('shipments').select(CONTROL_FIELDS).eq('org_id', orgId).in('id', ids);
+  fail(error);
+  return data;
+}
