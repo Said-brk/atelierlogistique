@@ -4,7 +4,7 @@
 // « au millimètre » impossible sur le quai.
 // Lancer : npx vite-node scripts/seo-capacity.ts
 import { writeFileSync } from 'node:fs';
-import { CONTAINER_PRESETS } from '../src/outils/optimiseur-chargement/constants/containers';
+import { CONTAINER_PRESETS, US_PRESETS } from '../src/outils/optimiseur-chargement/constants/containers';
 import { DEFAULT_FLEET } from '../src/outils/optimiseur-chargement/constants/fleet';
 import { optimize } from '../src/outils/optimiseur-chargement/engine/optimizer';
 import { bestLayerPattern } from '../src/outils/palettisation/engine/layerPattern';
@@ -17,6 +17,10 @@ const VEHICLES = [
   { slug: 'porteur-19-tonnes', id: 'porteur19', name: 'porteur 19 tonnes', short: 'Porteur 19 t' },
   { slug: 'porteur-12-tonnes', id: 'porteur12', name: 'porteur 12 tonnes', short: 'Porteur 12 t' },
   { slug: 'fourgon-20-m3', id: 'fourgon20', name: 'fourgon 20 m³', short: 'Fourgon 20 m³' },
+  // Matériel nord-américain (pages « how many pallets fit in a 53 ft trailer »).
+  { slug: 'semi-us-53-pieds', id: 'van53', name: 'semi-remorque US de 53 pieds', art: 'une', short: 'Semi US 53 pieds' },
+  { slug: 'semi-us-48-pieds', id: 'van48', name: 'semi-remorque US de 48 pieds', art: 'une', short: 'Semi US 48 pieds' },
+  { slug: 'camion-porteur-us-26-pieds', id: 'box26', name: 'camion porteur US de 26 pieds', short: 'Porteur US 26 pieds' },
 ];
 const PALLETS = [
   { slug: 'europe', name: 'palettes Europe (EUR / EPAL)', short: 'EUR 120 × 80', length: 1200, width: 800, tare: 25 },
@@ -25,7 +29,7 @@ const PALLETS = [
   { slug: 'us-48x40', name: 'palettes US 48 × 40 pouces', short: 'US 48 × 40', length: 1219, width: 1016, tare: 23 },
 ];
 
-const allContainers = [...CONTAINER_PRESETS, ...DEFAULT_FLEET.map((f) => f.container)];
+const allContainers = [...CONTAINER_PRESETS, ...DEFAULT_FLEET.map((f) => f.container), ...US_PRESETS];
 const out: unknown[] = [];
 for (const v of VEHICLES) {
   const raw = allContainers.find((x) => x.id === v.id)!;

@@ -10,7 +10,7 @@ import {
   ChevronLeft, ChevronRight, Files,
   FileArchive, ChevronDown, Plus, Trash2, Layers, ClipboardList,
   Factory, Warehouse, Ship, Plane, Anchor, Info,
-  Shield, ShieldCheck, X, Ruler,
+  Shield, ShieldCheck, X, Ruler, Gauge,
 } from 'lucide-react';
 import LoadOptimizer from './outils/optimiseur-chargement/LoadOptimizer.jsx';
 import UnitsToggle from './shared/units/UnitsToggle.jsx';
@@ -19,6 +19,7 @@ import { setUnits } from './shared/units/units';
 import InfoNote from './shared/ui/InfoNote.jsx';
 import AccountDeletedNotice from './shared/account/AccountDeletedNotice.jsx';
 import Palletizer from './outils/palettisation/Palletizer.jsx';
+import FreightClass from './outils/classe-fret/FreightClass.jsx';
 // Guide cariste (plan de chargement pas à pas sur téléphone, ouvert par QR code).
 const LoadingGuide = lazy(() => import('./outils/optimiseur-chargement/guide/LoadingGuide.jsx'));
 // Comptes (fonctions en plus) : chargés seulement sur ces pages.
@@ -104,6 +105,7 @@ const TOOLS = [
   { id: 'barcode', cat: 'etiquettes', nameEn: 'Barcodes', descEn: '10 symbologies: EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', name: 'Codes-barres', icon: Barcode, desc: '10 symbologies : EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', status: 'live' },
   { id: 'pallet', cat: 'planification', nameEn: '3D pallet calculator', descEn: 'Full and mixed pallets · layer plan · 3D view · one click to the load planner.', name: 'Palettisation 3D', icon: Package, desc: 'Palettes complètes et mixtes · plan de couche · vue 3D · envoi en un clic vers l\'optimiseur de chargement.', status: 'live' },
   { id: 'optimiseur-chargement', cat: 'planification', nameEn: '3D truck load planner', descEn: 'Best fill of a truck or container · cartons and pallets · 3D load plan.', name: 'Optimiseur de chargement 3D', icon: Truck, desc: 'Remplissage optimal d\'un camion ou conteneur · cartons et palettes · plan de chargement 3D.', status: 'live' },
+  { id: 'classe-fret', cat: 'transport', nameEn: 'Freight class & linear feet', descEn: 'NMFC freight class from density (2025 13-tier scale) · linear feet in a 53 ft trailer · cubic capacity check.', name: 'Classe de fret NMFC (US)', icon: Gauge, desc: 'Classe de fret NMFC selon la densité (échelle 2025 à 13 tranches) · pieds linéaires d’une semi 53 ft · capacité cubique.', status: 'live' },
   { id: 'metre-plancher', cat: 'transport', nameEn: 'Loading meter calculator', descEn: 'Loading meters (LDM) of your pallets and cartons · share of a semi-trailer · 3D plan with stacking.', name: 'Calcul du mètre plancher', icon: Ruler, desc: 'Mètres plancher de vos palettes et colis · part d\'une semi-remorque · plan 3D avec gerbage.', status: 'live' },
   { id: 'safety', cat: 'planification', nameEn: 'Safety stock', descEn: 'σL, service level, reorder point · distribution curve.', name: 'Stock de sécurité', icon: TrendingUp, desc: 'Calcul σL, taux de service, ROP · courbe de distribution.', status: 'live' },
   { id: 'ddmrp', cat: 'planification', nameEn: 'DDMRP buffers', descEn: 'Size strategic buffers (red / yellow / green zones) from ADU, lead time and variability.', name: 'Buffers DDMRP', icon: Box, desc: 'Dimensionnement des buffers stratégiques (zones rouge/jaune/vert) à partir de l\'ADU, du délai et de la variabilité.', status: 'live' },
@@ -212,7 +214,7 @@ const ARTICLES = [
 // ============================================================
 // ROUTEUR & NAVIGATION GLOBALE
 // ============================================================
-const UNIT_TOOLS = new Set(['pallet', 'optimiseur-chargement', 'metre-plancher']);
+const UNIT_TOOLS = new Set(['pallet', 'optimiseur-chargement', 'metre-plancher', 'classe-fret']);
 
 const TOOL_COMPONENTS = {
   zpl: ZplViewer,
@@ -221,6 +223,7 @@ const TOOL_COMPONENTS = {
   'optimiseur-chargement': LoadOptimizer,
   // Même outil que l'optimiseur, présenté pour le calcul du mètre plancher (page SEO dédiée).
   'metre-plancher': (props) => <LoadOptimizer {...props} page="metre-plancher" />,
+  'classe-fret': FreightClass,
   safety: SafetyStockCalculator,
   ddmrp: DdmrpBuffers,
   incoterms: IncotermsComparator,

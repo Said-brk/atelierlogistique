@@ -43,6 +43,15 @@ export const LDM_SECTIONS = [
   { h: 'Estimation ou calcul réel ?', p: 'L’estimation instantanée suppose que rien n’est gerbé. Le calcul 3D place réellement les unités dans le véhicule : gerbage, rotation, poids maxi et hauteur. C’est ce résultat qui sert à vérifier une facture transport ou à choisir le bon véhicule.' },
 ];
 
+export const FREIGHT_FAQ = [
+  { q: 'Qu’est-ce que la classe de fret NMFC ?', a: 'Aux États-Unis, le transport en groupage (LTL) est tarifé selon une classe de fret de 50 à 400 définie par la NMFC (National Motor Freight Classification). Plus la classe est élevée, plus le prix aux 100 lb est cher. Pour la plupart des marchandises, la classe dépend de la densité de l’envoi.' },
+  { q: 'Comment calcule-t-on la densité ?', a: 'Densité (lb/ft³) = poids total en livres ÷ volume total en pieds cubes. Volume d’une unité = longueur × largeur × hauteur en pouces ÷ 1 728, palette comprise. Exemple : palette 48 × 40 × 48 in de 500 lb = 53,3 ft³, soit 9,4 lb/ft³ et la classe 100.' },
+  { q: 'Qu’est-ce qui a changé en juillet 2025 ?', a: 'Depuis le 19 juillet 2025 (Docket NMFC 2025-1), l’échelle de densité compte 13 tranches au lieu de 11, avec les nouvelles classes 55 (35 à 50 lb/ft³) et 50 (50 lb/ft³ et plus), et environ 2 000 articles sont classés uniquement à la densité.' },
+  { q: 'Qu’est-ce qu’un pied linéaire ?', a: 'Un pied (30,5 cm) de longueur de remorque, sur toute la largeur. Des palettes 48 × 40 chargées droites, deux de front, occupent 4 pieds par rangée : 26 palettes remplissent une semi de 53 ft.' },
+  { q: 'Qu’est-ce que la règle de capacité cubique ?', a: 'Beaucoup de transporteurs LTL n’appliquent plus le tarif à la classe quand l’envoi dépasse 750 ft³ avec une densité inférieure à 6 lb/ft³ : ils facturent au volume ou sur un poids minimum. Les seuils varient selon les transporteurs.' },
+  { q: 'L’outil est-il gratuit ?', a: 'Oui, gratuit et sans inscription. Le calcul se fait dans votre navigateur. La classe affichée est celle de l’échelle de densité : vérifiez le numéro NMFC de votre marchandise.' },
+];
+
 /** Pages outils. `path` = URL ; `related` = outils liés ; `articles` = guides liés (slugs). */
 export const TOOL_PAGES = [
   {
@@ -86,6 +95,26 @@ export const TOOL_PAGES = [
     updated: '2026-11-30',
     related: ['optimiseur-chargement', 'pallet', 'units'],
     articles: ['plan-de-chargement-camion', 'controle-factures-transport'],
+  },
+  {
+    id: 'classe-fret',
+    ownH1: true, // la page React affiche déjà son <h1>
+    name: 'Classe de fret NMFC et pieds linéaires',
+    title: 'Calcul de la classe de fret NMFC et des pieds linéaires (LTL US) | Atelier Logistique',
+    description: 'Calculez la densité, la classe de fret NMFC (échelle à 13 tranches de 2025) et les pieds linéaires de remorque de vos envois de groupage aux États-Unis. Gratuit, sans inscription.',
+    h1: 'Classe de fret (NMFC) et pieds linéaires',
+    intro: 'Densité, classe de fret et longueur de remorque de votre envoi LTL, selon l’échelle NMFC à 13 tranches en vigueur depuis juillet 2025.',
+    features: [
+      'Densité en lb/ft³ et classe de fret selon l’échelle NMFC à 13 tranches (classes 50 à 400).',
+      'Pieds linéaires dans une semi de 53 ft, palettes gerbables ou non, chargées droites ou tournées.',
+      'Alertes : règle de capacité cubique (750 ft³ et 6 lb/ft³), règle du pied linéaire, cotation volume LTL.',
+      'Saisie en pouces et livres ou en centimètres et kilos.',
+    ],
+    faq: FREIGHT_FAQ,
+    summary: 'Classe de fret NMFC : densité = poids (lb) ÷ volume (ft³), volume = L × l × H en pouces ÷ 1 728. Depuis juillet 2025, l’échelle compte 13 tranches : moins de 1 lb/ft³ = classe 400, 6 à 8 = classe 125, 8 à 10 = classe 100, 15 à 22,5 = classe 70, 50 et plus = classe 50. Des palettes 48 × 40 occupent 4 pieds linéaires par paire ; 26 palettes remplissent une semi de 53 ft. Calcul gratuit sur Atelier Logistique.',
+    updated: '2026-12-03',
+    related: ['optimiseur-chargement', 'metre-plancher', 'pallet'],
+    articles: ['controle-factures-transport'],
   },
   {
     id: 'pallet',

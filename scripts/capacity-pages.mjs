@@ -25,6 +25,9 @@ const VEH_EN = {
   porteur19: { slug: '19t-rigid-truck', name: '19-tonne rigid truck', short: '19 t rigid truck' },
   porteur12: { slug: '12t-rigid-truck', name: '12-tonne rigid truck', short: '12 t rigid truck' },
   fourgon20: { slug: '20m3-van', name: '20 m³ van', short: '20 m³ van' },
+  van53: { slug: '53ft-dry-van-trailer', name: '53 ft dry van trailer', short: '53 ft dry van' },
+  van48: { slug: '48ft-dry-van-trailer', name: '48 ft dry van trailer', short: '48 ft dry van' },
+  box26: { slug: '26ft-box-truck', name: '26 ft box truck', short: '26 ft box truck' },
 };
 const PAL_EN = {
   europe: { slug: 'euro', title: 'Euro', name: 'Euro pallets (EUR/EPAL 1200 × 800 mm)', short: 'Euro 1200 × 800 mm' },
@@ -37,6 +40,15 @@ const TITLE_NAME_FR = { europe: 'Europe', 'iso-120x100': 'ISO 120 × 100', 'demi
 const LOCALE = { fr: 'fr-FR', en: 'en-US' };
 const nf = (lang, n, d = 0) => Number(n).toLocaleString(LOCALE[lang], { maximumFractionDigits: d, minimumFractionDigits: d });
 const metres = (lang, mm) => nf(lang, mm / 1000, 2);
+// Matériel US en anglais : pieds / pouces et livres (le reste en mètres et kilos).
+const US_IDS = new Set(['van53', 'van48', 'box26']);
+const imp = (lang, v) => lang === 'en' && US_IDS.has(v.id);
+const inch = (mm) => `${nf('en', mm / 25.4, 0)} in`;
+const ftin = (mm) => { const i = Math.round(mm / 25.4); return `${Math.floor(i / 12)} ft${i % 12 ? ` ${i % 12} in` : ''}`; };
+const sizeLW = (lang, v) => (imp(lang, v) ? `${ftin(v.length)} × ${inch(v.width)}` : `${metres(lang, v.length)} × ${metres(lang, v.width)} m`);
+const sizeLWH = (lang, v) => (imp(lang, v) ? `${ftin(v.length)} × ${inch(v.width)} × ${inch(v.height)}` : `${metres(lang, v.length)} × ${metres(lang, v.width)} × ${metres(lang, v.height)} m`);
+const heightTxt = (lang, v) => (imp(lang, v) ? inch(v.height) : `${metres(lang, v.height)} m`);
+const kgTxt = (lang, v, kg) => (imp(lang, v) ? `${nf('en', Math.round(kg * 2.20462 / 10) * 10)} lb` : `${nf(lang, kg)} kg`);
 
 /** Vue localisée d'une ligne de données (chemin, noms). */
 function loc(d, lang) {
@@ -59,7 +71,7 @@ const T = {
     colon: ' :', hub: CAPACITY_HUB, home: 'Accueil', crumb: 'Capacités de chargement', answer: 'Réponse',
     floorBig: (n) => `${n} palettes au sol`,
     stacked: (n, h) => `<b>${n}</b> en gerbant sur 2 niveaux (palettes gerbables de ${h} maximum).`,
-    perPallet: (w, k) => `Charge utile ${w} kg : ${k} kg maximum par palette en moyenne au sol.`,
+    perPallet: (w, k) => `Charge utile ${w} : ${k} maximum par palette en moyenne au sol.`,
     planTitle: 'Plan de chargement vu de dessus',
     orient: (d) => (d.along && d.across ? `${d.along} dans le sens de la longueur (en bleu) et ${d.across} en travers (en orange)` : d.along ? 'toutes dans le sens de la longueur' : 'toutes en travers'),
     planText: (n, short, o, fill, tight) => `${n} palettes ${short} : ${o}. Plancher occupé à ${fill} %.${tight ? ' Plan serré : si vos palettes débordent (film, cartons), prévoyez une palette de moins.' : ''}`,
@@ -87,13 +99,13 @@ const T = {
     hubVehicle: 'Véhicule',
     hubNote: 'Dimensions intérieures types, jeu de manutention de 3 cm en longueur et 2 cm en largeur. Calcul : meilleur plan de chargement au sol (palettes en long, en travers ou mélangées).',
     hubTitle: `Combien de palettes par camion et par conteneur ? Tableau complet | ${SITE_NAME}`,
-    hubDesc: 'Nombre de palettes Europe, ISO 120 × 100, demi-palettes et US dans une semi-remorque, un porteur, un fourgon et un conteneur 20 ou 40 pieds, avec le plan de chargement.',
+    hubDesc: 'Nombre de palettes Europe, ISO 120 × 100, demi-palettes et US dans une semi-remorque, un porteur, un fourgon, un conteneur 20 ou 40 pieds et les semis US de 53 et 48 pieds, avec le plan de chargement.',
   },
   en: {
     colon: ':', hub: CAPACITY_HUB_EN, home: 'Home', crumb: 'Load capacity', answer: 'Answer',
     floorBig: (n) => `${n} pallets on the floor`,
     stacked: (n, h) => `<b>${n}</b> when double-stacked (stackable pallets up to ${h} high).`,
-    perPallet: (w, k) => `Payload ${w} kg: up to ${k} kg per pallet on average (single tier).`,
+    perPallet: (w, k) => `Payload ${w}: up to ${k} per pallet on average (single tier).`,
     planTitle: 'Top-view loading plan',
     orient: (d) => (d.along && d.across ? `${d.along} loaded lengthways (blue) and ${d.across} widthways (orange)` : d.along ? 'all loaded lengthways' : 'all loaded widthways'),
     planText: (n, short, o, fill, tight) => `${n} ${short} pallets: ${o}. Floor coverage ${fill}%.${tight ? ' Tight plan: if your pallets overhang (wrap, cartons), allow for one pallet less.' : ''}`,
@@ -106,11 +118,11 @@ const T = {
     title: (n, L) => `${n} ${L.pTitle} pallets in ${L.vArt} ${L.vName}: loading plan | ${SITE_NAME}`,
     desc: (d, L, stackH) => `${cap(`${L.vArt} ${L.vName}`)} holds ${d.floor} ${L.pName} on the floor${stackH ? `, ${d.double} double-stacked (pallets up to ${stackH})` : ''}. Loading plan, maximum weight and free 3D load planner.`,
     faq: (d, L, v, stackH, wPer, wPer2, o) => [
-      { q: `How many ${L.pName} fit on the floor of ${L.vArt} ${L.vName}?`, a: `${d.floor} pallets, ${o}, based on internal dimensions of ${metres('en', v.length)} × ${metres('en', v.width)} m and a handling clearance of 30 mm lengthways and 20 mm widthways.` },
+      { q: `How many ${L.pName} fit on the floor of ${L.vArt} ${L.vName}?`, a: `${d.floor} pallets, ${o}, based on internal dimensions of ${sizeLW('en', v)} and a handling clearance of 30 mm lengthways and 20 mm widthways.` },
       stackH
-        ? { q: `Can pallets be double-stacked in ${L.vArt} ${L.vName}?`, a: `Yes, if the pallets are stackable and two of them fit within the ${metres('en', v.height)} m internal height, i.e. ${stackH} maximum per pallet (deck included). That gives ${d.double} pallets.` }
-        : { q: `Can pallets be double-stacked in ${L.vArt} ${L.vName}?`, a: `Rarely: the internal height (${metres('en', v.height)} m) leaves little room for two tiers of pallets.` },
-      ...(wPer ? [{ q: 'What is the maximum weight per pallet?', a: `With a payload of ${nf('en', v.maxWeight)} kg, ${d.floor} pallets on the floor can weigh ${nf('en', wPer)} kg each on average${stackH ? `, or ${nf('en', wPer2)} kg if you load ${d.double} double-stacked pallets` : ''}. Also check axle loads: the load planner calculates them.` }] : []),
+        ? { q: `Can pallets be double-stacked in ${L.vArt} ${L.vName}?`, a: `Yes, if the pallets are stackable and two of them fit within the ${heightTxt('en', v)} internal height, i.e. ${stackH} maximum per pallet (deck included). That gives ${d.double} pallets.` }
+        : { q: `Can pallets be double-stacked in ${L.vArt} ${L.vName}?`, a: `Rarely: the internal height (${heightTxt('en', v)}) leaves little room for two tiers of pallets.` },
+      ...(wPer ? [{ q: 'What is the maximum weight per pallet?', a: `With a payload of ${kgTxt('en', v, v.maxWeight)}, ${d.floor} pallets on the floor can weigh ${kgTxt('en', v, wPer)} each on average${stackH ? `, or ${kgTxt('en', v, wPer2)} if you load ${d.double} double-stacked pallets` : ''}. Also check axle loads: the load planner calculates them.` }] : []),
     ],
     stackHeight: (mm) => `${nf('en', mm / 1000, 2)} m`,
     cta: { title: 'Mixed pallet sizes? Several drops?', text: 'Build your real 3D loading plan: heights, stacking, axle loads, multi-drop routes, step-by-step loading guide by QR code. Free, no sign-up.', main: ['/en/truck-load-planner', '3D truck load planner →'], alt: ['/en/palletizing-calculator', 'Starting from cartons: pallet calculator'] },
@@ -121,7 +133,7 @@ const T = {
     hubVehicle: 'Vehicle',
     hubNote: 'Typical internal dimensions, handling clearance of 30 mm lengthways and 20 mm widthways. Calculation: best floor layout (pallets lengthways, widthways or mixed).',
     hubTitle: `How many pallets fit in a truck or container? Full table | ${SITE_NAME}`,
-    hubDesc: 'Number of Euro, 1200 × 1000, half and US 48 × 40 pallets in a 13.6 m semi-trailer, a rigid truck, a van and a 20ft or 40ft container, with the loading plan.',
+    hubDesc: 'Number of US 48 × 40, Euro, 1200 × 1000 and half pallets in a 53 ft or 48 ft dry van, a 26 ft box truck, a 13.6 m semi-trailer, a rigid truck, a van and a 20ft or 40ft container, with the loading plan.',
   },
 };
 
@@ -206,7 +218,7 @@ function layoutSvg(d, lang, L) {
     ${rects}
     <text x="-8" y="${H / 2}" text-anchor="end" font-size="13" fill="#64748B" transform="rotate(-90 -8 ${H / 2})" dx="${H / 2}">${truck ? t.svg.cab : t.svg.back}</text>
     <text x="${W + 8}" y="${H / 2}" font-size="13" fill="#B45309" transform="rotate(90 ${W + 8} ${H / 2})" text-anchor="middle">${t.svg.doors}</text>
-    <text x="${W / 2}" y="${H + 20}" text-anchor="middle" font-size="13" fill="#64748B">${metres(lang, v.length)} m × ${metres(lang, v.width)} m (${t.interior})</text>
+    <text x="${W / 2}" y="${H + 20}" text-anchor="middle" font-size="13" fill="#64748B">${sizeLW(lang, v)} (${t.interior})</text>
   </svg>`;
 }
 
@@ -216,12 +228,19 @@ function pageFor(d, all, css, lang) {
   const L = loc(d, lang);
   const Lother = loc(d, lang === 'fr' ? 'en' : 'fr');
   const stack = d.maxStackHeight >= 600;
-  const stackH = stack ? t.stackHeight(d.maxStackHeight) : null;
+  const stackH = stack ? (imp(lang, v) ? inch(d.maxStackHeight) : t.stackHeight(d.maxStackHeight)) : null;
   const wPer = v.maxWeight ? Math.floor(v.maxWeight / d.floor) : null;
   const wPer2 = v.maxWeight ? Math.floor(v.maxWeight / d.double) : null;
   const o = t.orient(d);
   const tight = d.slackLength != null && d.slackLength < 60;
   const faq = t.faq(d, L, v, stackH, wPer, wPer2, o);
+  // Semis US + palettes 48 × 40 : chargement droit (base des transporteurs) ou tourné.
+  if (US_IDS.has(v.id) && d.pallet.slug === 'us-48x40') {
+    const straight = Math.floor((v.width - 20) / 1016) * Math.floor((v.length - 30) / 1219);
+    if (straight !== d.floor) faq.splice(1, 0, lang === 'en'
+      ? { q: `Why ${d.floor} and not ${straight} pallets?`, a: `Loaded straight (48 in along the trailer, two side by side), ${L.vArt} ${L.vName} takes ${straight} pallets. Turned (40 in along the trailer, 48 in across), it takes ${d.floor}, as long as the inside width is at least 96 in. LTL carriers usually count linear feet on straight loading.` }
+      : { q: `Pourquoi ${d.floor} et non ${straight} palettes ?`, a: `Chargées droites (48 pouces dans le sens de la remorque, deux de front), ${L.vArt} ${L.vName} prend ${straight} palettes. Tournées (40 pouces dans le sens de la remorque, 48 en travers), elle en prend ${d.floor}, si la largeur intérieure atteint 96 pouces. Les transporteurs LTL comptent en général les pieds linéaires en chargement droit.` });
+  }
   const h1 = t.h1(L);
   const sameVehicle = all.filter((x) => x.vehicle.id === v.id && x !== d);
   const samePallet = all.filter((x) => x.pallet.slug === d.pallet.slug && x !== d);
@@ -232,7 +251,7 @@ function pageFor(d, all, css, lang) {
       <div class="text-sm text-slate-600">${t.answer}</div>
       <div class="font-bold text-4xl" style="font-family:'Bricolage Grotesque',sans-serif;color:#2563EB">${t.floorBig(d.floor)}</div>
       ${stack ? `<div class="text-slate-800 mt-1">${t.stacked(d.double, stackH)}</div>` : ''}
-      ${wPer ? `<div class="text-slate-600 text-sm mt-1">${t.perPallet(nf(lang, v.maxWeight), nf(lang, wPer))}</div>` : ''}
+      ${wPer ? `<div class="text-slate-600 text-sm mt-1">${t.perPallet(kgTxt(lang, v, v.maxWeight), kgTxt(lang, v, wPer))}</div>` : ''}
     </div>
     <section>
       <h2 class="font-bold text-xl mb-2">${t.planTitle}</h2>
@@ -243,8 +262,8 @@ function pageFor(d, all, css, lang) {
       <h2 class="font-bold text-xl mb-2">${t.dimsTitle}</h2>
       <table class="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
         <tbody>
-          <tr class="border-b border-slate-100"><td class="px-3 py-2 text-slate-500">${esc(L.vShort)} (${t.interior})</td><td class="px-3 py-2 font-semibold">${metres(lang, v.length)} × ${metres(lang, v.width)} × ${metres(lang, v.height)} m</td></tr>
-          ${v.maxWeight ? `<tr class="border-b border-slate-100"><td class="px-3 py-2 text-slate-500">${t.payload}</td><td class="px-3 py-2 font-semibold">${nf(lang, v.maxWeight)} kg</td></tr>` : ''}
+          <tr class="border-b border-slate-100"><td class="px-3 py-2 text-slate-500">${esc(L.vShort)} (${t.interior})</td><td class="px-3 py-2 font-semibold">${sizeLWH(lang, v)}</td></tr>
+          ${v.maxWeight ? `<tr class="border-b border-slate-100"><td class="px-3 py-2 text-slate-500">${t.payload}</td><td class="px-3 py-2 font-semibold">${kgTxt(lang, v, v.maxWeight)}</td></tr>` : ''}
           <tr class="border-b border-slate-100"><td class="px-3 py-2 text-slate-500">${t.pallet}</td><td class="px-3 py-2 font-semibold">${esc(L.pShort)}${d.pallet.slug === 'us-48x40' ? t.usDims : ''}</td></tr>
           <tr><td class="px-3 py-2 text-slate-500">${t.clearance}</td><td class="px-3 py-2">${t.clearanceVal}</td></tr>
         </tbody>
@@ -280,6 +299,11 @@ function hubFor(all, css, lang) {
   const t = T[lang];
   const vehicles = [...new Map(all.map((d) => [d.vehicle.id, d])).values()];
   const pallets = [...new Map(all.map((d) => [d.pallet.slug, d])).values()];
+  // En anglais : matériel et palettes US en tête (public nord-américain).
+  if (lang === 'en') {
+    vehicles.sort((a, b) => Number(US_IDS.has(b.vehicle.id)) - Number(US_IDS.has(a.vehicle.id)));
+    pallets.sort((a, b) => Number(b.pallet.slug === 'us-48x40') - Number(a.pallet.slug === 'us-48x40'));
+  }
   const cell = (vd, pd) => { const d = all.find((x) => x.vehicle.id === vd.vehicle.id && x.pallet.slug === pd.pallet.slug); return `<td class="px-2 py-2 text-center"><a class="underline font-semibold" href="${loc(d, lang).path}">${d.floor}</a></td>`; };
   const body = `
     <h1 class="font-bold text-3xl sm:text-4xl leading-tight" style="font-family:'Bricolage Grotesque',sans-serif">${t.hubH1}</h1>
@@ -287,7 +311,7 @@ function hubFor(all, css, lang) {
     <div class="overflow-x-auto rounded-xl border border-slate-200">
       <table class="w-full text-sm">
         <thead><tr class="bg-slate-50 text-slate-600"><th class="px-3 py-2 text-left font-medium">${t.hubVehicle}</th>${pallets.map((p) => `<th class="px-2 py-2 font-medium">${esc(loc(p, lang).pShort)}</th>`).join('')}</tr></thead>
-        <tbody>${vehicles.map((v) => `<tr class="border-t border-slate-100"><td class="px-3 py-2">${esc(loc(v, lang).vShort)}<div class="text-[11px] text-slate-400">${metres(lang, v.vehicle.length)} × ${metres(lang, v.vehicle.width)} m</div></td>${pallets.map((p) => cell(v, p)).join('')}</tr>`).join('')}</tbody>
+        <tbody>${vehicles.map((v) => `<tr class="border-t border-slate-100"><td class="px-3 py-2">${esc(loc(v, lang).vShort)}<div class="text-[11px] text-slate-400">${sizeLW(lang, v.vehicle)}</div></td>${pallets.map((p) => cell(v, p)).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
     <p class="text-xs text-slate-500">${t.hubNote}</p>

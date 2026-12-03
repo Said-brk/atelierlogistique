@@ -26,10 +26,10 @@ var CONTAINER_PRESETS = [
   { id: "40hc", label: N_("Conteneur 40 pieds High Cube"), length: 12030, width: 2350, height: 2690, maxWeight: 26500 }
 ];
 var US_PRESETS = [
-  { id: "van53", label: N_("Semi US 53 pieds (dry van)"), length: 16e3, width: 2500, height: 2740, maxWeight: 20400 },
-  { id: "van48", label: N_("Semi US 48 pieds (dry van)"), length: 14480, width: 2500, height: 2740, maxWeight: 20400 },
-  { id: "box26", label: N_("Camion porteur US 26 pieds"), length: 7920, width: 2440, height: 2440, maxWeight: 4500 },
-  { id: "cargovan", label: N_("Fourgon US (cargo van)"), length: 4270, width: 1780, height: 1900, maxWeight: 1500 }
+  { id: "van53", label: N_("Semi US 53 pieds (dry van)"), length: 16e3, width: 2500, height: 2740, maxWeight: 20412 },
+  { id: "van48", label: N_("Semi US 48 pieds (dry van)"), length: 14480, width: 2500, height: 2740, maxWeight: 20412 },
+  { id: "box26", label: N_("Camion porteur US 26 pieds"), length: 7920, width: 2440, height: 2440, maxWeight: 4536 },
+  { id: "cargovan", label: N_("Fourgon US (cargo van)"), length: 4270, width: 1780, height: 1900, maxWeight: 1588 }
 ];
 var ALL_PRESETS = [...CONTAINER_PRESETS, ...US_PRESETS];
 function getContainerPreset(id) {
