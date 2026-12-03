@@ -7,6 +7,7 @@ import { Menu, X, UserRound, ArrowRight } from 'lucide-react';
 import { accountEnabled, hasStoredSession } from '../shared/account/supabase';
 import { NAV_LINKS, NAV_LINKS_EN } from '../seo/nav';
 import { otherLangHref } from '../seo/langPairs.js';
+import Flag from '../shared/ui/Flag';
 
 function NavLink({ href, className, children, onClick, style, hreflang, title }) {
   // Page interne : navigation sans rechargement ; ancre, mailto ou page statique (/en/…) : lien classique.
@@ -15,7 +16,7 @@ function NavLink({ href, className, children, onClick, style, hreflang, title })
 }
 
 /**
- * Bouton FR / EN : même page dans l'autre langue (src/seo/langPairs.js), sinon accueil de l'autre langue.
+ * Bouton de langue (drapeau de l'autre langue, discret) : même page dans l'autre langue (src/seo/langPairs.js), sinon accueil de l'autre langue.
  * switchHref : adresse imposée (ex. page dont l'URL anglaise ne suit pas la table).
  */
 export function LangToggle({ lang = 'fr', switchHref = null, className = '' }) {
@@ -23,9 +24,9 @@ export function LangToggle({ lang = 'fr', switchHref = null, className = '' }) {
   const en = lang === 'en';
   const href = switchHref ?? otherLangHref(pathname + search);
   return (
-    <a href={href} hrefLang={en ? 'fr' : 'en'} lang={en ? 'fr' : 'en'} title={en ? 'Version française' : 'English version'} data-lang-switch
-      className={`inline-flex items-center justify-center font-jetbrains text-[11px] font-semibold h-7 min-w-[2.25rem] px-2 rounded-md border border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-400 bg-white ${className}`}>
-      {en ? 'FR' : 'EN'}
+    <a href={href} hrefLang={en ? 'fr' : 'en'} lang={en ? 'fr' : 'en'} title={en ? 'Version française' : 'English version'} aria-label={en ? 'Version française' : 'English version'} data-lang-switch
+      className={`group inline-flex items-center justify-center h-7 w-9 rounded-md border border-slate-200 hover:border-slate-300 bg-white ${className}`}>
+      <Flag lang={en ? 'fr' : 'en'} />
     </a>
   );
 }
