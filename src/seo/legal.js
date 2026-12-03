@@ -2,7 +2,7 @@
 // Source unique pour la page React (src/App.jsx) et le HTML pré-rendu (scripts/prerender.mjs).
 // Identité de l'éditeur : à renseigner dans LEGAL (obligatoire, loi pour la confiance dans l'économie numérique).
 
-export const LEGAL_UPDATED = '2026-12-01';
+export const LEGAL_UPDATED = '2026-12-03';
 
 // Champs bilingues : { fr, en }. Seules ces pages nomment la société éditrice (obligation légale).
 export const LEGAL = {
@@ -60,6 +60,14 @@ function privacy(lang) {
       { h: 'Your rights', text: `You can access, correct, delete or export your data, restrict or object to its processing. Export and deletion are available directly in Settings › My account; for anything else write to ${LEGAL.email}. We reply within one month. You can also lodge a complaint with your data protection authority (in France: CNIL, cnil.fr).` },
       { h: 'Cookies and local storage', text: 'No advertising or tracking cookies. The browser stores only what the site needs to work: your sign-in session, language and tool preferences. These are strictly necessary and require no consent.' },
       { h: 'Security', text: 'HTTPS everywhere, each company’s data isolated from the others at database level, API keys never stored in clear text, access to photos limited to the company.' },
+      { h: 'US residents (California and other state privacy laws)', items: [
+        'We do not sell your personal information and do not share it for cross-context behavioral advertising. We have not done so in the past 12 months.',
+        'Categories collected: identifiers (name, email address) and account details when you create a workspace; the business data you enter (vehicles, loads, carriers, invoices); aggregated, anonymous usage statistics. No sensitive personal information, no precise geolocation.',
+        'Purposes: providing the service and your workspace, security, support and improving the tools. Kept while your account is active, then deleted when you delete your account.',
+        `Your rights: to know what we collect, to access, correct and delete it, and to export it, with no discrimination for exercising them. Use Settings › My account or write to ${LEGAL.email}; an authorized agent may act on your behalf. We verify requests by the email address of the account.`,
+        'Global Privacy Control and Do Not Track signals are honored by default: we have no sale or sharing to opt out of.',
+        'The service is not directed to children under 13 and we do not knowingly collect their data.',
+      ] },
     ],
   };
   return {
@@ -91,6 +99,7 @@ function privacy(lang) {
       { h: 'Vos droits', text: `Vous pouvez accéder à vos données, les rectifier, les effacer, les exporter, limiter leur traitement ou vous y opposer. L’export et la suppression sont disponibles directement dans Paramètres › Mon compte ; pour le reste, écrivez à ${LEGAL.email}. Nous répondons sous un mois. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).` },
       { h: 'Cookies et stockage local', text: 'Aucun cookie publicitaire ni de traçage. Le navigateur conserve seulement ce dont le site a besoin pour fonctionner : votre session de connexion, la langue et les préférences des outils. Ces éléments sont strictement nécessaires et ne demandent pas de consentement.' },
       { h: 'Sécurité', text: 'HTTPS partout, données de chaque entreprise cloisonnées au niveau de la base, clés d’API jamais conservées en clair, accès aux photos réservé à l’entreprise.' },
+      { h: 'Résidents des États-Unis (Californie et autres États)', text: `Nous ne vendons pas vos données personnelles et ne les partageons pas à des fins de publicité ciblée. Vous pouvez savoir quelles données nous détenons, y accéder, les corriger, les supprimer et les exporter, sans discrimination, depuis Paramètres › Mon compte ou en écrivant à ${LEGAL.email}. Les signaux Global Privacy Control sont respectés. Le service ne s’adresse pas aux enfants de moins de 13 ans.` },
     ],
   };
 }

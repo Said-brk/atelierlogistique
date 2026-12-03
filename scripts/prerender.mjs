@@ -39,13 +39,13 @@ const articleBySlug = Object.fromEntries(ARTICLE_PAGES.map((a) => [a.slug, a]));
 
 function head({ path, title, description, structured = [], alternate = null, lang = 'fr' }) {
   const url = SITE + path;
-  // Version dans l'autre langue : balises hreflang (x-default = version française).
+  // Version dans l'autre langue : balises hreflang (x-default = version anglaise : visiteurs ni francophones ni anglophones).
   const fr = lang === 'fr' ? url : SITE + alternate;
   const en = lang === 'en' ? url : SITE + alternate;
   const alt = alternate ? [
     `<link rel="alternate" hreflang="fr" href="${fr}" />`,
     `<link rel="alternate" hreflang="en" href="${en}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${fr}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${en}" />`,
   ] : [];
   return [
     ...alt,
@@ -56,7 +56,7 @@ function head({ path, title, description, structured = [], alternate = null, lan
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
-    `<meta property="og:locale" content="${lang === 'en' ? 'en_GB' : 'fr_FR'}" />`,
+    `<meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'fr_FR'}" />`,
     `<meta name="twitter:card" content="summary" />`,
     ...structured.map(jsonLd),
   ].join('\n    ');
