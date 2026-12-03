@@ -37,7 +37,10 @@ export default function CarrierInvoiceEditor() {
   const [ships, setShips] = useState({});          // id → chargement
   const [tl, setTl] = useState([]);                // [{ shipment_id, transport, fuel, qty }]
   const [xl, setXl] = useState([]);                // [{ kind, shipment_id, label, amount }]
-  const [cands, setCands] = useState(null);        // chargements du transporteur sur la période
+  const [period, setPeriod] = useState(null);      // tous les chargements de la période (tous transporteurs)
+  const [periodErr, setPeriodErr] = useState('');
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
   const [elsewhere, setElsewhere] = useState({});
   const [paste, setPaste] = useState(null);        // texte du collage (null = fermé)
   const [pasteMsg, setPasteMsg] = useState('');
@@ -69,11 +72,13 @@ export default function CarrierInvoiceEditor() {
 
   // Chargements du transporteur sur la période (proposition + « pas encore facturés »).
   useEffect(() => {
-    if (!form?.carrier || !form.period_from || !form.period_to) { setCands(null); return; }
-    let live = true;
-    carrierShipments(org.id, form.carrier, form.period_from, form.period_to).then((l) => live && setCands(l)).catch(() => live && setCands([]));
+    if (!form?.period_from || !form.period_to) { setPeriod(null); return; }
+    let live = true; setPeriodErr('');
+    carrierShipments(org.id, null, form.period_from, form.period_to).then((l) => live && setPeriod(l))
+      .catch((e) => { if (live) { setPeriod([]); setPeriodErr(e.message); } });
     return () => { live = false; };
-  }, [org.id, form?.carrier, form?.period_from, form?.period_to]);
+  }, [org.id, form?.period_from, form?.period_to]);
+  const cands = useMemo(() => (period && form?.carrier ? period.filter((s) => s.carrier === form.carrier) : null), [period, form?.carrier]);
 
   // Doublons : ces chargements sont-ils déjà sur une autre facture ?
   const idsKey = tl.map((r) => r.shipment_id).sort().join(',');
@@ -102,6 +107,8 @@ export default function CarrierInvoiceEditor() {
     setTl((rows) => [...rows, ...list.filter((s) => !rows.some((r) => r.shipment_id === s.id)).map((s) => ({ shipment_id: s.id, code: s.code, transport: '', fuel: '', qty: '' }))]);
     setSaved('');
   };
+  const addPicked = () => { addShipments((period ?? []).filter((s) => picked.has(s.id))); setPicked(new Set()); setPicking(false); };
+  const dayLong = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(numLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
   const addPeriod = () => addShipments((cands ?? []).filter((s) => !inInvoice.has(s.id) && !s.invoice_ref));
   const copyTheoretical = () => setTl((rows) => rows.map((r) => (r.transport === '' && ships[r.shipment_id]?.carrier_cost != null ? { ...r, transport: txt(Number(ships[r.shipment_id].carrier_cost)) } : r)));
   const setRow = (sid, patch) => { setTl((rows) => rows.map((r) => (r.shipment_id === sid ? { ...r, ...patch } : r))); setSaved(''); };
@@ -215,9 +222,40 @@ export default function CarrierInvoiceEditor() {
           <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center gap-2">
             <div className="font-semibold text-slate-900 text-sm flex-1">{tr('Transports facturés')} <span className="text-slate-400 font-normal">· {tl.length}</span></div>
             <Btn variant="ghost" onClick={addPeriod} disabled={!cands?.length}><ListChecks size={15} /> {tr('Ajouter les chargements de la période')}{cands ? ` (${uninvoiced.length})` : ''}</Btn>
+            <Btn variant="ghost" onClick={() => setPicking((v) => !v)} disabled={!period?.length}><ListChecks size={15} /> {tr('Choisir…')}</Btn>
             <Btn variant="ghost" onClick={() => { setPaste(paste == null ? '' : null); setPasteMsg(''); }}><ClipboardPaste size={15} /> {tr('Coller depuis Excel')}</Btn>
             <Btn variant="ghost" onClick={copyTheoretical} disabled={!tl.some((r) => r.transport === '')} title={tr('Recopier le coût théorique dans les montants vides')}><Equal size={15} /> {tr('= théorique')}</Btn>
           </div>
+          {periodErr && <div className="px-4 py-2 text-xs text-red-700 bg-red-50 border-b border-red-100">{periodErr}</div>}
+          {form.carrier && cands && !cands.length && period && (
+            <div className="px-4 py-2 text-xs text-amber-800 bg-amber-50 border-b border-amber-100" data-testid="period-hint">
+              {period.length
+                ? tr('Aucun chargement de ce transporteur du {a} au {b}, mais {n} autre(s) sur la période (sans transporteur ou autre transporteur) : utilisez « Choisir… ».', { a: dayLong(form.period_from), b: dayLong(form.period_to), n: period.length })
+                : tr('Aucun chargement du {a} au {b}. La date retenue est la date de départ, sinon la date de création du chargement.', { a: dayLong(form.period_from), b: dayLong(form.period_to) })}
+            </div>
+          )}
+          {picking && period?.length > 0 && (
+            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 space-y-2" data-testid="picker">
+              <p className="text-xs text-slate-500">{tr('Chargements du {a} au {b} (date de départ, sinon de création).', { a: dayLong(form.period_from), b: dayLong(form.period_to) })}</p>
+              <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white divide-y divide-slate-100">
+                {[...period].sort((a, b) => (a.carrier === form.carrier ? 0 : 1) - (b.carrier === form.carrier ? 0 : 1)).map((s) => {
+                  const on = inInvoice.has(s.id);
+                  return (
+                    <label key={s.id} className={`flex items-center gap-3 px-3 py-1.5 text-sm ${on ? 'opacity-50' : 'cursor-pointer hover:bg-slate-50'}`}>
+                      <input type="checkbox" disabled={on} checked={on || picked.has(s.id)} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(s.id); else n.delete(s.id); return n; })} />
+                      <span className="font-jetbrains text-xs text-blue-700 w-20 shrink-0">{s.code}</span>
+                      <span className="text-slate-500 w-12 shrink-0">{day(s)}</span>
+                      <span className="flex-1 min-w-0 truncate text-slate-700">{s.label}</span>
+                      {!s.carrier ? <span className="text-[11px] rounded-full bg-amber-50 text-amber-800 px-2 py-0.5">{tr('sans transporteur')}</span>
+                        : s.carrier !== form.carrier ? <span className="text-[11px] rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">{carriers.find((c) => c.code === s.carrier)?.label ?? s.carrier}</span> : null}
+                      {s.invoice_ref && <span className="text-[11px] rounded-full bg-red-50 text-red-700 px-2 py-0.5">{tr('facturé {f}', { f: s.invoice_ref })}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+              <Btn onClick={addPicked} disabled={!picked.size}>{tr('Ajouter la sélection ({n})', { n: picked.size })}</Btn>
+            </div>
+          )}
           {paste != null && (
             <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 space-y-2">
               <p className="text-xs text-slate-500">{tr('Une ligne par transport : référence (CH-… ou réf. WMS / ERP), montant, puis MPL facturés si besoin. Copiez les colonnes depuis Excel ou le PDF.')}</p>
