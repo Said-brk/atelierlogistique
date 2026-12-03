@@ -144,7 +144,7 @@ export function pageShell({ lang = 'fr', path, title, description, structured = 
   const hreflang = alternate ? `
   <link rel="alternate" hreflang="${lang}" href="${url}" />
   <link rel="alternate" hreflang="${other}" href="${SITE + alternate}" />
-  <link rel="alternate" hreflang="x-default" href="${SITE + (lang === 'fr' ? path : alternate)}" />` : '';
+  <link rel="alternate" hreflang="x-default" href="${SITE + (lang === 'en' ? path : alternate)}" />` : '';
   const home = lang === 'en' ? '/en' : '/';
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -159,7 +159,7 @@ export function pageShell({ lang = 'fr', path, title, description, structured = 
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${url}" />
   <meta property="og:site_name" content="${SITE_NAME}" />
-  <meta property="og:locale" content="${lang === 'en' ? 'en_GB' : 'fr_FR'}" />
+  <meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'fr_FR'}" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
