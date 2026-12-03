@@ -72,7 +72,30 @@ export const DELIVERY_MODES = [
 ];
 
 // Données d'exemple (cm / kg) — cf. cahier des charges §9.
+// Unités US (pages anglaises) : palettes GMA 48×40 in et tournée dans le New Jersey, stockées en cm / kg.
+const IN = (v) => v * 2.54;
+const LB = (v) => v / 2.20462262;
+const usRow = (reference, quantity, l, w, h, lb, stop, destination, pallet) => ({
+  id: newRowId(), reference, quantity, length: IN(l), width: IN(w), height: IN(h), weight: LB(lb),
+  rotationMode: pallet ? 'HORIZONTAL' : 'FULL', stackable: true, floorOnly: pallet, stop, destination,
+});
+export function exampleRowsUS() {
+  return [
+    usRow('PALLET-GMA-01', 2, 48, 40, 57, 1150, 1, 'NEWARK', true),
+    usRow('CASE-A-01', 20, 24, 16, 16, 26, 1, 'NEWARK', false),
+    usRow('PALLET-GMA-02', 3, 48, 40, 63, 1340, 2, 'ELIZABETH', true),
+    usRow('CASE-B-02', 18, 32, 24, 20, 40, 2, 'ELIZABETH', false),
+    usRow('PALLET-GMA-03', 2, 48, 40, 53, 950, 3, 'EDISON', true),
+    usRow('CASE-C-03', 30, 20, 16, 14, 20, 3, 'EDISON', false),
+    usRow('PALLET-GMA-04', 4, 48, 40, 59, 1230, 4, 'SECAUCUS', true),
+    usRow('CASE-D-04', 12, 40, 20, 18, 48, 4, 'SECAUCUS', false),
+    usRow('PALLET-GMA-05', 2, 48, 40, 67, 1500, 5, 'PATERSON', true),
+    usRow('CASE-E-05', 10, 28, 20, 18, 33, 5, 'PATERSON', false),
+  ];
+}
+
 export function exampleRows() {
+  if (imperial()) return exampleRowsUS();
   // Tournée de démonstration : 5 arrêts en Île-de-France (arrêt 1 = livré en premier).
   return [
     { id: newRowId(), reference: 'PALETTE-EUR-01', quantity: 2, length: 120, width: 80, height: 145, weight: 520, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 1, destination: 'NANTERRE' },

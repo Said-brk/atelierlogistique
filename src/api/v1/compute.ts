@@ -5,7 +5,7 @@ import { optimizeWithInsights } from '../../outils/optimiseur-chargement/engine/
 import { planFleet } from '../../outils/optimiseur-chargement/engine/fleet';
 import { encodePlan } from '../../outils/optimiseur-chargement/guide/planLink';
 import { rowsToDefinitions } from '../../outils/optimiseur-chargement/uiHelpers';
-import { CONTAINER_PRESETS } from '../../outils/optimiseur-chargement/constants/containers';
+import { getContainerPreset } from '../../outils/optimiseur-chargement/constants/containers';
 import { floorMeters, goodsFacts, vehiclesOf } from '../../outils/optimiseur-chargement/engine/floorMeters';
 import type { ContainerDefinition } from '../../outils/optimiseur-chargement/engine/types';
 import type { ParsedShipment } from './schema';
@@ -15,7 +15,7 @@ const labelOf = (c: ContainerDefinition) => c.label;
 
 export function containerOf(input: ParsedShipment['input']): ContainerDefinition {
   if (input.vehicle && input.vehicle.id === input.containerId) return input.vehicle;
-  const preset = CONTAINER_PRESETS.find((c) => c.id === input.containerId);
+  const preset = getContainerPreset(input.containerId);
   if (input.containerId !== 'custom' && preset) return preset;
   const c = input.custom;
   return {

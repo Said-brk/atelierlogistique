@@ -25,6 +25,16 @@ var CONTAINER_PRESETS = [
   { id: "40ft", label: N_("Conteneur 40 pieds"), length: 12030, width: 2350, height: 2390, maxWeight: 26500 },
   { id: "40hc", label: N_("Conteneur 40 pieds High Cube"), length: 12030, width: 2350, height: 2690, maxWeight: 26500 }
 ];
+var US_PRESETS = [
+  { id: "van53", label: N_("Semi US 53 pieds (dry van)"), length: 16e3, width: 2500, height: 2740, maxWeight: 20400 },
+  { id: "van48", label: N_("Semi US 48 pieds (dry van)"), length: 14480, width: 2500, height: 2740, maxWeight: 20400 },
+  { id: "box26", label: N_("Camion porteur US 26 pieds"), length: 7920, width: 2440, height: 2440, maxWeight: 4500 },
+  { id: "cargovan", label: N_("Fourgon US (cargo van)"), length: 4270, width: 1780, height: 1900, maxWeight: 1500 }
+];
+var ALL_PRESETS = [...CONTAINER_PRESETS, ...US_PRESETS];
+function getContainerPreset(id) {
+  return ALL_PRESETS.find((c) => c.id === id);
+}
 
 // src/outils/optimiseur-chargement/constants/fleet.ts
 var ROAD = [
@@ -42,13 +52,24 @@ var DEFAULT_FLEET = [
   { container: preset("40ft"), cost: 1300, enabled: false },
   { container: preset("40hc"), cost: 1400, enabled: false }
 ];
+var us = (id) => US_PRESETS.find((c) => c.id === id);
+var US_FLEET = [
+  { container: us("cargovan"), cost: 350, enabled: true },
+  { container: us("box26"), cost: 650, enabled: true },
+  { container: us("van48"), cost: 1500, enabled: false },
+  { container: us("van53"), cost: 1800, enabled: true },
+  { container: preset("20ft"), cost: 1100, enabled: false },
+  { container: preset("40ft"), cost: 1500, enabled: false },
+  { container: preset("40hc"), cost: 1600, enabled: false }
+];
 
 // src/api/v1/schema.ts
 var VEHICLES = [
   ...CONTAINER_PRESETS,
-  ...DEFAULT_FLEET.map((v) => v.container).filter((c) => !CONTAINER_PRESETS.some((p) => p.id === c.id))
+  ...DEFAULT_FLEET.map((v) => v.container).filter((c) => !CONTAINER_PRESETS.some((p) => p.id === c.id)),
+  ...US_PRESETS
 ];
-var DEFAULT_COST = Object.fromEntries(DEFAULT_FLEET.map((v) => [v.container.id, v.cost]));
+var DEFAULT_COST = Object.fromEntries([...US_FLEET, ...DEFAULT_FLEET].map((v) => [v.container.id, v.cost]));
 var ROTATION = { free: "FULL", full: "FULL", horizontal: "HORIZONTAL", none: "NONE", upright: "HORIZONTAL" };
 var STACKING = {
   free: { stackable: true, floorOnly: false },
@@ -118,7 +139,7 @@ function parseShipment(body, catalog = null) {
     const v = vehicleOf(body.vehicle ?? cat.defaultId, toMm, "vehicle", issues, cat);
     if (v) {
       const known = cat.vehicles.find((c) => c.id === v.id && c.length === v.length);
-      input = known && catalog ? { ...input, containerId: v.id, vehicle: known } : known && CONTAINER_PRESETS.some((c) => c.id === v.id) ? { ...input, containerId: v.id } : { ...input, containerId: "custom", custom: { label: v.label, length: v.length / 10, width: v.width / 10, height: v.height / 10, maxWeight: v.maxWeight ?? "" } };
+      input = known && catalog ? { ...input, containerId: v.id, vehicle: known } : known && ALL_PRESETS.some((c) => c.id === v.id) ? { ...input, containerId: v.id } : { ...input, containerId: "custom", custom: { label: v.label, length: v.length / 10, width: v.width / 10, height: v.height / 10, maxWeight: v.maxWeight ?? "" } };
     }
   }
   if (!Array.isArray(body.lines) || body.lines.length === 0) issues.push({ path: "lines", message: "Liste non vide de lignes (colis ou palettes)." });
@@ -1940,7 +1961,7 @@ var LOADING = { mode: "WALLS" };
 var labelOf = (c) => c.label;
 function containerOf(input) {
   if (input.vehicle && input.vehicle.id === input.containerId) return input.vehicle;
-  const preset2 = CONTAINER_PRESETS.find((c2) => c2.id === input.containerId);
+  const preset2 = getContainerPreset(input.containerId);
   if (input.containerId !== "custom" && preset2) return preset2;
   const c = input.custom;
   return {

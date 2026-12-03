@@ -19,7 +19,7 @@ class ThreeErrorBoundary extends Component {
   componentDidCatch(err) { if (import.meta.env?.DEV) console.error('Vue 3D indisponible :', err); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
-import { CONTAINER_PRESETS } from './constants/containers';
+import { publicPresets, defaultPresetId, getContainerPreset } from './constants/containers';
 import { LOADING_DEFAULTS } from './constants/engine-config';
 import { analyzeBalance, defaultAxleProfile, DEFAULT_LASHING, shiftPlaced, suggestShift } from './engine/balance';
 import { useOptimizer } from './useOptimizer';
@@ -44,15 +44,15 @@ import { encodePlan, guideUrl, qrTextOf } from './guide/planLink';
 import QrCode, { qrModules, QR_MAX_MODULES } from './guide/QrCode';
 import GuideQrModal from './guide/GuideQrModal';
 import { fleetGuides, fleetFloors } from './guide/fleetGuides';
-import { DEFAULT_FLEET } from './constants/fleet';
+import { defaultFleet } from './constants/fleet';
 
 // Mode « Flotte automatique » : véhicules proposés, mémorisés (coûts, cases cochées).
 const FLEET_KEY = 'al_fleet_v1';
 function loadFleet() {
   try {
     const saved = JSON.parse(localStorage.getItem(FLEET_KEY) || '{}');
-    return DEFAULT_FLEET.map((v) => ({ ...v, ...(saved[v.container.id] ?? {}) }));
-  } catch { return DEFAULT_FLEET; }
+    return defaultFleet(imperial()).map((v) => ({ ...v, ...(saved[v.container.id] ?? {}) }));
+  } catch { return defaultFleet(imperial()); }
 }
 import { createLocalProfileStore, toCsv, downloadText } from '../../shared/import';
 import { consumeHandoff } from '../../shared/handoff';
@@ -102,8 +102,9 @@ function useDocumentMeta(title, description) {
  * Page « Calcul du mètre plancher » : le résultat mis en avant au-dessus de l'outil.
  * Avant calcul : estimation sans gerbage (surface au sol ÷ 2,4 m) ; après : mètres plancher du plan 3D.
  */
-const SEMI_LDM = 13.6;
 function LdmHeadline({ floor, fmt1, computed, running, onCompute, canCompute }) {
+  // Référence : semi 13,6 m (Europe) ou semi US 53 ft (16 m de plancher utile).
+  const SEMI_LDM = imperial() ? 16 : 13.6;
   const real = floor.ldm != null;
   const v = real ? floor.ldm : floor.maxLdm;
   const pct = Math.round((v / SEMI_LDM) * 100);
@@ -117,7 +118,7 @@ function LdmHeadline({ floor, fmt1, computed, running, onCompute, canCompute }) 
       </div>
       <div className="flex-1 text-sm text-slate-600 leading-snug">
         <div>{real ? tr('Calcul 3D réel, gerbage compris.') : tr('Estimation sans gerbage (surface au sol ÷ 2,40 m).')}</div>
-        <div className="font-jetbrains text-[11px] text-slate-500 mt-0.5">{tr('{p} % d’une semi-remorque de 13,6 m · {n} camion(s)', { p: pct, n: trucks })}</div>
+        <div className="font-jetbrains text-[11px] text-slate-500 mt-0.5">{imperial() ? tr('{p} % d’une semi US de 53 pieds · {n} camion(s)', { p: pct, n: trucks }) : tr('{p} % d’une semi-remorque de 13,6 m · {n} camion(s)', { p: pct, n: trucks })}</div>
       </div>
       {!real && (
         <button onClick={onCompute} disabled={!canCompute || running}
@@ -512,9 +513,9 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const [rows, setRows] = useState(() => (Array.isArray(init.rows) ? init.rows : exampleRows()));
   // Espace : véhicules, supports d'essieux et arrimage de l'entreprise (Paramètres › Tables de référence).
   const refs = workspace?.references ?? null;
-  const vehicleList = useMemo(() => (refs ? refs.vehicles.filter((v) => v.active).map((v) => v.container) : CONTAINER_PRESETS), [refs]);
+  const vehicleList = useMemo(() => (refs ? refs.vehicles.filter((v) => v.active).map((v) => v.container) : publicPresets(imperial())), [refs]);
   const [containerId, setContainerId] = useState(init.containerId
-    ?? (refs ? ((vehicleList.find((c) => c.id === 'semi') ?? vehicleList[0])?.id ?? 'custom') : 'semi'));
+    ?? (refs ? ((vehicleList.find((c) => c.id === 'semi') ?? vehicleList[0])?.id ?? 'custom') : defaultPresetId(imperial())));
   // Véhicule choisi dans les tables de référence : copie enregistrée avec le chargement (plan figé au quai
   // = dimensions du moment, même si la table change ensuite).
   const [pickedVehicle, setPickedVehicle] = useState(!!init.vehicle);
@@ -572,7 +573,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     }
     const fromRefs = refs?.vehicles.find((v) => v.container.id === containerId)?.container;
     const snap = init.vehicle?.id === containerId ? init.vehicle : null;
-    return (locked && snap) || fromRefs || snap || CONTAINER_PRESETS.find((c) => c.id === containerId) || vehicleList[0] || CONTAINER_PRESETS[0];
+    return (locked && snap) || fromRefs || snap || getContainerPreset(containerId) || vehicleList[0] || publicPresets(false)[0];
   }, [containerId, custom, refs, locked, vehicleList]); // eslint-disable-line react-hooks/exhaustive-deps
   const container = containerOverride ?? baseContainer;
 
@@ -1276,7 +1277,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                     <div className="font-bricolage font-bold text-xl text-slate-800">{headerFloor.occupied != null ? fmt1(mToL(headerFloor.occupied)) : '—'}{headerFloor.length != null && <span className="text-sm font-semibold text-slate-500"> / {fmt1(mToL(headerFloor.length))} {lU()}</span>}</div>
                     <div className="font-jetbrains text-[10px] text-slate-500 mt-0.5">{headerFloor.ldm != null
                       ? (imperial() ? `${fmt1(ldmToU(headerFloor.ldm))} ${ldmUnit()}` : tr('{v1} mètres plancher', { v1: fmt1(headerFloor.ldm) }))
-                      : tr('≤ {v1} MPL sans gerbage', { v1: fmt1(ldmToU(headerFloor.maxLdm)) }).replace('MPL', imperial() ? ldmUnit() : 'MPL')}</div>
+                      : tr('≤ {v1} MPL sans gerbage', { v1: fmt1(ldmToU(headerFloor.maxLdm)) }).replace(/MPL|LDM/, imperial() ? ldmUnit() : '$&')}</div>
                   </div>
                 </div>
                 {multiStop && (

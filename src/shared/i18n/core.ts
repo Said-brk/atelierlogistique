@@ -87,7 +87,7 @@ export const t = (key: string, vars?: Vars) => translate(current, key, vars);
 export const N_ = (key: string) => key;
 
 /** Format des nombres selon la langue (1 234,5 / 1,234.5). */
-export const locale = (lang: Lang) => (lang === 'en' ? 'en-GB' : 'fr-FR');
+export const locale = (lang: Lang) => (lang === 'en' ? 'en-US' : 'fr-FR');
 /** Locale de formatage de la langue courante (toLocaleString, dates). */
 export const numLocale = () => locale(current);
 /** Traduit un texte déjà rempli dans la langue courante (messages du moteur, libellés de schéma). */

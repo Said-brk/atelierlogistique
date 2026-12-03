@@ -10,6 +10,25 @@ export const CONTAINER_PRESETS: ContainerDefinition[] = [
   { id: '40hc', label: N_('Conteneur 40 pieds High Cube'),  length: 12030, width: 2350, height: 2690, maxWeight: 26500 },
 ];
 
+// Matériel nord-américain (dimensions intérieures usuelles ; poids utile = limite fédérale 80 000 lb
+// moins la tare tracteur + remorque). Proposé par défaut en unités US (pages anglaises, entreprise en US).
+export const US_PRESETS: ContainerDefinition[] = [
+  { id: 'van53', label: N_('Semi US 53 pieds (dry van)'), length: 16000, width: 2500, height: 2740, maxWeight: 20400 },
+  { id: 'van48', label: N_('Semi US 48 pieds (dry van)'), length: 14480, width: 2500, height: 2740, maxWeight: 20400 },
+  { id: 'box26', label: N_('Camion porteur US 26 pieds'), length: 7920, width: 2440, height: 2440, maxWeight: 4500 },
+  { id: 'cargovan', label: N_('Fourgon US (cargo van)'), length: 4270, width: 1780, height: 1900, maxWeight: 1500 },
+];
+
+/** Tous les gabarits connus (Europe, conteneurs, US) : recherche par identifiant. */
+export const ALL_PRESETS: ContainerDefinition[] = [...CONTAINER_PRESETS, ...US_PRESETS];
+
+/** Gabarits proposés hors Espace : semi-remorques US + conteneurs en unités US, sinon gabarits européens. */
+export const publicPresets = (us: boolean): ContainerDefinition[] =>
+  (us ? [...US_PRESETS.filter((c) => c.id !== 'cargovan'), ...CONTAINER_PRESETS.filter((c) => c.id !== 'semi')] : CONTAINER_PRESETS);
+
+/** Véhicule proposé par défaut : semi 53 ft (US) ou semi 13,6 m. */
+export const defaultPresetId = (us: boolean) => (us ? 'van53' : 'semi');
+
 export function getContainerPreset(id: string): ContainerDefinition | undefined {
-  return CONTAINER_PRESETS.find((c) => c.id === id);
+  return ALL_PRESETS.find((c) => c.id === id);
 }

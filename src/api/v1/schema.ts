@@ -2,8 +2,8 @@
 // Le chargement est converti dans le format de l'outil (lignes en cm / kg, comme l'écran) : le planificateur
 // l'ouvre dans son espace exactement comme s'il l'avait saisi.
 
-import { CONTAINER_PRESETS } from '../../outils/optimiseur-chargement/constants/containers';
-import { DEFAULT_FLEET } from '../../outils/optimiseur-chargement/constants/fleet';
+import { CONTAINER_PRESETS, US_PRESETS, ALL_PRESETS } from '../../outils/optimiseur-chargement/constants/containers';
+import { DEFAULT_FLEET, US_FLEET } from '../../outils/optimiseur-chargement/constants/fleet';
 import type { ContainerDefinition } from '../../outils/optimiseur-chargement/engine/types';
 
 export type Issue = { path: string; message: string };
@@ -12,8 +12,9 @@ export type Issue = { path: string; message: string };
 export const VEHICLES: ContainerDefinition[] = [
   ...CONTAINER_PRESETS,
   ...DEFAULT_FLEET.map((v) => v.container).filter((c) => !CONTAINER_PRESETS.some((p) => p.id === c.id)),
+  ...US_PRESETS,
 ];
-const DEFAULT_COST: Record<string, number> = Object.fromEntries(DEFAULT_FLEET.map((v) => [v.container.id, v.cost]));
+const DEFAULT_COST: Record<string, number> = Object.fromEntries([...US_FLEET, ...DEFAULT_FLEET].map((v) => [v.container.id, v.cost]));
 
 const ROTATION: Record<string, string> = { free: 'FULL', full: 'FULL', horizontal: 'HORIZONTAL', none: 'NONE', upright: 'HORIZONTAL' };
 const STACKING: Record<string, { stackable: boolean; floorOnly: boolean }> = {
@@ -123,7 +124,7 @@ export function parseShipment(body: unknown, catalog: VehicleCatalog | null = nu
     if (v) {
       const known = cat.vehicles.find((c) => c.id === v.id && c.length === v.length);
       input = known && catalog ? { ...input, containerId: v.id, vehicle: known }
-        : known && CONTAINER_PRESETS.some((c) => c.id === v.id) ? { ...input, containerId: v.id }
+        : known && ALL_PRESETS.some((c) => c.id === v.id) ? { ...input, containerId: v.id }
         : { ...input, containerId: 'custom', custom: { label: v.label, length: v.length / 10, width: v.width / 10, height: v.height / 10, maxWeight: v.maxWeight ?? '' } };
     }
   }

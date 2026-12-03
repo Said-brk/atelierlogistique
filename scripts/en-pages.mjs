@@ -37,7 +37,7 @@ export function enToolPages() {
       <p class="text-slate-600 mt-2">${esc(t.intro)}</p>
       <p class="text-sm text-slate-500 mt-1">Free · no sign-up · runs in your browser</p>
     </div>
-    ${t.summary ? `<section><h2 class="font-bold text-xl mb-2">In short</h2><p class="text-slate-700">${esc(t.summary)}</p>${t.updated ? `<p class="text-sm text-slate-500 mt-1">Updated <time datetime="${t.updated}">${new Date(t.updated + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>` : ''}</section>` : ''}
+    ${t.summary ? `<section><h2 class="font-bold text-xl mb-2">In short</h2><p class="text-slate-700">${esc(t.summary)}</p>${t.updated ? `<p class="text-sm text-slate-500 mt-1">Updated <time datetime="${t.updated}">${new Date(t.updated + 'T12:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>` : ''}</section>` : ''}
     ${featuresHtml(t.features)}
     ${(t.sections ?? []).map((x) => `<section><h2 class="font-bold text-xl mb-2">${esc(x.h)}</h2><p class="text-slate-700">${esc(x.p)}</p></section>`).join('')}
     <p class="text-sm">Quick answers: <a class="underline" href="${CAPACITY_HUB_EN.path}">how many pallets fit in a truck or container →</a></p>
