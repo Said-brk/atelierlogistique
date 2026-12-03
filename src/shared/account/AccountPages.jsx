@@ -174,7 +174,7 @@ export function LoginPage() {
       <Card>
         <div className="flex items-start justify-between gap-3 mb-1">
           <h1 className="font-bricolage font-bold text-2xl text-slate-900">{t(title)}</h1>
-          {mode !== 'signup' && <LangSwitch value={lang} onChange={setLang} label={t('Langue')} />}
+          {mode !== 'signup' && <LangSwitch value={lang} onChange={setLang} label={t('Langue')} flags />}
         </div>
         <p className="text-sm text-slate-500 mb-6">{t(subtitle)}</p>
         {ready && mode === 'login' && state !== 'error' && (
@@ -200,7 +200,7 @@ export function LoginPage() {
             {mode === 'signup' && (
               <div className="space-y-1.5 pt-1">
                 <div className="block text-xs font-jetbrains text-slate-500">{t('LANGUE DE L’INTERFACE')}</div>
-                <LangSwitch value={lang} onChange={setLang} full label={t('Langue de l’interface')} />
+                <LangSwitch value={lang} onChange={setLang} full label={t('Langue de l’interface')} flags />
                 <div className="text-[11px] text-slate-400">{t('Modifiable ensuite dans Paramètres › Mon compte.')}</div>
               </div>
             )}
