@@ -27,7 +27,7 @@ import SupportsPanel from './SupportsPanel';
 import { loadSupports, saveSupports, matchSupport } from './supportsStore';
 import { palletsToLoadRecords, palletLabel, palletStackingLabel, HEAVY_PALLET_KG } from './engine/toLoad';
 import { t, tText, numLocale, getCurrentLang, N_ } from '../../shared/i18n/core';
-import { dimUnit, weightUnit, cmToDim, fmtMoney } from '../../shared/units/units';
+import { dimUnit, weightUnit, cmToDim, fmtMoney, imperial } from '../../shared/units/units';
 import { wU, lU, dU, vU } from '../optimiseur-chargement/uiHelpers';
 import { SignupNudge } from '../../shared/account/SignupPrompt';
 
@@ -54,6 +54,17 @@ function exampleRows() {
     id: newRowId(), reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL',
     stackable: true, floorOnly: false, stop, destination, ...extra,
   });
+  if (imperial()) {
+    // Unités US : cartons en pouces / livres (stockés en cm / kg), 3 magasins du New Jersey.
+    const u = (ref, q, l, w, h, lb, stop, dest, extra) => r(ref, q, l * 2.54, w * 2.54, h * 2.54, lb / 2.20462262, stop, dest, extra);
+    return [
+      u('Case 16×12×10', 110, 16, 12, 10, 18, 1, 'Newark'),
+      u('Case 24×16×12', 45, 24, 16, 12, 30, 1, 'Newark'),
+      u('Bag 50 lb', 30, 24, 16, 6, 50, 2, 'Edison'),
+      u('Glassware', 20, 16, 12, 12, 13, 2, 'Edison', { stackable: false }),
+      u('Item A', 70, 12, 8, 8, 9, 3, 'Paterson'),
+    ];
+  }
   return [
     r(t('Carton 25'), 110, 40, 30, 25, 8, 1, 'Nanterre'),
     r(t('Carton 40'), 45, 60, 40, 30, 14, 1, 'Nanterre'),

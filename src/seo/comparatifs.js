@@ -31,7 +31,7 @@ export const ROWS = [
   { k: 'price', fr: 'Prix', en: 'Price' },
   { k: 'signup', fr: 'Inscription obligatoire', en: 'Sign-up required' },
   { k: 'custom', fr: 'Dimensions de marchandises personnalisées', en: 'Custom cargo dimensions' },
-  { k: 'pallet', fr: 'Palettisation', en: 'Palletising' },
+  { k: 'pallet', fr: 'Palettisation', en: 'Palletizing' },
   { k: 'multistop', fr: 'Tournées multi-arrêts', en: 'Multi-drop routes' },
   { k: 'axle', fr: 'Charge à l’essieu', en: 'Axle loads' },
   { k: 'lashing', fr: 'Calcul des sangles d’arrimage', en: 'Lashing strap calculation' },
@@ -49,16 +49,16 @@ export const COMPETITORS = [
     slug: { fr: 'alternative-goodloading', en: 'goodloading-alternative' },
     title: {
       fr: 'Alternative gratuite à Goodloading : chargement et palettisation 3D | Atelier Logistique',
-      en: 'Free Goodloading alternative: 3D load planning and palletising | Atelier Logistique',
+      en: 'Free Goodloading alternative: 3D load planning and palletizing | Atelier Logistique',
     },
     description: {
       fr: 'Goodloading ou Atelier Logistique ? Comparatif daté et sourcé : version gratuite, inscription, palettisation, charge à l’essieu, tournées. Atelier Logistique est gratuit et sans compte.',
-      en: 'Goodloading or Atelier Logistique? Dated, sourced comparison: free version, sign-up, palletising, axle loads, multi-drop. Atelier Logistique is free with no account.',
+      en: 'Goodloading or Atelier Logistique? Dated, sourced comparison: free version, sign-up, palletizing, axle loads, multi-drop. Atelier Logistique is free with no account.',
     },
     h1: { fr: 'Alternative gratuite à Goodloading', en: 'A free alternative to Goodloading' },
     intro: {
       fr: 'Goodloading est un planificateur de chargement reconnu, proposé en version gratuite et en version PRO payante. Si vous cherchez à faire la même chose sans compte, avec des dimensions libres et la palettisation incluses, voici ce qui change avec Atelier Logistique.',
-      en: 'Goodloading is a well-known load planner, offered as a free version and a paid PRO version. If you want to do the same with no account, with custom dimensions and palletising included, here is what changes with Atelier Logistique.',
+      en: 'Goodloading is a well-known load planner, offered as a free version and a paid PRO version. If you want to do the same with no account, with custom dimensions and palletizing included, here is what changes with Atelier Logistique.',
     },
     // Deux colonnes concurrentes : version gratuite et version PRO.
     columns: [
@@ -71,7 +71,7 @@ export const COMPETITORS = [
       custom: [N('Non : dimensions par défaut [2]', 'No: default dimensions only [2]'), Y('Oui [2]', 'Yes [2]')],
       pallet: [N('Non [2]', 'No [2]'), Y('Oui [2]', 'Yes [2]')],
       multistop: [U, Y('Oui : plusieurs points de chargement et de déchargement [3]', 'Yes: several loading and unloading points [3]')],
-      axle: [N('Non [2]', 'No [2]'), Y('Oui, avec poids total et centre de gravité [3]', 'Yes, with gross weight and centre of gravity [3]')],
+      axle: [N('Non [2]', 'No [2]'), Y('Oui, avec poids total et centre de gravité [3]', 'Yes, with gross weight and center of gravity [3]')],
       lashing: [U, U],
       fleet: [P('Suggère un véhicule plus adapté [4]', 'Suggests a better-suited vehicle [4]'), P('Suggère un véhicule plus adapté [4]', 'Suggests a better-suited vehicle [4]')],
       dock: [N('Pas de partage de projet [2]', 'No project sharing [2]'), Y('Lien ou PDF avec animation de chargement [3]', 'Link or PDF with loading animation [3]')],
@@ -93,7 +93,7 @@ export const COMPETITORS = [
         { q: 'Atelier Logistique calcule-t-il le coût du transport ?', a: 'Oui, dans l’espace : mètres plancher, poids taxable, grilles de vos transporteurs par zones et tranches, transporteur le moins cher et contrôle des factures.' },
       ],
       en: [
-        { q: 'Is there a free alternative to Goodloading?', a: 'Yes. With Atelier Logistique, 3D load planning and 3D palletising are free, with no account and your own dimensions. In Goodloading’s free version, custom dimensions and palletising are PRO-only (Goodloading FAQ, checked on November 29, 2026).' },
+        { q: 'Is there a free alternative to Goodloading?', a: 'Yes. With Atelier Logistique, 3D load planning and 3D palletizing are free, with no account and your own dimensions. In Goodloading’s free version, custom dimensions and palletizing are PRO-only (Goodloading FAQ, checked on November 29, 2026).' },
         { q: 'Do I need an account?', a: 'Not for the online tools. A free workspace (during the pilot phase) also lets you save loads and carriers and work as a team.' },
         { q: 'Can I load a truck for several drops?', a: 'Yes. Give each line a stop number: the last stop is loaded at the front, the first by the doors, and no drop blocks another.' },
         { q: 'Does Atelier Logistique compute freight costs?', a: 'Yes, in the workspace: loading meters, chargeable weight, your carriers’ zone and bracket rate tables, cheapest carrier and invoice audit.' },
@@ -110,12 +110,12 @@ export const COMPETITORS = [
     },
     description: {
       fr: 'EasyCargo ou Atelier Logistique ? Comparatif daté et sourcé : prix, essai, groupes de priorité, charge à l’essieu, palettisation, coûts transport. Atelier Logistique est gratuit et sans compte.',
-      en: 'EasyCargo or Atelier Logistique? Dated, sourced comparison: price, trial, priority groups, axle loads, palletising, freight costs. Atelier Logistique is free with no account.',
+      en: 'EasyCargo or Atelier Logistique? Dated, sourced comparison: price, trial, priority groups, axle loads, palletizing, freight costs. Atelier Logistique is free with no account.',
     },
     h1: { fr: 'Alternative gratuite à EasyCargo', en: 'A free alternative to EasyCargo' },
     intro: {
       fr: 'EasyCargo est un planificateur de chargement complet, payant après un essai de 10 jours. Si vous préférez un outil gratuit, qui palettise aussi vos cartons et calcule le coût du transport, voici les différences avec Atelier Logistique.',
-      en: 'EasyCargo is a full-featured load planner, paid after a 10-day trial. If you prefer a free tool that also palletises your cartons and computes freight costs, here are the differences with Atelier Logistique.',
+      en: 'EasyCargo is a full-featured load planner, paid after a 10-day trial. If you prefer a free tool that also palletizes your cartons and computes freight costs, here are the differences with Atelier Logistique.',
     },
     columns: [{ fr: 'EasyCargo', en: 'EasyCargo' }],
     cells: {
@@ -148,7 +148,7 @@ export const COMPETITORS = [
       en: [
         { q: 'Is there a free alternative to EasyCargo?', a: 'Yes. Atelier Logistique computes 3D truck and container load plans for free, with no account and no time limit. EasyCargo offers a 10-day trial, then a paid licence (prices checked on November 29, 2026).' },
         { q: 'Are multi-drop routes supported?', a: 'Yes. Each line gets a stop number; the plan follows the delivery order and checks axle loads.' },
-        { q: 'Can I palletise before loading?', a: 'Yes: the 3D pallet calculator builds full and mixed pallets, then sends them to the load planner in one click.' },
+        { q: 'Can I palletize before loading?', a: 'Yes: the 3D pallet calculator builds full and mixed pallets, then sends them to the load planner in one click.' },
         { q: 'Is my data sent to a server?', a: 'Not with the online tools: the calculation runs in your browser. The optional workspace saves your loads for your team.' },
       ],
     },
@@ -165,8 +165,8 @@ export const COMPARE_HUB = {
   },
   en: {
     path: '/en/compare',
-    title: 'Comparisons: load planning and palletising software | Atelier Logistique',
-    description: 'Goodloading, EasyCargo… Dated, sourced comparisons of truck load planning and 3D palletising software against Atelier Logistique, free with no account.',
+    title: 'Comparisons: load planning and palletizing software | Atelier Logistique',
+    description: 'Goodloading, EasyCargo… Dated, sourced comparisons of truck load planning and 3D palletizing software against Atelier Logistique, free with no account.',
     h1: 'Load planning software comparisons',
     intro: 'Already using a load planner, or choosing between several? Each comparison is taken from the vendors’ public sources, dated and referenced.',
   },

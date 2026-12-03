@@ -115,12 +115,12 @@ export default function LoadHeroBanner({ onLaunch, lang = 'fr' }) {
               <span className="block mt-2" style={{ color: AMBER }}>{en ? 'Fill them in 2 clicks.' : <>Remplissez-les en 2&nbsp;clics.</>}</span>
             </h2>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed mb-7 max-w-xl">
-              {en ? 'Your cartons become optimised pallets, then a 3D load plan for the truck or container. What your ERP and WMS cannot do, in seconds.'
+              {en ? 'Your cartons become optimized pallets, then a 3D load plan for the truck or container. What your ERP and WMS cannot do, in seconds.'
                 : 'Vos cartons deviennent des palettes optimisées, puis un plan de chargement 3D du camion ou du conteneur. Ce que votre ERP et votre WMS ne savent pas faire, en quelques secondes.'}
             </p>
 
             <ol className="flex flex-wrap items-center gap-2 mb-8 font-jetbrains text-[11px]">
-              {(en ? ['Your cartons', 'Optimised pallets', 'Loaded truck'] : ['Vos cartons', 'Palettes optimisées', 'Camion chargé']).map((s, i) => (
+              {(en ? ['Your cartons', 'Optimized pallets', 'Loaded truck'] : ['Vos cartons', 'Palettes optimisées', 'Camion chargé']).map((s, i) => (
                 <li key={s} className="flex items-center gap-2">
                   <span className="px-3 py-1.5 rounded-full text-white" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)' }}>
                     <b style={{ color: AMBER }}>{i + 1}</b>&nbsp; {s}

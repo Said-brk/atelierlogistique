@@ -1,5 +1,5 @@
 import type { ContainerDefinition } from '../engine/types';
-import { CONTAINER_PRESETS } from './containers';
+import { CONTAINER_PRESETS, US_PRESETS } from './containers';
 import { N_ } from '../../../shared/i18n/core';
 
 // Véhicules proposés au mode « Flotte automatique ». Dimensions intérieures et charges
@@ -28,3 +28,18 @@ export const DEFAULT_FLEET: FleetVehicleOption[] = [
   { container: preset('40ft'), cost: 1300, enabled: false },
   { container: preset('40hc'), cost: 1400, enabled: false },
 ];
+
+const us = (id: string) => US_PRESETS.find((c) => c.id === id)!;
+
+/** Flotte proposée en unités US : fourgon, porteur 26 ft, semis 48 / 53 ft et conteneurs (coûts indicatifs en $). */
+export const US_FLEET: FleetVehicleOption[] = [
+  { container: us('cargovan'), cost: 350, enabled: true },
+  { container: us('box26'), cost: 650, enabled: true },
+  { container: us('van48'), cost: 1500, enabled: false },
+  { container: us('van53'), cost: 1800, enabled: true },
+  { container: preset('20ft'), cost: 1100, enabled: false },
+  { container: preset('40ft'), cost: 1500, enabled: false },
+  { container: preset('40hc'), cost: 1600, enabled: false },
+];
+
+export const defaultFleet = (usUnits: boolean) => (usUnits ? US_FLEET : DEFAULT_FLEET);

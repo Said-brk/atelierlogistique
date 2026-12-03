@@ -34,7 +34,7 @@ const PAL_EN = {
 };
 const TITLE_NAME_FR = { europe: 'Europe', 'iso-120x100': 'ISO 120 × 100', 'demi-palettes': '80 × 60 (demi)', 'us-48x40': 'US 48 × 40' };
 
-const LOCALE = { fr: 'fr-FR', en: 'en-GB' };
+const LOCALE = { fr: 'fr-FR', en: 'en-US' };
 const nf = (lang, n, d = 0) => Number(n).toLocaleString(LOCALE[lang], { maximumFractionDigits: d, minimumFractionDigits: d });
 const metres = (lang, mm) => nf(lang, mm / 1000, 2);
 

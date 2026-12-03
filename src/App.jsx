@@ -13,6 +13,9 @@ import {
   Shield, ShieldCheck, X, Ruler,
 } from 'lucide-react';
 import LoadOptimizer from './outils/optimiseur-chargement/LoadOptimizer.jsx';
+import UnitsToggle from './shared/units/UnitsToggle.jsx';
+import { usePublicUnits } from './shared/units/publicUnits';
+import { setUnits } from './shared/units/units';
 import InfoNote from './shared/ui/InfoNote.jsx';
 import AccountDeletedNotice from './shared/account/AccountDeletedNotice.jsx';
 import Palletizer from './outils/palettisation/Palletizer.jsx';
@@ -209,6 +212,8 @@ const ARTICLES = [
 // ============================================================
 // ROUTEUR & NAVIGATION GLOBALE
 // ============================================================
+const UNIT_TOOLS = new Set(['pallet', 'optimiseur-chargement', 'metre-plancher']);
+
 const TOOL_COMPONENTS = {
   zpl: ZplViewer,
   barcode: BarcodeGenerator,
@@ -352,7 +357,7 @@ function SiteFooter({ lang = 'fr' }) {
 }
 
 // Barre fine de fil d'Ariane affichée au-dessus de chaque outil
-function ToolTopBar({ id, lang = 'fr' }) {
+function ToolTopBar({ id, lang = 'fr', units = null, onUnits = null }) {
   const en = lang === 'en';
   const name = en ? (toolSeoEn(id)?.name ?? id) : (TOOL_NAMES[id] || id);
   const other = TOOL_PATHS[id]?.[en ? 'fr' : 'en'];
@@ -376,6 +381,7 @@ function ToolTopBar({ id, lang = 'fr' }) {
           {(() => { const seo = en ? toolSeoEn(id) : toolSeo(id); return <InfoNote summary={seo?.summary} updated={seo?.updated} lang={lang} />; })()}
         </div>
         <div className="shrink-0 ml-3 flex items-center gap-3">
+          {units && onUnits && <UnitsToggle value={units} onChange={onUnits} lang={lang} />}
           <SiteNav compact lang={lang} switchHref={other ?? null} />
         </div>
       </div>
@@ -417,6 +423,10 @@ function ToolRoute({ id: forcedId, lang = 'fr' }) {
   const en = lang === 'en';
   useSeoMeta(en ? toolSeoEn(id) : toolSeo(id), en ? TOOL_PATHS[id]?.en : `/outils/${id}`);
   useEffect(() => { document.documentElement.lang = lang; return () => { document.documentElement.lang = 'fr'; }; }, [lang]);
+  // Outils à mesures (palettisation, chargement, mètre plancher) : unités choisies par le visiteur.
+  const [units, chooseUnits] = usePublicUnits(lang);
+  const withUnits = UNIT_TOOLS.has(id);
+  if (withUnits) setUnits(units);
   const Comp = TOOL_COMPONENTS[id];
   if (!Comp) return <NotFound />;
   // Une seule barre : celle du site (logo, fil d'Ariane, menu). La barre propre à chaque outil
@@ -424,10 +434,10 @@ function ToolRoute({ id: forcedId, lang = 'fr' }) {
   return (
     <div className="tool-embedded">
       <style>{TOOL_EMBED_CSS}</style>
-      <ToolTopBar id={id} lang={lang} />
-      {/* key : changer de langue remonte l'outil (textes calculés au rendu). */}
+      <ToolTopBar id={id} lang={lang} units={withUnits ? units.units : null} onUnits={chooseUnits} />
+      {/* key : changer de langue ou d'unités remonte l'outil (textes et exemples calculés au rendu). */}
       <I18nProvider lang={lang}>
-        <Comp key={lang} onBack={() => (en ? window.location.assign('/en') : navigate('/'))} />
+        <Comp key={`${lang}-${withUnits ? units.units : ''}`} onBack={() => (en ? window.location.assign('/en') : navigate('/'))} />
       </I18nProvider>
     </div>
   );
@@ -676,7 +686,7 @@ function LegalPage({ kind, lang = 'fr' }) {
         <div className="font-jetbrains text-xs mb-5 flex items-center gap-2 tracking-wider" style={{ color: BLUE }}><span>●</span><span>{L.kicker}</span></div>
         <h1 className="font-bricolage font-bold text-4xl md:text-5xl leading-tight mb-4 tracking-tight">{L.h1}</h1>
         <p className="text-lg text-slate-700 leading-relaxed mb-2">{L.intro}</p>
-        <p className="font-jetbrains text-xs text-slate-400 mb-10">{en ? 'Updated' : 'Mise à jour le'} <time dateTime={L.updated}>{new Date(`${L.updated}T12:00:00Z`).toLocaleDateString(en ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
+        <p className="font-jetbrains text-xs text-slate-400 mb-10">{en ? 'Updated' : 'Mise à jour le'} <time dateTime={L.updated}>{new Date(`${L.updated}T12:00:00Z`).toLocaleDateString(en ? 'en-US' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</time></p>
         {L.sections.map((x) => (
           <section key={x.h} className="mb-8">
             <h2 className="font-bricolage font-semibold text-xl mb-2">{x.h}</h2>
@@ -804,7 +814,7 @@ function AllToolsPage({ lang = 'fr' }) {
           </span>
           <span className="min-w-0">
             <span className="block font-jetbrains text-[11px] tracking-widest" style={{ color: '#FBBF24' }}>{en ? 'TRANSPORT MODULE' : 'MODULE TRANSPORT'}</span>
-            <span className="block font-bricolage font-semibold text-xl md:text-2xl">{en ? '3D truck loading + 3D palletising' : 'Chargement camion 3D + palettisation 3D'}</span>
+            <span className="block font-bricolage font-semibold text-xl md:text-2xl">{en ? '3D truck loading + 3D palletizing' : 'Chargement camion 3D + palettisation 3D'}</span>
             <span className="block text-sm text-white/80 mt-1">{en ? 'Simulator, loading meters, cheapest carrier and freight invoice audit.' : 'Simulateur, mètres plancher, transporteur le moins cher et contrôle des factures.'}</span>
           </span>
           <span className="md:ml-auto inline-flex items-center gap-2 font-jetbrains text-xs font-semibold px-4 py-2.5 rounded-lg shrink-0 self-start md:self-center" style={{ background: '#F59E0B', color: '#0F172A' }}>
@@ -859,7 +869,7 @@ function Landing({ lang = 'fr' }) {
             </h1>
             <p className="text-slate-600 text-lg md:text-xl max-w-2xl leading-relaxed">
               {T('Une boîte à outils web pour les professionnels de la logistique. Étiquettes ZPL, codes-barres, palettisation, stock de sécurité, Incoterms — tout dans votre navigateur, sans installation, sans compte.',
-                'A web toolbox for logistics professionals. ZPL labels, barcodes, palletising, safety stock, Incoterms — all in your browser, nothing to install, no account.')}
+                'A web toolbox for logistics professionals. ZPL labels, barcodes, palletizing, safety stock, Incoterms — all in your browser, nothing to install, no account.')}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-10 font-jetbrains text-xs">
               <a
@@ -936,7 +946,7 @@ function Landing({ lang = 'fr' }) {
               {
                 num: '01', icon: Box,
                 title: T('Conditionner', 'Pack'),
-                description: T('Dimensionnez le packaging et l\'optimisation du chargement, du carton au camion.', 'Size packaging and optimise loading, from carton to truck.'),
+                description: T('Dimensionnez le packaging et l\'optimisation du chargement, du carton au camion.', 'Size packaging and optimize loading, from carton to truck.'),
                 color: '#F59E0B', colorLight: '#FEF3C7', colorBorder: '#FDE68A',
                 tools: [
                   { name: T('Palettisation 3D', '3D pallet calculator'), id: 'pallet' },

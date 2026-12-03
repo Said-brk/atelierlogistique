@@ -86,12 +86,24 @@ export function defaultAxleProfile(container: ContainerDefinition): AxleProfile 
       frontMax: 11000, rearMax: 18000,
     };
   }
+  // Semis US : pivot d'attelage à ~0,9 m de l'avant, tandem arrière (règle des 40 ft pivot → essieu).
+  const US_TRAILERS: Record<string, number> = { van53: 13100, van48: 11900 };
+  if (US_TRAILERS[container.id]) {
+    return {
+      kind: 'TWO_SUPPORTS',
+      frontLabel: N_('Sellette (avant)'), rearLabel: N_('Essieux remorque'),
+      frontPos: 900, rearPos: US_TRAILERS[container.id],
+      frontMax: 10500, rearMax: 12500,
+    };
+  }
   // Porteurs et fourgon (mode Flotte automatique) : essieu avant devant la caisse (position négative),
   // essieu arrière sous la caisse. Charges utiles par essieu indicatives.
   const ROAD: Record<string, Pick<AxleProfile, 'frontPos' | 'rearPos' | 'frontMax' | 'rearMax'>> = {
     porteur19: { frontPos: -1300, rearPos: 4900, frontMax: 3000, rearMax: 7500 },
     porteur12: { frontPos: -1200, rearPos: 4100, frontMax: 1800, rearMax: 4500 },
     fourgon20: { frontPos: -1000, rearPos: 2900, frontMax: 450, rearMax: 850 },
+    box26: { frontPos: -1300, rearPos: 5600, frontMax: 1800, rearMax: 3600 },
+    cargovan: { frontPos: -900, rearPos: 2700, frontMax: 550, rearMax: 1100 },
   };
   const road = ROAD[container.id];
   if (road) return { kind: 'TWO_SUPPORTS', frontLabel: N_('Essieu avant'), rearLabel: N_('Essieu arrière'), ...road };

@@ -6,7 +6,7 @@ import { Info, X } from 'lucide-react';
 
 const fmtDate = (iso, lang) => {
   const d = new Date(`${iso}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 export default function InfoNote({ summary, updated, lang = 'fr' }) {

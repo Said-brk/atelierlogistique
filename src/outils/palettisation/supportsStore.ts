@@ -3,6 +3,7 @@
 
 import { PALLET_PRESETS } from './engine/presets';
 import type { PalletSpec } from './engine/types';
+import { imperial } from '../../shared/units/units';
 
 export interface SupportItem extends PalletSpec {
   available: boolean;
@@ -11,9 +12,13 @@ export interface SupportItem extends PalletSpec {
 
 const KEY = 'al.pallet.supports.v1';
 const DEFAULT_AVAILABLE = new Set(['eur', 'eur3']);
+const DEFAULT_AVAILABLE_US = new Set(['gma']);
 
+/** Supports cochés par défaut : palette GMA 48×40 in en unités US, EUR / EUR3 sinon (GMA en tête en US). */
 export function defaultSupports(): SupportItem[] {
-  return PALLET_PRESETS.map((p) => ({ ...p, available: DEFAULT_AVAILABLE.has(p.id) }));
+  const us = imperial();
+  const list = PALLET_PRESETS.map((p) => ({ ...p, available: (us ? DEFAULT_AVAILABLE_US : DEFAULT_AVAILABLE).has(p.id) }));
+  return us ? [...list.filter((p) => p.available), ...list.filter((p) => !p.available)] : list;
 }
 
 export function loadSupports(): SupportItem[] {

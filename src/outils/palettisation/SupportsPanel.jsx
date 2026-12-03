@@ -34,7 +34,7 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
     const n = Math.max(0, Number(v) || 0); // saisi dans les unités de l'entreprise (in / lb en US)
     set(id, { [f.key]: f.mm ? Math.round(dimToCm(n) * 10) : f.unit === 'kg' ? Math.round(wToKg(n) * 1000) / 1000 : n });
   };
-  const value = (s, f) => (s[f.key] === undefined ? '' : f.mm ? Math.round(cmToDim(cm(s[f.key])) * 100) / 100 : f.unit === 'kg' ? Math.round(kgToW(s[f.key]) * 10) / 10 : s[f.key]);
+  const value = (s, f) => (s[f.key] === undefined ? '' : f.mm ? Math.round(cmToDim(cm(s[f.key])) * 10) / 10 : f.unit === 'kg' ? Math.round(kgToW(s[f.key]) * 10) / 10 : s[f.key]);
   const unitOf = (u) => (u === 'cm' ? dimUnit() : u === 'kg' ? weightUnit() : u === '€' ? currencySymbol() : u);
   const add = () => onChange([...supports, newCustomSupport(supports.filter((s) => s.custom).length + 1)]);
   const remove = (id) => onChange(supports.filter((s) => s.id !== id));

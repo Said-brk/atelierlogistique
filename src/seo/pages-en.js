@@ -10,7 +10,7 @@ export const LOAD_FAQ_EN = [
   { q: 'What can I load?', a: 'Rectangular cartons, cases and pallets. For each line you enter dimensions, weight, quantity, whether it may be rotated, and its stacking rule: free, top only (nothing on top), floor only, or floor only with nothing on top. The truck is loaded wall by wall, from the cab to the doors.' },
   { q: 'Which vehicles and containers are supported?', a: 'A 13.6 m semi-trailer, 20ft, 40ft and 40ft High Cube containers, and custom dimensions. The automatic fleet mode also offers vans and 12 t / 19 t rigid trucks and picks the cheapest combination that carries everything.' },
   { q: 'Can I plan a multi-drop route?', a: 'Yes. Give each line a stop number (1 = delivered first). The last stop is loaded at the front, the first by the doors, and no later drop blocks an earlier one. If not everything fits, you choose to drop a whole stop or only the excess cases.' },
-  { q: 'Does it check axle loads and load securing?', a: 'Yes: centre of gravity, axle loads (with a suggested shift if one axle is overloaded) and the number of lashing straps according to EN 12195-1.' },
+  { q: 'Does it check axle loads and load securing?', a: 'Yes: center of gravity, axle loads (with a suggested shift if one axle is overloaded) and the number of lashing straps according to EN 12195-1.' },
   { q: 'Can my ERP or WMS feed it?', a: 'Yes. Import an Excel or CSV file (or paste rows): columns and units (mm, cm, g, kg) are recognised and the mapping is saved. The loading sequence can be exported as CSV for your WMS.' },
 ];
 
@@ -26,7 +26,7 @@ export const PALLET_FAQ_EN = [
 export const HOME_PAGE_EN = {
   path: '/en',
   title: `${SITE_NAME}: free 3D truck load planner, pallet calculator and supply chain tools`,
-  description: '3D truck and container load planning, 3D palletising, loading meters: free logistics tools, no sign-up. Plus GS1 barcodes, ZPL labels, safety stock, DDMRP, Incoterms, CMR.',
+  description: '3D truck and container load planning, 3D palletizing, loading meters: free logistics tools, no sign-up. Plus GS1 barcodes, ZPL labels, safety stock, DDMRP, Incoterms, CMR.',
   h1: 'Precise tools for the supply chain',
   intro: 'Free web tools, nothing to install, no account: your data stays in your browser.',
 };
@@ -44,13 +44,13 @@ export const ALL_TOOLS_PAGE_EN = {
 export const LOAD_LANDING_PAGE_EN = {
   path: '/en/load-planning-palletizing',
   title: `Free 3D truck load planner & pallet calculator | ${SITE_NAME}`,
-  description: 'Palletise your cartons, load your trucks in 3D, compute loading meters, pick the cheapest carrier and audit freight invoices. Free, nothing to install, no sign-up.',
-  h1: 'Palletise. Load. Pay the right price for transport.',
-  intro: 'From cartons to a full truck, all the way to the carrier invoice: optimised pallets, 3D load plan, loading meters, cheapest carrier and freight invoice audit.',
+  description: 'Palletize your cartons, load your trucks in 3D, compute loading meters, pick the cheapest carrier and audit freight invoices. Free, nothing to install, no sign-up.',
+  h1: 'Palletize. Load. Pay the right price for transport.',
+  intro: 'From cartons to a full truck, all the way to the carrier invoice: optimized pallets, 3D load plan, loading meters, cheapest carrier and freight invoice audit.',
 };
 
 export const LDM_FAQ_EN = [
-  { q: 'What is a loading meter?', a: 'A loading meter (LDM) is one metre of trailer length across its full width (2.40 m). Carriers use it to charge for goods that take up floor space without being heavy.' },
+  { q: 'What is a loading meter?', a: 'A loading meter (LDM) is one meter of trailer length across its full width (2.40 m). Carriers use it to charge for goods that take up floor space without being heavy.' },
   { q: 'How do you calculate loading meters?', a: 'Length (m) × width (m) ÷ 2.40 for each unit on the floor. Example: a Euro pallet of 1.20 × 0.80 m = 0.96 m² ÷ 2.40 = 0.4 loading meters. 20 unstacked Euro pallets: 8 loading meters.' },
   { q: 'How many loading meters for a Euro pallet, a 1200 × 1000 pallet or a half pallet?', a: 'Euro pallet 120 × 80: 0.4 m. 1200 × 1000 pallet: 0.5 m. Half pallet 80 × 60: 0.2 m. A 13.6 m semi-trailer takes 33 Euro pallets or 26 1200 × 1000 pallets on the floor.' },
   { q: 'Does stacking reduce loading meters?', a: 'Yes. Two stacked pallets use the floor space of one: 0.2 m each instead of 0.4 m for Euro pallets. The 3D calculation takes allowed stacking, height and weight into account.' },
@@ -112,7 +112,7 @@ export const TOOL_PAGES_EN = [
     title: `Free 3D pallet calculator: palletizing plan for Euro & 1200 × 1000 pallets | ${SITE_NAME}`,
     description: 'How many cartons per pallet? Free 3D palletizing calculator: full and mixed pallets, Euro, 1200 × 1000 or custom pallets, then load the truck in one click. No sign-up.',
     h1: '3D pallet calculator',
-    intro: 'Turn your cartons into optimised pallets — full and mixed — then send them to the truck load planner in one click.',
+    intro: 'Turn your cartons into optimized pallets — full and mixed — then send them to the truck load planner in one click.',
     features: [
       'Full single-SKU pallets first: best layer pattern (interlocked), alternating layers, centred load.',
       'Remainders on mixed pallets computed in 3D, never mixing two delivery stops.',

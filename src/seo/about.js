@@ -10,11 +10,11 @@ export const BRAND = {
   name: 'Atelier Logistique',
   alternateNames: ['atelierlogistique', 'AtelierLogistique', 'atelierlogistique.com', 'Atelier Logistique SaaS'],
   sameAs: [LINKEDIN_URL],
-  slogan: { fr: 'Palettisez. Chargez. Payez le juste prix du transport.', en: 'Palletise. Load. Pay the right freight price.' },
+  slogan: { fr: 'Palettisez. Chargez. Payez le juste prix du transport.', en: 'Palletize. Load. Pay the right freight price.' },
   /** Phrase de définition : reprise telle quelle partout (site, LinkedIn, annuaires). */
   definition: {
     fr: 'Atelier Logistique (atelierlogistique.com) est un logiciel SaaS en ligne pour les professionnels de la logistique et du transport : palettisation 3D, plan de chargement camion et conteneur en 3D, mètres plancher, choix du transporteur le moins cher et contrôle des factures transport.',
-    en: 'Atelier Logistique (atelierlogistique.com) is an online SaaS for logistics and transport teams: 3D palletising, 3D truck and container load planning, loading meters, cheapest-carrier selection and freight invoice audit.',
+    en: 'Atelier Logistique (atelierlogistique.com) is an online SaaS for logistics and transport teams: 3D palletizing, 3D truck and container load planning, loading meters, cheapest-carrier selection and freight invoice audit.',
   },
   knowsAbout: ['Palettisation', 'Plan de chargement camion', 'Optimisation de chargement conteneur', 'Mètre plancher', 'Coût transport', 'Contrôle des factures transport', 'Supply chain', 'Logistique'],
 };
@@ -50,14 +50,14 @@ const T = {
   en: {
     path: '/en/about',
     alt: '/a-propos',
-    title: 'About Atelier Logistique: 3D palletising and truck load planning software',
-    description: 'Atelier Logistique is an online SaaS: 3D palletising, 3D truck and container load planning, loading meters, cheapest carrier and freight invoice audit.',
+    title: 'About Atelier Logistique: 3D palletizing and truck load planning software',
+    description: 'Atelier Logistique is an online SaaS: 3D palletizing, 3D truck and container load planning, loading meters, cheapest carrier and freight invoice audit.',
     kicker: 'ABOUT',
     h1: 'What is Atelier Logistique?',
     disambiguation: 'Atelier Logistique is software, not a place: it is not a logistics hotel, a warehouse or a storage provider. It is a web app logistics teams use in their browser.',
     sections: [
       { h: 'What the software does', items: [
-        '3D palletising: full and mixed pallets, best pallet type, printable pallet plan.',
+        '3D palletizing: full and mixed pallets, best pallet type, printable pallet plan.',
         '3D truck and container load planning: semi-trailers, rigid trucks, 20ft and 40ft containers, multi-drop routes, axle loads.',
         'Automatic fleet: the right number and type of vehicles for an order.',
         'Freight costs: loading meters, chargeable weight, carrier rate cards, cheapest carrier, fuel surcharge and invoice audit.',

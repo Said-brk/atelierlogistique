@@ -269,7 +269,7 @@ const APP = {
   }, { ...ORG, description: BRAND.definition.en, slogan: BRAND.slogan.en }];
   const inner = `
     <div><h1 class="font-bold text-3xl">${esc(H.h1)}</h1><p class="text-slate-600 mt-2">${esc(H.intro)}</p><p class="mt-2">${esc(BRAND.definition.en)} <a class="underline" href="/en/about">About</a></p></div>
-    <section>${links([{ href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletising', desc: LOAD_LANDING_PAGE_EN.intro }])}</section>
+    <section>${links([{ href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletizing', desc: LOAD_LANDING_PAGE_EN.intro }])}</section>
     <section><h2 class="font-bold text-xl mb-2">The tools</h2>${links([
       { href: enTool['optimiseur-chargement'], label: '3D truck load planner', desc: 'Semi-trailers and containers, multi-drop routes, axle loads, automatic fleet, loader QR code.' },
       { href: enTool.pallet, label: '3D pallet calculator', desc: 'Full and mixed pallets, best pallet type, then load the truck in one click.' },
@@ -286,7 +286,7 @@ const APP = {
   const inner = `
     <div><h1 class="font-bold text-3xl">${esc(P.h1)}</h1><p class="text-slate-600 mt-2">${esc(P.intro)}</p></div>
     <section>${links([
-      { href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletising', desc: LOAD_LANDING_PAGE_EN.intro },
+      { href: LOAD_LANDING_PAGE_EN.path, label: '3D truck loading + 3D palletizing', desc: LOAD_LANDING_PAGE_EN.intro },
       { href: '/en/truck-load-planner', label: '3D truck load planner', desc: 'Best fill of a truck or container, cartons and pallets, 3D load plan.' },
       { href: '/en/palletizing-calculator', label: '3D pallet calculator', desc: 'Full and mixed pallets, layer plan, 3D view.' },
       { href: '/en/loading-meter-calculator', label: 'Loading meter calculator', desc: 'Loading meters (LDM) of pallets and cartons, share of a semi-trailer.' },
@@ -301,7 +301,7 @@ const APP = {
   const L = LOAD_LANDING_PAGE_EN;
   const structured = [{
     '@context': 'https://schema.org', '@type': 'WebPage', name: L.title, url: SITE + L.path, inLanguage: 'en', description: L.description,
-    isPartOf: { '@id': `${SITE}/#website` }, about: ['Palletising', 'Truck load planning', 'Loading meters', 'Freight invoice audit'],
+    isPartOf: { '@id': `${SITE}/#website` }, about: ['Palletizing', 'Truck load planning', 'Loading meters', 'Freight invoice audit'],
   }, { ...ORG, description: BRAND.definition.en, slogan: BRAND.slogan.en }];
   const inner = `
     <div><h1 class="font-bold text-3xl">${esc(L.h1)}</h1><p class="text-slate-600 mt-2">${esc(L.intro)}</p></div>
@@ -311,7 +311,7 @@ const APP = {
       { href: '/en/capacity', label: 'How many pallets fit?', desc: 'Pallets per semi-trailer, rigid truck, van and 20ft / 40ft container.' },
     ])}</section>
     <section><h2 class="font-bold text-xl mb-2">Freight costs</h2><p>Loading meters and chargeable weight, carriers and rate cards (branch, route, zone), cheapest carrier, monthly fuel surcharge and freight invoice audit.</p></section>`;
-  write(L.path, page(head({ path: L.path, title: L.title, description: L.description, structured, alternate: L_FR_PATH, lang: 'en' }), shell([{ label: 'Palletising & loading' }], inner, L_FR_PATH, 'en'), 'en'));
+  write(L.path, page(head({ path: L.path, title: L.title, description: L.description, structured, alternate: L_FR_PATH, lang: 'en' }), shell([{ label: 'Palletizing & loading' }], inner, L_FR_PATH, 'en'), 'en'));
 }
 
 // ---------- Tous les outils ----------

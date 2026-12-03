@@ -36,7 +36,7 @@ const en: Record<string, string> = {
   "dimensions en cm · poids en kg · un arrêt = des palettes séparées": "dimensions in cm · weight in kg · one stop = separate pallets",
   "3 · RÈGLES DE PALETTISATION": "3 · PALLETIZING RULES",
   "Palettes complètes mono-référence d’abord": "Full single-SKU pallets first",
-  "Plan de couche optimisé et couches alternées ; seuls les reliquats partent en palettes mixtes.": "Optimised layer pattern and alternating layers; only the remainders go on mixed pallets.",
+  "Plan de couche optimisé et couches alternées ; seuls les reliquats partent en palettes mixtes.": "Optimized layer pattern and alternating layers; only the remainders go on mixed pallets.",
   "Une palette = un seul arrêt": "One pallet = one stop",
   "Aucune palette ne mélange deux destinations (déchargement sans dépalettiser).": "No pallet mixes two destinations (unloading without breaking pallets).",
   "Format de palette": "Pallet type",
