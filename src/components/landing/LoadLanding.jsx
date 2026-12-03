@@ -9,6 +9,9 @@ import {
   AlertTriangle, Sparkles, ChevronDown, CalendarDays,
 } from 'lucide-react';
 import { defaultReferences } from '../../shared/references/defaults';
+import { US_FLEET } from '../../outils/optimiseur-chargement/constants/fleet';
+import { PALLET_PRESETS } from '../../outils/palettisation/engine/presets';
+import { classForDensity } from '../../outils/classe-fret/engine';
 import { useSignupGate } from '../../shared/account/SignupPrompt';
 import { t as tr, tText, numLocale, getCurrentLang } from '../../shared/i18n/core';
 
@@ -32,6 +35,8 @@ const ROSE = '#F43F5E';
 const CYAN = '#06B6D4';
 
 const fmt = (v, d = 0) => Number(v).toLocaleString(numLocale(), { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Montant : $ en anglais (public US), € en français. */
+const eur = (v, d = 0) => (getCurrentLang() === 'en' ? `$${fmt(v, d)}` : `${fmt(v, d)} €`);
 
 // Véhicules et palettes : mêmes valeurs par défaut que l'espace (Paramètres › Tables de référence).
 const REFS = defaultReferences();
@@ -39,6 +44,13 @@ const VEH = ['fourgon20', 'porteur12', 'porteur19', 'semi'].map((c) => REFS.find
   .map((r) => ({ code: r.code, label: r.label, ...r.data }));
 const PALLETS = ['eur', 'eur3', 'half'].map((c) => REFS.find((r) => r.kind === 'pallet' && r.code === c)).filter(Boolean)
   .map((r) => ({ code: r.code, label: r.label, ...r.data }));
+
+// Page anglaise (public nord-américain) : matériel US, palettes GMA en tête, pouces / livres / $ et pieds linéaires.
+const VEH_US = US_FLEET.filter((v) => ['cargovan', 'box26', 'van48', 'van53'].includes(v.container.id))
+  .map((v) => ({ code: v.container.id, label: v.container.label, length: v.container.length, width: v.container.width, height: v.container.height, maxWeight: v.container.maxWeight, cost: v.cost }));
+const PALLETS_US = ['gma', 'eur', 'eur3'].map((c) => PALLET_PRESETS.find((p) => p.id === c)).filter(Boolean)
+  .map(({ id, ...p }) => ({ code: id, ...p }));
+const LB_PER_KG = 2.20462262;
 
 // ---------------------------------------------------------------- Styles partagés (animations)
 const CSS = `
@@ -80,7 +92,7 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 /** Compteur qui défile jusqu'à sa valeur quand il devient visible. */
-function CountUp({ to, suffix = '', decimals = 0, duration = 1400 }) {
+function CountUp({ to, prefix = '', suffix = '', decimals = 0, duration = 1400 }) {
   const ref = useRef(null);
   const [v, setV] = useState(0);
   useEffect(() => {
@@ -96,7 +108,7 @@ function CountUp({ to, suffix = '', decimals = 0, duration = 1400 }) {
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [to, duration]);
-  return <span ref={ref}>{fmt(v, decimals)}{suffix}</span>;
+  return <span ref={ref}>{prefix}{fmt(v, decimals)}{suffix}</span>;
 }
 
 // ---------------------------------------------------------------- Camion (SVG)
@@ -219,32 +231,44 @@ function slotsOf(v, p) {
 }
 
 function TruckSimulator() {
+  // US : poids en livres, hauteur en pouces, tarif en $ par pied linéaire (camion partiel).
+  const us = isEn();
+  const vehicles = us ? VEH_US : VEH;
+  const pallets = us ? PALLETS_US : PALLETS;
   const [count, setCount] = useState(16);
-  const [palletCode, setPalletCode] = useState('eur');
-  const [weight, setWeight] = useState(450);
-  const [height, setHeight] = useState(120);
+  const [palletCode, setPalletCode] = useState(us ? 'gma' : 'eur');
+  const [weight, setWeight] = useState(us ? 1000 : 450);
+  const [height, setHeight] = useState(us ? 48 : 120);
   const [stack, setStack] = useState(false);
-  const [rate, setRate] = useState(95);
-  const pallet = PALLETS.find((p) => p.code === palletCode) ?? PALLETS[0];
+  const [rate, setRate] = useState(us ? 45 : 95);
+  const pallet = pallets.find((p) => p.code === palletCode) ?? pallets[0];
+  const money = (v) => (us ? `$${fmt(v)}` : `${fmt(v)} €`);
 
   const plan = useMemo(() => {
     const layers = stack ? 2 : 1;
     const positions = Math.ceil(count / layers);
-    const total = count * weight;
-    const ok = (v) => slotsOf(v, pallet).n >= positions && v.maxWeight >= total && (!stack || height * 10 * 2 + 288 <= v.height);
-    const v = VEH.find(ok);
-    const semi = VEH.find((x) => x.code === 'semi');
+    const unitKg = us ? weight / LB_PER_KG : weight;
+    const heightCm = us ? height * 2.54 : height;
+    const total = count * unitKg;
+    const ok = (v) => slotsOf(v, pallet).n >= positions && v.maxWeight >= total && (!stack || heightCm * 10 * 2 + 288 <= v.height);
+    const v = vehicles.find(ok);
+    const semi = vehicles.find((x) => x.code === (us ? 'van53' : 'semi'));
     const trucks = v ? 1 : Math.ceil(positions / slotsOf(semi, pallet).n);
     const veh = v ?? semi;
     const slots = slotsOf(veh, pallet);
     const ldm = (positions * pallet.length * pallet.width) / 1e6 / 2.4;
     const ldmBilled = Math.ceil(Math.round(ldm * 10 * 1e6) / 1e6) / 10;
-    const volume = (count * pallet.length * pallet.width * (height * 10 + 144)) / 1e9;
+    const volume = (count * pallet.length * pallet.width * (heightCm * 10 + 144)) / 1e9;
     const taxable = Math.max(total, volume * 330, ldm * 1750);
-    const groupage = ldmBilled * rate;
+    // US : pieds linéaires en chargement droit (rangées de front dans 98 in), densité et classe NMFC.
+    const across = Math.max(1, Math.floor(2490 / pallet.width));
+    const lf = (Math.ceil(positions / across) * pallet.length) / 304.8;
+    const lfBilled = Math.ceil(lf - 1e-9);
+    const pcf = volume > 0 ? (total * LB_PER_KG) / (volume * 35.3146667) : 0;
+    const groupage = (us ? lfBilled : ldmBilled) * rate;
     const ftl = veh.cost * trucks;
-    return { veh, trucks, slots, positions, ldm, ldmBilled, total, taxable, groupage, ftl, fill: Math.min(1, positions / (slots.n * trucks)) };
-  }, [count, pallet, weight, height, stack, rate]);
+    return { veh, trucks, slots, positions, ldm, ldmBilled, total, taxable, groupage, ftl, lf, lfBilled, pcf, cls: classForDensity(pcf).cls, fill: Math.min(1, positions / (slots.n * trucks)) };
+  }, [count, pallet, weight, height, stack, rate, us, vehicles]);
 
   // Vue de dessus : remorque à l'échelle, palettes posées une à une.
   const W = 560; const scale = W / plan.veh.length; const H = plan.veh.width * scale;
@@ -258,7 +282,7 @@ function TruckSimulator() {
         <Reveal>
           <div className="font-jetbrains text-xs tracking-wider mb-3" style={{ color: BLUE }}>{tr('01 / SIMULATEUR')}</div>
           <h2 className="font-bricolage font-bold text-3xl md:text-5xl tracking-tight text-slate-900 max-w-3xl">{tr('Quel camion pour vos palettes ?')} <span style={{ color: BLUE }}>{tr('Combien ça coûte ?')}</span></h2>
-          <p className="text-slate-600 mt-4 max-w-2xl">{tr('Bougez les curseurs : le véhicule, les mètres plancher, le poids taxable et le prix se recalculent en direct.')}</p>
+          <p className="text-slate-600 mt-4 max-w-2xl">{us ? tr('Bougez les curseurs : le véhicule, les pieds linéaires, la classe de fret et le prix se recalculent en direct.') : tr('Bougez les curseurs : le véhicule, les mètres plancher, le poids taxable et le prix se recalculent en direct.')}</p>
         </Reveal>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-10">
           <Reveal className="lg:col-span-4">
@@ -266,18 +290,22 @@ function TruckSimulator() {
               <div>
                 <div className="text-sm font-medium text-slate-700 mb-2">{tr('Type de palette')}</div>
                 <div className="grid grid-cols-3 gap-2">
-                  {PALLETS.map((p) => (
+                  {pallets.map((p) => (
                     <button key={p.code} type="button" onClick={() => setPalletCode(p.code)}
                       className={`rounded-lg border px-2 py-2 text-xs font-semibold transition-all ${palletCode === p.code ? 'text-white shadow-md' : 'text-slate-700 bg-white hover:border-slate-400'}`}
                       style={palletCode === p.code ? { background: BLUE, borderColor: BLUE } : { borderColor: '#E2E8F0' }}>
-                      {tText(p.label).split(' ')[0]}<span className="block font-jetbrains font-normal opacity-80">{p.length / 10}×{p.width / 10}</span>
+                      {p.code === 'gma' ? 'GMA' : tText(p.label).split(' ')[0]}<span className="block font-jetbrains font-normal opacity-80">{us ? `${Math.round(p.length / 25.4)}×${Math.round(p.width / 25.4)}` : `${p.length / 10}×${p.width / 10}`}</span>
                     </button>
                   ))}
                 </div>
               </div>
               <Slider label={tr('Nombre de palettes')} value={count} min={1} max={66} onChange={setCount} color={BLUE} />
-              <Slider label={tr('Poids par palette')} value={weight} min={50} max={1000} step={10} onChange={setWeight} color={VIOLET} unit=" kg" />
-              <Slider label={tr('Hauteur de charge')} value={height} min={40} max={200} step={5} onChange={setHeight} color={CYAN} unit=" cm" />
+              {us
+                ? <Slider label={tr('Poids par palette')} value={weight} min={100} max={2200} step={20} onChange={setWeight} color={VIOLET} unit=" lb" />
+                : <Slider label={tr('Poids par palette')} value={weight} min={50} max={1000} step={10} onChange={setWeight} color={VIOLET} unit=" kg" />}
+              {us
+                ? <Slider label={tr('Hauteur de charge')} value={height} min={16} max={80} step={2} onChange={setHeight} color={CYAN} unit=" in" />
+                : <Slider label={tr('Hauteur de charge')} value={height} min={40} max={200} step={5} onChange={setHeight} color={CYAN} unit=" cm" />}
               <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2.5 cursor-pointer">
                 <span className="text-sm font-medium text-slate-700">{tr('Palettes gerbables (2 niveaux)')}</span>
                 <button type="button" role="switch" aria-checked={stack} onClick={() => setStack((s) => !s)}
@@ -285,7 +313,9 @@ function TruckSimulator() {
                   <span className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all" style={{ left: stack ? 22 : 2 }} />
                 </button>
               </label>
-              <Slider label={tr('Tarif groupage du transporteur')} value={rate} min={40} max={200} step={5} onChange={setRate} color={AMBER} unit={` €/${tr('MPL')}`} />
+              {us
+                ? <Slider label={tr('Tarif camion partiel du transporteur')} value={rate} min={15} max={120} step={5} onChange={setRate} color={AMBER} unit=" $/ft" />
+                : <Slider label={tr('Tarif groupage du transporteur')} value={rate} min={40} max={200} step={5} onChange={setRate} color={AMBER} unit={` €/${tr('MPL')}`} />}
             </div>
           </Reveal>
 
@@ -326,12 +356,17 @@ function TruckSimulator() {
               </div>
               {/* chiffres */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-                {[
+                {(us ? [
+                  { k: tr('Pieds linéaires'), v: `${fmt(plan.lf, 1)} ft`, c: AMBER, icon: Ruler },
+                  { k: tr('Poids réel'), v: `${fmt(plan.total * LB_PER_KG)} lb`, c: VIOLET, icon: Package },
+                  { k: tr('Classe de fret'), v: `${fmt(plan.cls, plan.cls % 1 ? 1 : 0)} · ${fmt(plan.pcf, 1)} pcf`, c: CYAN, icon: Layers },
+                  { k: tr('Pieds linéaires facturés'), v: `${fmt(plan.lfBilled)} ft`, c: GREEN, icon: Receipt },
+                ] : [
                   { k: tr('Mètres plancher'), v: `${fmt(plan.ldm, 1)} ${tr('MPL')}`, c: AMBER, icon: Ruler },
                   { k: tr('Poids réel'), v: `${fmt(plan.total)} kg`, c: VIOLET, icon: Package },
                   { k: tr('Poids taxable'), v: `${fmt(plan.taxable)} kg`, c: CYAN, icon: Layers },
                   { k: tr('Facturé au MPL'), v: `${fmt(plan.ldmBilled, 1)} ${tr('MPL')}`, c: GREEN, icon: Receipt },
-                ].map(({ k, v, c, icon: Icon }) => (
+                ]).map(({ k, v, c, icon: Icon }) => (
                   <div key={k} className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
                     <div className="flex items-center gap-1.5 font-jetbrains text-[10px] uppercase text-slate-400"><Icon size={12} style={{ color: c }} />{k}</div>
                     <div className="font-bricolage font-bold text-lg md:text-xl text-white mt-1">{v}</div>
@@ -340,7 +375,7 @@ function TruckSimulator() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                 {[
-                  { id: 'groupage', l: `${tr('Groupage')} · ${fmt(plan.ldmBilled, 1)} ${tr('MPL')} × ${rate} €`, v: plan.groupage },
+                  { id: 'groupage', l: us ? `${tr('Camion partiel')} · ${fmt(plan.lfBilled)} ft × $${rate}` : `${tr('Groupage')} · ${fmt(plan.ldmBilled, 1)} ${tr('MPL')} × ${rate} €`, v: plan.groupage },
                   { id: 'ftl', l: `${tr('Camion complet')} · ${plan.trucks > 1 ? `${plan.trucks} × ` : ''}${tText(plan.veh.label)}`, v: plan.ftl },
                 ].map((o) => (
                   <div key={o.id} className="rounded-xl p-4 transition-all" style={cheaper === o.id ? { background: 'rgba(16,185,129,0.15)', border: `1.5px solid ${GREEN}` } : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -348,7 +383,7 @@ function TruckSimulator() {
                       <span className="text-xs text-slate-300">{o.l}</span>
                       {cheaper === o.id && <span className="font-jetbrains text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: GREEN, color: '#fff' }}>{tr('MOINS CHER')}</span>}
                     </div>
-                    <div className="font-bricolage font-bold text-2xl text-white mt-1">{fmt(o.v)} €</div>
+                    <div className="font-bricolage font-bold text-2xl text-white mt-1">{money(o.v)}</div>
                   </div>
                 ))}
               </div>
@@ -527,8 +562,8 @@ function BillingShowcase() {
                       <tr key={r.c} className="border-t border-slate-100 transition-colors duration-500" style={{ background: seen && over ? '#FFF1F2' : 'transparent' }}>
                         <td className="px-4 py-2.5 font-jetbrains text-xs text-blue-700">{r.c}</td>
                         <td className="px-2 py-2.5 text-slate-600 hidden sm:table-cell">{r.t}</td>
-                        <td className="px-2 py-2.5 text-right font-jetbrains text-xs">{fmt(r.th, 2)} €</td>
-                        <td className="px-2 py-2.5 text-right font-jetbrains text-xs font-semibold">{seen ? `${fmt(r.f, 2)} €` : '…'}</td>
+                        <td className="px-2 py-2.5 text-right font-jetbrains text-xs">{eur(r.th, 2)}</td>
+                        <td className="px-2 py-2.5 text-right font-jetbrains text-xs font-semibold">{seen ? eur(r.f, 2) : '…'}</td>
                         <td className="px-4 py-2.5">
                           {seen ? (over
                             ? <span className="ll-pop inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 text-xs font-semibold px-2 py-0.5"><AlertTriangle size={12} />+{fmt(((r.f - r.th) / r.th) * 100, 1)} %</span>
@@ -543,7 +578,7 @@ function BillingShowcase() {
             </div>
             <div className="flex items-center justify-between px-5 py-4 border-t border-slate-100" style={{ background: gap > 0 ? '#FFF7ED' : '#F8FAFC' }}>
               <span className="text-sm text-slate-600">{tr('Écarts à réclamer')}</span>
-              <span className="font-bricolage font-bold text-2xl" style={{ color: gap > 0 ? '#C2410C' : NAVY }}>{fmt(gap, 2)} €</span>
+              <span className="font-bricolage font-bold text-2xl" style={{ color: gap > 0 ? '#C2410C' : NAVY }}>{eur(gap, 2)}</span>
             </div>
           </div>
         </Reveal>
@@ -603,11 +638,11 @@ function Journey() {
           {[
             { v: 33, s: '', l: tr('palettes EUR dans une semi'), c: BLUE },
             { v: 2.4, s: ' m', l: tr('largeur de référence du MPL'), c: AMBER, d: 1 },
-            { v: 20000, s: ' €', l: tr('par an : un semi au lieu d’un 19 t, 3 fois par semaine'), c: GREEN },
-            { v: 0, s: ' €', l: tr('pour essayer, sans compte'), c: VIOLET },
+            { v: 20000, ...(isEn() ? { p: '$', s: '' } : { s: ' €' }), l: tr('par an : un semi au lieu d’un 19 t, 3 fois par semaine'), c: GREEN },
+            { v: 0, ...(isEn() ? { p: '$', s: '' } : { s: ' €' }), l: tr('pour essayer, sans compte'), c: VIOLET },
           ].map((x) => (
             <Reveal key={x.l}>
-              <div className="font-bricolage font-bold text-4xl md:text-5xl" style={{ color: x.c }}><CountUp to={x.v} suffix={x.s} decimals={x.d ?? 0} /></div>
+              <div className="font-bricolage font-bold text-4xl md:text-5xl" style={{ color: x.c }}><CountUp to={x.v} prefix={x.p} suffix={x.s} decimals={x.d ?? 0} /></div>
               <div className="font-jetbrains text-[11px] text-slate-500 mt-2 max-w-[14rem] mx-auto">{x.l}</div>
             </Reveal>
           ))}

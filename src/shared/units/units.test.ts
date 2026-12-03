@@ -5,6 +5,13 @@ import { setCurrentLang } from '../i18n/core';
 afterEach(() => { setUnits({ units: 'metric', currency: 'EUR' }); setCurrentLang('fr'); });
 
 describe('devise et unités', () => {
+  it('pouces : 1219 mm affichés 48 in, 47,25 in conservés', () => {
+    setUnits({ units: 'imperial', currency: 'USD' });
+    expect(cmToDim(121.9)).toBe(48);
+    expect(cmToDim(101.6)).toBe(40);
+    expect(cmToDim(dimToCm(47.25))).toBe(47.25);
+    expect(cmToDim(100)).toBe(39.37);
+  });
   it('défauts selon la langue', () => {
     expect(defaultUnits('en')).toEqual({ units: 'imperial', currency: 'USD' });
     expect(defaultUnits('fr')).toEqual({ units: 'metric', currency: 'EUR' });

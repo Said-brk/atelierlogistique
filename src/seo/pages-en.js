@@ -64,8 +64,35 @@ export const LDM_SECTIONS_EN = [
   { h: 'Estimate or real calculation?', p: 'The instant estimate assumes nothing is stacked. The 3D calculation actually places the units in the vehicle: stacking, rotation, payload and height. Use that result to check a freight invoice or choose the right vehicle.' },
 ];
 
+export const FREIGHT_FAQ_EN = [
+  { q: 'What is NMFC freight class?', a: 'In the US, LTL freight is priced by a freight class from 50 to 400 set by the National Motor Freight Classification (NMFC). The higher the class, the higher the rate per hundredweight. For most commodities, class now depends on shipment density.' },
+  { q: 'How do you calculate freight density?', a: 'Density (pcf) = total weight in pounds ÷ total cubic feet. Cubic feet of a unit = length × width × height in inches ÷ 1,728, pallet included. Example: a 48 × 40 × 48 in pallet weighing 500 lb = 53.3 ft³, so 9.4 pcf and class 100.' },
+  { q: 'What changed in July 2025?', a: 'Since July 19, 2025 (NMFC Docket 2025-1), the density scale has 13 subprovisions instead of 11, adding class 55 (35 to under 50 pcf) and class 50 (50 pcf and over), and about 2,000 items are classed on density alone.' },
+  { q: 'What is a linear foot?', a: 'One foot of trailer length across the full width. 48 × 40 pallets loaded straight, two side by side, take 4 linear feet per row: 26 pallets fill a 53 ft trailer.' },
+  { q: 'What is the cubic capacity rule?', a: 'Many LTL carriers stop rating by class when a shipment takes 750 cubic feet or more at under 6 pounds per cubic foot: they charge by volume or on a minimum weight. Thresholds vary by carrier.' },
+  { q: 'Is the calculator free?', a: 'Yes, free with no sign-up, and it runs in your browser. The class shown comes from the density scale: check your commodity’s NMFC item number.' },
+];
+
 /** Outils disponibles en anglais (mêmes id que TOOL_PAGES). */
 export const TOOL_PAGES_EN = [
+  {
+    id: 'classe-fret',
+    path: '/en/freight-class-calculator',
+    name: 'Freight class & linear feet calculator',
+    title: `Freight Class Calculator (NMFC 2025 density scale) & Linear Feet | ${SITE_NAME}`,
+    description: 'Free freight class calculator: density in pcf, NMFC class on the 13-subprovision density scale (July 2025), linear feet in a 53 ft trailer and cubic capacity check. No sign-up.',
+    h1: 'Freight class (NMFC) & linear feet calculator',
+    intro: 'Density, freight class and trailer length of your LTL shipment, based on the 13-tier NMFC density scale in effect since July 2025.',
+    features: [
+      'Density in pounds per cubic foot and freight class on the 13-tier NMFC density scale (class 50 to 400).',
+      'Linear feet in a 53 ft trailer, stackable or not, loaded straight or turned.',
+      'Alerts: cubic capacity rule (750 ft³ under 6 pcf), linear foot rule, volume LTL quote.',
+      'Inches and pounds, or centimeters and kilograms.',
+    ],
+    faq: FREIGHT_FAQ_EN,
+    summary: 'Freight class: density = weight (lb) ÷ cubic feet, cubic feet = L × W × H in inches ÷ 1,728. Since July 2025 the NMFC density scale has 13 tiers: under 1 pcf = class 400, 6–8 pcf = class 125, 8–10 = class 100, 15–22.5 = class 70, 50 pcf and over = class 50. 48 × 40 pallets take 4 linear feet per pair; 26 pallets fill a 53 ft trailer. Free calculator on Atelier Logistique.',
+    updated: '2026-12-03',
+  },
   {
     id: 'optimiseur-chargement',
     path: '/en/truck-load-planner',

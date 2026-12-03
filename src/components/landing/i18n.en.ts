@@ -102,6 +102,10 @@ const en: Record<string, string> = {
   "un seul outil.": "one single tool.",
   "{n} place(s) au sol sur {m}": "{n} floor position(s) out of {m}",
   "Écarts à réclamer": "Gaps to claim",
+  "Tarif camion partiel du transporteur": "Carrier partial truckload rate",
+  "Pieds linéaires facturés": "Billed linear feet",
+  "Camion partiel": "Partial truckload",
+  "Bougez les curseurs : le véhicule, les pieds linéaires, la classe de fret et le prix se recalculent en direct.": "Move the sliders: vehicle, linear feet, freight class and price update live.",
 };
 
 export default en;

@@ -36,7 +36,9 @@ const round = (v: number, d: number) => { const p = 10 ** d; return Math.round(v
 
 /** Dimensions de colis / palettes : saisies en cm (métrique) ou en pouces (US). */
 export const dimUnit = () => (imperial() ? 'in' : 'cm');
-export const cmToDim = (cm: number) => (imperial() ? round(cm * IN_PER_CM, 2) : cm);
+// Pouces : arrondi au demi-pouce le plus proche s'il est à moins de 0,01 in (121,9 cm → 48 et non 47,99).
+const snapIn = (v: number) => { const e = Math.round(v * 2) / 2; return Math.abs(v - e) < 0.01 ? e : round(v, 2); };
+export const cmToDim = (cm: number) => (imperial() ? snapIn(cm * IN_PER_CM) : cm);
 export const dimToCm = (v: number) => (imperial() ? round(v / IN_PER_CM, 3) : v);
 
 /** Poids : kg ou livres. */

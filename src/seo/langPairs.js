@@ -11,6 +11,7 @@ export const PAGE_PAIRS = [
   ['/outils/optimiseur-chargement', '/en/truck-load-planner'],
   ['/outils/pallet', '/en/palletizing-calculator'],
   ['/outils/metre-plancher', '/en/loading-meter-calculator'],
+  ['/outils/classe-fret', '/en/freight-class-calculator'],
   ['/capacite', '/en/capacity'],
   ['/a-propos', '/en/about'],
   ['/confidentialite', '/en/privacy'],
