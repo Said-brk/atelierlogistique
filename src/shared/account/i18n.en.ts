@@ -12,6 +12,7 @@ const en: Record<string, string> = {
   "Connexion annulée.": "Sign-in canceled.",
   "Connexion impossible : {d}.": "Unable to sign in: {d}.",
   "Continuer avec Microsoft": "Continue with Microsoft",
+  "Continuer avec Google": "Continue with Google",
   "Connexion impossible pour le moment. Réessayez ou utilisez l’e-mail.": "Unable to sign in right now. Try again or use email.",
   "ou avec votre e-mail": "or with your email",
   "Se connecter": "Sign in",
