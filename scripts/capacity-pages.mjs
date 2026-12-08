@@ -366,6 +366,7 @@ function hubFor(all, css, lang) {
       </table>
     </div>
     <p class="text-xs text-slate-500">${t.hubNote}</p>
+    <p class="text-sm"><a class="underline font-medium" href="${lang === 'en' ? '/en/capacity/boxes' : '/capacite/cartons'}">${lang === 'en' ? 'How many boxes fit on a pallet or in a container? →' : 'Combien de cartons sur une palette ou dans un conteneur ? →'}</a></p>
     ${ctaHtml(lang)}
     <section>
       <h2 class="font-bold text-xl mb-3">${t.faqTitle}</h2>

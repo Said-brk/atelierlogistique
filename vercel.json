@@ -103,6 +103,10 @@
       "destination": "/capacite/:slug/index.html"
     },
     {
+      "source": "/capacite/cartons/:slug",
+      "destination": "/capacite/cartons/:slug/index.html"
+    },
+    {
       "source": "/en",
       "destination": "/en/index.html"
     },
@@ -113,6 +117,10 @@
     {
       "source": "/en/capacity/:slug",
       "destination": "/en/capacity/:slug/index.html"
+    },
+    {
+      "source": "/en/capacity/boxes/:slug",
+      "destination": "/en/capacity/boxes/:slug/index.html"
     },
     {
       "source": "/g",
