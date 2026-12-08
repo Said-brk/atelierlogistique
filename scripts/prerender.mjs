@@ -17,6 +17,7 @@ import {
 import { navHtml } from '../src/seo/nav.js';
 import { wordmarkHtml } from '../src/seo/brand.js';
 import { writeCapacityPages, CAPACITY_HUB } from './capacity-pages.mjs';
+import { writeCartonPages, CARTON_HUB, CARTON_HUB_EN } from './carton-pages.mjs';
 import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
 import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/seo/pages-en.js';
 import { BRAND, aboutPage } from '../src/seo/about.js';
@@ -140,6 +141,7 @@ for (const t of TOOL_PAGES) {
   const guides = (t.articles ?? []).map((s) => articleBySlug[s]).filter(Boolean)
     .map((a) => ({ href: `/ressources/${a.slug}`, label: a.title }));
   if (['optimiseur-chargement', 'pallet', 'units', 'metre-plancher', 'plan-chargement-conteneur'].includes(t.id)) guides.push({ href: CAPACITY_HUB.path, label: `${CAPACITY_HUB.title} (tableau)` });
+  if (['pallet', 'plan-chargement-conteneur'].includes(t.id)) guides.push({ href: CARTON_HUB.path, label: `${CARTON_HUB.title} (tableau)` });
   const inner = `
     <div>
       <h1 class="font-bold text-3xl">${esc(t.h1)}</h1>
@@ -451,6 +453,8 @@ for (const lang of ['fr', 'en']) {
 // ---------- Pages « Combien de palettes dans un … » ----------
 const capacityPaths = writeCapacityPages(root, dist);
 console.log(`Capacités : ${capacityPaths.length} pages (FR + EN)`);
+const cartonPaths = writeCartonPages(root, dist);
+console.log(`Cartons : ${cartonPaths.length} pages (FR + EN)`);
 const enPaths = writeEnPages(dist);
 console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
 
@@ -471,6 +475,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     ...comparePaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
     ...ARTICLE_PAGES.map((a) => ({ loc: `${SITE}/ressources/${a.slug}`, lastmod: lastmodOf(`${SITE}/ressources/${a.slug}`), freq: 'monthly', prio: '0.8' })),
     ...capacityPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CAPACITY_HUB.path || p === '/en/capacity' ? '0.8' : '0.6' })),
+    ...cartonPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CARTON_HUB.path || p === CARTON_HUB_EN.path ? '0.8' : '0.6' })),
     ...[...enPaths, ALL_TOOLS_PAGE_EN.path, LOAD_LANDING_PAGE_EN.path, ...enTools.map((p) => p.path)].map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
