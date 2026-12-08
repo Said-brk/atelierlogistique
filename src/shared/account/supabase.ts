@@ -49,7 +49,7 @@ export const passwordStep = {
 // ---------------------------------------------------------------- Connexion avec un fournisseur (SSO)
 /** Fournisseurs activés dans Supabase (Authentication › Sign In / Providers). */
 export type SsoProvider = 'azure' | 'google';
-export const SSO_PROVIDERS: SsoProvider[] = ['azure'];
+export const SSO_PROVIDERS: SsoProvider[] = ['google', 'azure'];
 
 /** Le compte se connecte-t-il via Microsoft / Google (pas de mot de passe exigé) ? */
 export function usesSso(user: { app_metadata?: { provider?: string; providers?: string[] } } | null | undefined): boolean {
