@@ -97,8 +97,23 @@ const T = {
     hubH1: 'Combien de palettes dans un camion ou un conteneur ?',
     hubIntro: 'Nombre de palettes au sol (un seul niveau) selon le véhicule et le type de palette. Cliquez sur un chiffre pour voir le plan de chargement, la version gerbée et le poids maximum.',
     hubVehicle: 'Véhicule',
+    hubAnswerTitle: 'En bref',
+    hubAnswers: (f) => [
+      `Semi-remorque 13,6 m : <b>${f('semi', 'europe')}</b> palettes Europe, ${f('semi', 'iso-120x100')} palettes 120 × 100 au sol.`,
+      `Porteur 19 t : <b>${f('porteur19', 'europe')}</b> palettes Europe · porteur 12 t : ${f('porteur12', 'europe')}.`,
+      `Conteneur 20 pieds : <b>${f('20ft', 'europe')}</b> palettes Europe, ${f('20ft', 'iso-120x100')} palettes 120 × 100.`,
+      `Conteneur 40 pieds ou 40 pieds HC : <b>${f('40ft', 'europe')}</b> palettes Europe, ${f('40ft', 'iso-120x100')} palettes 120 × 100.`,
+      'Palettes gerbables : le nombre double si deux palettes tiennent dans la hauteur et la charge utile.',
+    ],
+    hubFaq: (f) => [
+      { q: 'Combien de palettes dans une semi-remorque ?', a: `${f('semi', 'europe')} palettes Europe (120 × 80) ou ${f('semi', 'iso-120x100')} palettes 120 × 100 au sol dans une semi-remorque standard de 13,6 m, ${f('semi', 'demi-palettes')} demi-palettes. Le double si les palettes sont gerbables et assez basses.` },
+      { q: 'Combien de palettes dans un conteneur 40 pieds ?', a: `${f('40ft', 'europe')} palettes Europe ou ${f('40ft', 'iso-120x100')} palettes 120 × 100 au sol, autant dans un 40 pieds High Cube, qui a la même surface mais 30 cm de hauteur en plus pour gerber.` },
+      { q: 'Combien de palettes dans un conteneur 20 pieds ?', a: `${f('20ft', 'europe')} palettes Europe ou ${f('20ft', 'iso-120x100')} palettes 120 × 100 au sol.` },
+      { q: 'Peut-on doubler les palettes dans un conteneur 40 pieds ?', a: 'Oui si elles sont gerbables et que deux palettes tiennent dans 2,39 m de hauteur (environ 1,19 m chacune, plateau compris), ou 2,69 m dans un 40 pieds High Cube (environ 1,34 m chacune), dans la limite de la charge utile de 26,5 t.' },
+      { q: 'Combien de palettes dans un camion 19 tonnes ?', a: `${f('porteur19', 'europe')} palettes Europe ou ${f('porteur19', 'iso-120x100')} palettes 120 × 100 au sol dans un porteur 19 t de 7,2 m de caisse.` },
+    ],
     hubNote: 'Dimensions intérieures types, jeu de manutention de 3 cm en longueur et 2 cm en largeur. Calcul : meilleur plan de chargement au sol (palettes en long, en travers ou mélangées).',
-    hubTitle: `Combien de palettes par camion et par conteneur ? Tableau complet | ${SITE_NAME}`,
+    hubTitle: `Combien de palettes dans un camion, une semi ou un conteneur ? Tableau | ${SITE_NAME}`,
     hubDesc: 'Nombre de palettes Europe, ISO 120 × 100, demi-palettes et US dans une semi-remorque, un porteur, un fourgon, un conteneur 20 ou 40 pieds et les semis US de 53 et 48 pieds, avec le plan de chargement.',
   },
   en: {
@@ -131,8 +146,23 @@ const T = {
     hubH1: 'How many pallets fit in a truck or a container?',
     hubIntro: 'Number of pallets on the floor (single tier) by vehicle and pallet type. Click a number to see the loading plan, the double-stacked figure and the maximum weight.',
     hubVehicle: 'Vehicle',
+    hubAnswerTitle: 'Quick answer',
+    hubAnswers: (f) => [
+      `53 ft dry van trailer: <b>${f('van53', 'us-48x40')}</b> standard 48 × 40 pallets turned (26 loaded straight), single tier.`,
+      `48 ft trailer: <b>${f('van48', 'us-48x40')}</b> pallets 48 × 40 · 26 ft box truck: <b>${f('box26', 'us-48x40')}</b>.`,
+      `40ft container: <b>${f('40ft', 'us-48x40')}</b> pallets 48 × 40 or ${f('40ft', 'europe')} Euro pallets · 20ft container: ${f('20ft', 'us-48x40')} or ${f('20ft', 'europe')}.`,
+      `13.6 m European semi-trailer: <b>${f('semi', 'europe')}</b> Euro pallets.`,
+      'Stackable pallets: double the count when two fit within the height and payload.',
+    ],
+    hubFaq: (f) => [
+      { q: 'How many pallets fit on a 53 ft trailer?', a: `26 standard 48 × 40 pallets loaded straight (two side by side, 48 in along the trailer), up to ${f('van53', 'us-48x40')} turned, single tier. Double that if the pallets are stackable and low enough, within the 45,000 lb payload.` },
+      { q: 'How many pallets fit in a 26 ft box truck?', a: `${f('box26', 'us-48x40')} standard 48 × 40 pallets on the floor of a 26 ft box truck (about 26 × 8 ft inside), within a payload of about 10,000 lb.` },
+      { q: 'How many pallets fit in a 40ft container?', a: `${f('40ft', 'us-48x40')} standard 48 × 40 pallets, ${f('40ft', 'europe')} Euro pallets or ${f('40ft', 'iso-120x100')} pallets of 1200 × 1000 on the floor, the same in a 40ft High Cube, which is 1 ft taller for double stacking.` },
+      { q: 'How many pallets fit in a 20ft container?', a: `${f('20ft', 'us-48x40')} standard 48 × 40 pallets or ${f('20ft', 'europe')} Euro pallets on the floor.` },
+      { q: 'How many pallets are in a full truckload?', a: `In the US, a full truckload is usually 26 pallets in a 53 ft trailer loaded straight (${f('van53', 'us-48x40')} turned), 52 if double stacked. In Europe, ${f('semi', 'europe')} Euro pallets in a 13.6 m semi-trailer.` },
+    ],
     hubNote: 'Typical internal dimensions, handling clearance of 30 mm lengthways and 20 mm widthways. Calculation: best floor layout (pallets lengthways, widthways or mixed).',
-    hubTitle: `How many pallets fit in a truck or container? Full table | ${SITE_NAME}`,
+    hubTitle: `How Many Pallets Fit on a Truck or in a Container? (53 ft, 26 ft, 40ft) | ${SITE_NAME}`,
     hubDesc: 'Number of US 48 × 40, Euro, 1200 × 1000 and half pallets in a 53 ft or 48 ft dry van, a 26 ft box truck, a 13.6 m semi-trailer, a rigid truck, a van and a 20ft or 40ft container, with the loading plan.',
   },
 };
@@ -189,8 +219,13 @@ export function pageShell({ lang = 'fr', path, title, description, structured = 
 </html>`;
 }
 
-export function ctaHtml(lang) {
-  const c = T[lang].cta;
+const CONTAINER_CTA = {
+  fr: ['/outils/plan-chargement-conteneur', 'Plan de chargement conteneur 3D →'],
+  en: ['/en/container-load-calculator', '3D container load calculator →'],
+};
+/** container : pages conteneur → bouton principal vers le plan de chargement conteneur. */
+export function ctaHtml(lang, container = false) {
+  const c = container ? { ...T[lang].cta, main: CONTAINER_CTA[lang] } : T[lang].cta;
   return `
   <div class="rounded-xl p-5 sm:p-6" style="background:#0F172A">
     <div class="font-bold text-xl text-white" style="font-family:'Bricolage Grotesque',sans-serif">${esc(c.title)}</div>
@@ -241,6 +276,16 @@ function pageFor(d, all, css, lang) {
       ? { q: `Why ${d.floor} and not ${straight} pallets?`, a: `Loaded straight (48 in along the trailer, two side by side), ${L.vArt} ${L.vName} takes ${straight} pallets. Turned (40 in along the trailer, 48 in across), it takes ${d.floor}, as long as the inside width is at least 96 in. LTL carriers usually count linear feet on straight loading.` }
       : { q: `Pourquoi ${d.floor} et non ${straight} palettes ?`, a: `Chargées droites (48 pouces dans le sens de la remorque, deux de front), ${L.vArt} ${L.vName} prend ${straight} palettes. Tournées (40 pouces dans le sens de la remorque, 48 en travers), elle en prend ${d.floor}, si la largeur intérieure atteint 96 pouces. Les transporteurs LTL comptent en général les pieds linéaires en chargement droit.` });
   }
+  // Conteneurs : questions propres à l'empotage (20 ou 40 pieds, High Cube, vrac ou palettes).
+  if (['20ft', '40ft', '40hc'].includes(v.id)) faq.push(...(lang === 'en' ? [
+    { q: '20ft or 40ft container?', a: 'A 40ft offers twice the volume (about 67 m³ / 2,390 ft³ vs 33 m³ / 1,170 ft³) for a similar payload. Heavy, dense goods often go in a 20ft, which reaches its weight limit first; light or bulky goods in a 40ft or 40ft High Cube.' },
+    { q: '40ft or 40ft High Cube?', a: 'Same floor, so the same number of pallets on a single tier. The High Cube is 30 cm (1 ft) taller inside (2.69 m / 8 ft 10 in): it often allows double stacking pallets that do not fit twice in a standard 40ft.' },
+    { q: 'Pallets or floor-loaded cartons?', a: 'Floor loading cartons without pallets usually fits 15 to 25 % more goods but takes longer to load and unload. Compare both in the free 3D container load calculator.' },
+  ] : [
+    { q: 'Conteneur 20 ou 40 pieds ?', a: 'Le 40 pieds offre deux fois plus de volume (environ 67 m³ contre 33 m³) pour une charge utile proche. Marchandise lourde et dense : souvent un 20 pieds, plein en poids avant d’être plein en volume. Marchandise légère ou volumineuse : un 40 pieds ou un 40 pieds High Cube.' },
+    { q: '40 pieds ou 40 pieds High Cube ?', a: 'Même plancher, donc le même nombre de palettes sur un niveau. Le High Cube a 30 cm de hauteur intérieure en plus (2,69 m) : il permet souvent de gerber des palettes qui ne tiennent pas deux fois dans un 40 pieds standard.' },
+    { q: 'Palettes ou cartons en vrac ?', a: 'Charger les cartons en vrac, sans palette, fait en général entrer 15 à 25 % de marchandise en plus, mais l’empotage et le dépotage sont plus longs. Comparez les deux dans le plan de chargement conteneur 3D gratuit.' },
+  ]));
   const h1 = t.h1(L);
   const sameVehicle = all.filter((x) => x.vehicle.id === v.id && x !== d);
   const samePallet = all.filter((x) => x.pallet.slug === d.pallet.slug && x !== d);
@@ -270,7 +315,7 @@ function pageFor(d, all, css, lang) {
       </table>
       <p class="text-xs text-slate-500 mt-2">${t.dimsNote}</p>
     </section>
-    ${ctaHtml(lang)}
+    ${ctaHtml(lang, ['20ft', '40ft', '40hc'].includes(v.id))}
     <section>
       <h2 class="font-bold text-xl mb-3">${t.faqTitle}</h2>
       ${faq.map((f) => `<details class="border border-slate-200 rounded-lg px-4 py-3 mb-2"><summary class="cursor-pointer font-medium">${esc(f.q)}</summary><p class="text-slate-600 text-sm mt-2">${esc(f.a)}</p></details>`).join('')}
@@ -304,9 +349,15 @@ function hubFor(all, css, lang) {
     vehicles.sort((a, b) => Number(US_IDS.has(b.vehicle.id)) - Number(US_IDS.has(a.vehicle.id)));
     pallets.sort((a, b) => Number(b.pallet.slug === 'us-48x40') - Number(a.pallet.slug === 'us-48x40'));
   }
+  const f = (vid, ps) => all.find((x) => x.vehicle.id === vid && x.pallet.slug === ps)?.floor ?? '—';
+  const faq = t.hubFaq(f);
   const cell = (vd, pd) => { const d = all.find((x) => x.vehicle.id === vd.vehicle.id && x.pallet.slug === pd.pallet.slug); return `<td class="px-2 py-2 text-center"><a class="underline font-semibold" href="${loc(d, lang).path}">${d.floor}</a></td>`; };
   const body = `
     <h1 class="font-bold text-3xl sm:text-4xl leading-tight" style="font-family:'Bricolage Grotesque',sans-serif">${t.hubH1}</h1>
+    <div class="rounded-xl border-2 p-5" style="border-color:#2563EB;background:#EFF6FF">
+      <div class="text-sm text-slate-600 mb-1">${t.hubAnswerTitle}</div>
+      <ul class="space-y-1 text-slate-800">${t.hubAnswers(f).map((x) => `<li>${x}</li>`).join('')}</ul>
+    </div>
     <p class="text-slate-600">${t.hubIntro}</p>
     <div class="overflow-x-auto rounded-xl border border-slate-200">
       <table class="w-full text-sm">
@@ -315,8 +366,14 @@ function hubFor(all, css, lang) {
       </table>
     </div>
     <p class="text-xs text-slate-500">${t.hubNote}</p>
-    ${ctaHtml(lang)}`;
-  const structured = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    ${ctaHtml(lang)}
+    <section>
+      <h2 class="font-bold text-xl mb-3">${t.faqTitle}</h2>
+      ${faq.map((x) => `<details class="border border-slate-200 rounded-lg px-4 py-3 mb-2"><summary class="cursor-pointer font-medium">${esc(x.q)}</summary><p class="text-slate-600 text-sm mt-2">${esc(x.a)}</p></details>`).join('')}
+    </section>`;
+  const structured = [
+    { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, mainEntity: faq.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE + (lang === 'en' ? '/en' : '/') },
     { '@type': 'ListItem', position: 2, name: t.crumb, item: SITE + t.hub.path },
   ] }];

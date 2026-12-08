@@ -43,6 +43,21 @@ export const LDM_SECTIONS = [
   { h: 'Estimation ou calcul réel ?', p: 'L’estimation instantanée suppose que rien n’est gerbé. Le calcul 3D place réellement les unités dans le véhicule : gerbage, rotation, poids maxi et hauteur. C’est ce résultat qui sert à vérifier une facture transport ou à choisir le bon véhicule.' },
 ];
 
+export const CONTAINER_FAQ = [
+  { q: 'Combien de palettes dans un conteneur 20 ou 40 pieds ?', a: 'Au sol, sur un seul niveau : 11 palettes Europe (120 × 80) ou 9 palettes ISO 120 × 100 dans un 20 pieds ; 25 palettes Europe ou 22 ISO dans un 40 pieds ou un 40 pieds High Cube. Le High Cube a la même surface au sol, mais 30 cm de hauteur en plus.' },
+  { q: 'Peut-on gerber (doubler) les palettes dans un conteneur 40 pieds ?', a: 'Oui si les palettes sont gerbables et que deux palettes superposées tiennent dans la hauteur intérieure : 2,39 m dans un 40 pieds standard (environ 1,19 m par palette, plateau compris), 2,69 m dans un 40 pieds High Cube (environ 1,34 m). On double alors le nombre de palettes, dans la limite de la charge utile.' },
+  { q: 'Quel poids maximum dans un conteneur ?', a: 'Environ 28 t de charge utile pour un 20 pieds et 26,5 t pour un 40 pieds ou un 40 pieds HC (valeurs types, voir la plaque CSC du conteneur). En pratique, la limite routière du pays de pré ou post-acheminement est souvent plus basse : vérifiez-la avec votre transitaire.' },
+  { q: '20 pieds ou 40 pieds : lequel choisir ?', a: 'Le 40 pieds offre deux fois plus de volume (67 m³ contre 33 m³) pour une charge utile proche. Marchandise lourde et dense (métal, carrelage, liquides) : souvent un 20 pieds, plein en poids avant d’être plein en volume. Marchandise légère ou volumineuse : un 40 pieds ou un 40 pieds High Cube.' },
+  { q: 'Palettes ou cartons en vrac dans un conteneur ?', a: 'Charger les cartons en vrac, sans palette, remplit mieux le conteneur (souvent 15 à 25 % de colis en plus) mais rallonge l’empotage et le dépotage. Les palettes accélèrent la manutention et protègent mieux la marchandise. L’outil calcule les deux : saisissez des palettes, des cartons, ou un mélange.' },
+  { q: 'L’outil est-il gratuit ?', a: 'Oui, gratuit et sans inscription. Le calcul se fait dans votre navigateur.' },
+];
+
+export const CONTAINER_SECTIONS = [
+  { h: 'Dimensions intérieures des conteneurs maritimes', p: 'Conteneur 20 pieds : 5,90 × 2,35 × 2,39 m, environ 33 m³, charge utile 28 t. Conteneur 40 pieds : 12,03 × 2,35 × 2,39 m, environ 67 m³, 26,5 t. Conteneur 40 pieds High Cube : 12,03 × 2,35 × 2,69 m, environ 76 m³, 26,5 t. Ouverture des portes : environ 2,34 m de large et 2,28 m de haut (2,58 m en High Cube). Valeurs types : elles varient légèrement selon l’armateur.' },
+  { h: 'Comment faire un plan d’empotage', p: 'Listez vos palettes et cartons (dimensions, poids, quantité), indiquez ce qui peut être gerbé ou tourné, puis choisissez le conteneur. L’outil place les unités du fond vers les portes, en respectant la hauteur, le poids maximal et l’empilage, et affiche le taux de remplissage en volume et en poids. Si tout ne rentre pas, comparez en un clic avec un conteneur plus grand.' },
+  { h: 'Repères pour remplir un conteneur', p: 'Mettez les colis lourds au sol et répartis sur la longueur, les plus légers au-dessus. Calez les vides pour éviter que la charge bouge en mer (sacs de calage, bois). Gardez un peu de marge en hauteur pour la manutention au chariot. Pour un même nombre de palettes au sol, le High Cube permet souvent de gerber des palettes qui ne passent pas dans un 40 pieds standard.' },
+];
+
 export const FREIGHT_FAQ = [
   { q: 'Qu’est-ce que la classe de fret NMFC ?', a: 'Aux États-Unis, le transport en groupage (LTL) est tarifé selon une classe de fret de 50 à 400 définie par la NMFC (National Motor Freight Classification). Plus la classe est élevée, plus le prix aux 100 lb est cher. Pour la plupart des marchandises, la classe dépend de la densité de l’envoi.' },
   { q: 'Comment calcule-t-on la densité ?', a: 'Densité (lb/ft³) = poids total en livres ÷ volume total en pieds cubes. Volume d’une unité = longueur × largeur × hauteur en pouces ÷ 1 728, palette comprise. Exemple : palette 48 × 40 × 48 in de 500 lb = 53,3 ft³, soit 9,4 lb/ft³ et la classe 100.' },
@@ -76,13 +91,34 @@ export const TOOL_PAGES = [
     articles: ['plan-de-chargement-camion', 'repartition-des-charges-camion', 'arrimage-des-charges', 'controle-factures-transport'],
   },
   {
+    id: 'plan-chargement-conteneur',
+    ownH1: true, // la page React affiche déjà son <h1>
+    name: 'Plan de chargement conteneur',
+    title: 'Plan de chargement conteneur 3D gratuit : 20, 40 et 40 pieds HC | Atelier Logistique',
+    description: 'Calculez gratuitement le plan de chargement de votre conteneur 20, 40 ou 40 pieds High Cube : palettes et cartons en 3D, gerbage, poids maximum, taux de remplissage. Sans inscription.',
+    h1: 'Plan de chargement conteneur 3D',
+    intro: 'Combien de palettes et de cartons dans votre conteneur ? Choisissez 20, 40 ou 40 pieds HC : le plan d’empotage se calcule en 3D.',
+    features: [
+      'Plan d’empotage 3D d’un conteneur 20 pieds, 40 pieds ou 40 pieds High Cube, ou de dimensions personnalisées.',
+      'Palettes et cartons mélangés, gerbage, rotation, poids maximum et charge utile.',
+      'Taux de remplissage en volume et en poids, comparaison 20 / 40 / 40 HC en un clic.',
+      'Import Excel / CSV de la liste de colisage, fiche imprimable pour l’empotage.',
+    ],
+    sections: CONTAINER_SECTIONS,
+    faq: CONTAINER_FAQ,
+    summary: 'Conteneur 20 pieds : 5,90 × 2,35 × 2,39 m, 33 m³, 11 palettes Europe ou 9 palettes 120 × 100 au sol. Conteneur 40 pieds : 12,03 × 2,35 × 2,39 m, 67 m³, 25 palettes Europe ou 22 palettes 120 × 100. 40 pieds High Cube : même sol, 2,69 m de haut, 76 m³. Gerber double le nombre de palettes si la hauteur et la charge utile (26,5 à 28 t) le permettent. Calcul 3D gratuit sur Atelier Logistique.',
+    updated: '2026-12-08',
+    related: ['optimiseur-chargement', 'pallet', 'metre-plancher'],
+    articles: ['plan-de-chargement-camion', 'arrimage-des-charges'],
+  },
+  {
     id: 'metre-plancher',
     ownH1: true, // la page React affiche déjà son <h1>
     name: 'Calcul du mètre plancher',
-    title: 'Calcul du mètre plancher gratuit : calculateur MPL camion | Atelier Logistique',
+    title: 'Calcul du mètre plancher (MPL) : formule et calculateur gratuit | Atelier Logistique',
     description: 'Calculez gratuitement les mètres plancher (MPL / LDM) de vos palettes et colis : formule, palette EUR = 0,4 m, gerbage, taux de remplissage d’une semi de 13,6 m et plan 3D.',
     h1: 'Calcul du mètre plancher',
-    intro: 'Combien de mètres plancher pour vos palettes et colis ? Estimation immédiate, puis calcul réel en 3D avec le gerbage.',
+    intro: 'Mètres plancher = longueur × largeur ÷ 2,40 (palette Europe = 0,4 MPL, semi-remorque = 13,6 MPL). Estimation immédiate, puis calcul réel en 3D avec le gerbage.',
     features: [
       'Mètres plancher, part d’une semi-remorque de 13,6 m et nombre de camions.',
       'Estimation instantanée sans gerbage, puis calcul 3D réel avec gerbage, rotation et poids.',
@@ -120,7 +156,7 @@ export const TOOL_PAGES = [
     id: 'pallet',
     ownH1: true, // la page React affiche déjà son <h1>
     name: 'Palettisation 3D',
-    title: 'Calcul de palettisation 3D gratuit : plan de palette EUR | Atelier Logistique',
+    title: 'Logiciel de palettisation gratuit en ligne : plan de palettisation 3D | Atelier Logistique',
     description: 'Combien de cartons par palette ? Calculez votre plan de palettisation EUR, EUR3 ou sur mesure : palettes complètes et mixtes en 3D, puis chargement du camion en un clic.',
     h1: 'Palettisation 3D',
     intro: 'Préparez vos palettes complètes et mixtes, puis chargez-les dans le camion en un clic.',

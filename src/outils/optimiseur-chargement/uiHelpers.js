@@ -94,6 +94,26 @@ export function exampleRowsUS() {
   ];
 }
 
+/** Exemple « conteneur export » (page Plan de chargement conteneur) : un seul destinataire, palettes + cartons. */
+export function exampleRowsContainer() {
+  const r = (reference, quantity, length, width, height, weight, pallet, destination) => ({
+    id: newRowId(), reference, quantity, length, width, height, weight,
+    rotationMode: pallet ? 'HORIZONTAL' : 'FULL', stackable: !pallet, floorOnly: pallet, stop: 1, destination,
+  });
+  if (imperial()) {
+    return [
+      r('PALLET-GMA', 8, IN(48), IN(40), IN(55), LB(1300), true, 'ROTTERDAM'),
+      r('CASE-24x16x16', 160, IN(24), IN(16), IN(16), LB(26), false, 'ROTTERDAM'),
+      r('CASE-32x24x20', 50, IN(32), IN(24), IN(20), LB(40), false, 'ROTTERDAM'),
+    ];
+  }
+  return [
+    r('PALETTE-ISO-120x100', 8, 120, 100, 140, 600, true, 'MONTREAL'),
+    r('CARTON-60x40x40', 180, 60, 40, 40, 12, false, 'MONTREAL'),
+    r('CARTON-80x60x50', 60, 80, 60, 50, 18, false, 'MONTREAL'),
+  ];
+}
+
 export function exampleRows() {
   if (imperial()) return exampleRowsUS();
   // Tournée de démonstration : 5 arrêts en Île-de-France (arrêt 1 = livré en premier).
