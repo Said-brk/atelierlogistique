@@ -24,7 +24,7 @@ import { LOADING_DEFAULTS } from './constants/engine-config';
 import { analyzeBalance, defaultAxleProfile, DEFAULT_LASHING, shiftPlaced, suggestShift } from './engine/balance';
 import { useOptimizer } from './useOptimizer';
 import {
-  emptyRow, exampleRows, rowsAreValid, coerceField,
+  emptyRow, exampleRows, exampleRowsContainer, rowsAreValid, coerceField,
   rowsToDefinitions, cmToMm, refColor,
   formatM3, formatKg, formatPct, mm3ToM3,
   newRowId,
@@ -66,7 +66,7 @@ import EditPanel from './manual/EditPanel';
 import WallSteps from './print/WallSteps';
 import { homeHref } from '../../shared/i18n/paths';
 import GuidedTour from '../../shared/tour/GuidedTour';
-import { mToL, cmToDim, dimToCm, kgToW, wToKg, m3ToV, imperial, ldmToU, ldmUnit } from '../../shared/units/units';
+import { mToL, cmToDim, dimToCm, kgToW, wToKg, m3ToV, imperial, ldmToU, ldmUnit, lengthUnit, fmtWeight } from '../../shared/units/units';
 import { wU, lU, dU, vU } from './uiHelpers';
 import { SignupNudge } from '../../shared/account/SignupPrompt';
 
@@ -129,6 +129,50 @@ function LdmHeadline({ floor, fmt1, computed, running, onCompute, canCompute }) 
     </div>
   );
 }
+/** Pages dédiées de l'outil (hors Espace) : texte, exemple et réglages propres. */
+const LANDINGS = ['metre-plancher', 'plan-chargement-conteneur'];
+const CONTAINER_IDS = ['20ft', '40ft', '40hc'];
+const CONTAINER_CHIPS = [['20ft', N_('20 pieds')], ['40ft', N_('40 pieds')], ['40hc', N_('40 pieds HC')]];
+
+/**
+ * Page « Plan de chargement conteneur » : choix 20' / 40' / 40' HC et résultat mis en avant
+ * (colis chargés, volume et poids utilisés) au-dessus de l'outil.
+ */
+function ContainerHeadline({ containerId, container, result, onPick, running, onCompute, canCompute }) {
+  const pct = (v) => `${Math.round((v ?? 0) * 100)} %`;
+  return (
+    <div className="mt-4 rounded-xl border px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-3" style={{ borderColor: '#BFDBFE', background: BLUE_LIGHT }} data-testid="container-headline">
+      <div className="flex gap-1.5 flex-wrap">
+        {CONTAINER_CHIPS.map(([id, label]) => (
+          <button key={id} onClick={() => id !== containerId && onPick(id)}
+            className="px-3 py-2 rounded-lg font-jetbrains text-xs font-semibold border transition"
+            style={id === containerId ? { background: BLUE, color: '#fff', borderColor: BLUE } : { background: '#fff', color: '#334155', borderColor: '#CBD5E1' }}>
+            {tr(label)}
+          </button>
+        ))}
+      </div>
+      <div className="flex-1 text-sm text-slate-600 leading-snug">
+        {result ? (
+          <div className="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
+            <span><span className="font-bricolage font-bold text-2xl" style={{ color: BLUE }} data-testid="container-packed">{result.packedItems}</span> / {result.totalItems} {tr('colis chargés')}</span>
+            <span className="font-jetbrains text-xs">{tr('Volume')} <b>{pct(result.volumeUtilization)}</b></span>
+            {result.weightUtilization != null && <span className="font-jetbrains text-xs">{tr('Poids')} <b>{pct(result.weightUtilization)}</b></span>}
+            {result.unpackedCount > 0 && <span className="text-xs" style={{ color: '#B45309' }}>{tr('{n} colis ne rentrent pas : essayez un conteneur plus grand.', { n: result.unpackedCount })}</span>}
+          </div>
+        ) : (
+          <div>{tr('Intérieur {d} · charge utile {w}', { d: `${fmtM(container.length)} × ${fmtM(container.width)} × ${fmtM(container.height)} ${lengthUnit()}`, w: container.maxWeight ? fmtWeight(container.maxWeight) : '—' })}</div>
+        )}
+      </div>
+      {!result && (
+        <button onClick={onCompute} disabled={!canCompute || running}
+          className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-bricolage font-semibold text-white text-sm disabled:opacity-50" style={{ background: BLUE }}>
+          {running ? <Loader2 size={15} className="animate-spin" /> : null}{tr('Calculer le plan du conteneur')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const BAL_COLORS = { ok: '#15803D', warn: '#B45309', over: '#B91C1C' };
 const BAL_BG = { ok: '#F0FDF4', warn: '#FFFBEB', over: '#FEF2F2' };
 const BAL_LABEL = { ok: N_('Conforme'), warn: N_('À surveiller'), over: N_('Hors limites') };
@@ -496,9 +540,14 @@ function Kpi({ label, value, sub }) {
  *              et s'ajoutent aux autres lignes au lieu de tout remplacer.
  * Sans workspace : page publique (barre d'outil, en-tête SEO, FAQ).
  */
-/** page : 'optimiseur-chargement' (défaut) ou 'metre-plancher' (même outil, présenté pour le calcul du mètre plancher). */
+/**
+ * page : 'optimiseur-chargement' (défaut), 'metre-plancher' (même outil, présenté pour le calcul du mètre plancher)
+ * ou 'plan-chargement-conteneur' (même outil, ouvert sur un conteneur 40' HC, exemple export).
+ */
 export default function LoadOptimizer({ onBack, workspace = null, page = 'optimiseur-chargement' }) {
-  const ldmPage = page === 'metre-plancher' && !workspace;
+  const landing = !workspace && LANDINGS.includes(page) ? page : null;
+  const ldmPage = landing === 'metre-plancher';
+  const ctrPage = landing === 'plan-chargement-conteneur';
   const embedded = !!workspace;
   // Espace : chargement envoyé au quai / chargé → saisie, flotte et plan figés (message affiché), rouvrir pour modifier.
   const locked = workspace?.locked ?? null;
@@ -506,15 +555,16 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const draft = useLocalDraft('al.draft.chargement', !workspace);
   const init = (workspace ?? draft)?.initial ?? {};
   const lang = getCurrentLang();
-  const seo = (lang === 'en' ? toolSeoEn(ldmPage ? page : 'optimiseur-chargement') : toolSeo(ldmPage ? page : 'optimiseur-chargement'))
+  const seo = (lang === 'en' ? toolSeoEn(landing ?? 'optimiseur-chargement') : toolSeo(landing ?? 'optimiseur-chargement'))
     ?? toolSeo('optimiseur-chargement');
   useDocumentMeta(embedded ? null : seo.title, seo.description);
 
-  const [rows, setRows] = useState(() => (Array.isArray(init.rows) ? init.rows : exampleRows()));
+  const firstExample = () => (ctrPage ? exampleRowsContainer() : exampleRows());
+  const [rows, setRows] = useState(() => (Array.isArray(init.rows) ? init.rows : firstExample()));
   // Espace : véhicules, supports d'essieux et arrimage de l'entreprise (Paramètres › Tables de référence).
   const refs = workspace?.references ?? null;
   const vehicleList = useMemo(() => (refs ? refs.vehicles.filter((v) => v.active).map((v) => v.container) : publicPresets(imperial())), [refs]);
-  const [containerId, setContainerId] = useState(init.containerId
+  const [containerId, setContainerId] = useState(ctrPage ? (CONTAINER_IDS.includes(init.containerId) ? init.containerId : '40hc') : init.containerId
     ?? (refs ? ((vehicleList.find((c) => c.id === 'semi') ?? vehicleList[0])?.id ?? 'custom') : defaultPresetId(imperial())));
   // Véhicule choisi dans les tables de référence : copie enregistrée avec le chargement (plan figé au quai
   // = dimensions du moment, même si la table change ensuite).
@@ -541,7 +591,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const { run, reset, restore, result: rawResult, status } = useOptimizer();
 
   // Mode véhicule : 'single' = standard (l'utilisateur choisit) ; 'fleet' = l'outil propose la flotte.
-  const [vehicleMode, setVehicleMode] = useState(init.vehicleMode ?? 'single');
+  const [vehicleMode, setVehicleMode] = useState(ctrPage ? 'single' : init.vehicleMode ?? 'single');
   // Flotte reçue avec le chargement (API) : prioritaire sur les véhicules mémorisés dans ce navigateur.
   const [fleetVehicles, setFleetVehicles] = useState(() => (Array.isArray(init.fleetVehicles) ? init.fleetVehicles
     : refs ? refs.vehicles.filter((v) => v.active).map((v) => ({ container: v.container, cost: v.cost, enabled: v.inFleet }))
@@ -804,7 +854,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   };
   const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); if (status !== 'idle') reset(); };
   const addRow = () => setRows((rs) => [...rs, emptyRow()]);
-  const loadExample = () => { setGoodsOpen(true); setRows(exampleRows()); setExcludedStops([]); reset(); track('load_optimizer_example_clicked'); };
+  const loadExample = () => { setGoodsOpen(true); setRows(firstExample()); setExcludedStops([]); reset(); track('load_optimizer_example_clicked'); };
 
   const flashImport = (type, text, ms = 6000) => { setImportMsg({ type, text }); setTimeout(() => setImportMsg(null), ms); };
 
@@ -1098,9 +1148,11 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
 
       {/* En-tête SEO */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-1 sm:pb-2">
-        <h1 className="font-bricolage font-bold text-2xl md:text-3xl text-slate-900">{ldmPage ? seo.h1 : tr('Optimiseur de chargement 3D')}</h1>
-        <p className="text-slate-600 mt-1 text-sm sm:text-base">{ldmPage ? seo.intro : tr('Optimisez le remplissage de vos camions et conteneurs en quelques secondes.')}</p>
+        <h1 className="font-bricolage font-bold text-2xl md:text-3xl text-slate-900">{landing ? seo.h1 : tr('Optimiseur de chargement 3D')}</h1>
+        <p className="text-slate-600 mt-1 text-sm sm:text-base">{landing ? seo.intro : tr('Optimisez le remplissage de vos camions et conteneurs en quelques secondes.')}</p>
         {ldmPage && <LdmHeadline floor={headerFloor} fmt1={fmt1} computed={!!(result || fleetPlan)} running={status === 'running' || fleetStatus === 'running'} onCompute={optimize} canCompute={valid} />}
+        {ctrPage && <ContainerHeadline containerId={containerId} container={container} result={status === 'done' ? result : null}
+          onPick={(id) => { setContainerId(id); setPickedVehicle(true); reset(); }} running={status === 'running'} onCompute={optimize} canCompute={valid} />}
       </div>
       </>)}
 
@@ -1770,7 +1822,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
 
       {/* Contenu SEO, replié par défaut */}
       {!embedded && <SeoFold>
-        {ldmPage && (seo.sections ?? []).map((x) => (
+        {landing && (seo.sections ?? []).map((x) => (
           <section key={x.h}>
             <h2 className="font-bricolage font-bold text-xl text-slate-900 mb-2">{x.h}</h2>
             <p className="text-slate-600 leading-relaxed">{x.p}</p>
@@ -1793,7 +1845,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
         <section>
           <h2 className="font-bricolage font-bold text-xl text-slate-900 mb-3">{tr('Questions fréquentes')}</h2>
           <div className="space-y-3">
-            {(ldmPage ? seo.faq : faqOf(lang)).map((f) => (
+            {(landing ? seo.faq : faqOf(lang)).map((f) => (
               <details key={f.q} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
                 <summary className="font-jetbrains text-sm text-slate-800 cursor-pointer">{f.q}</summary>
                 <p className="text-slate-600 text-sm mt-2 leading-relaxed">{f.a}</p>

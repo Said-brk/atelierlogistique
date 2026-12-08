@@ -527,6 +527,12 @@ const en: Record<string, string> = {
   "Semi US 48 pieds (dry van)": "48 ft dry van",
   "Camion porteur US 26 pieds": "26 ft box truck",
   "Fourgon US (cargo van)": "Cargo van",
+  "20 pieds": "20 ft",
+  "40 pieds": "40 ft",
+  "40 pieds HC": "40 ft HC",
+  "{n} colis ne rentrent pas : essayez un conteneur plus grand.": "{n} units do not fit: try a bigger container.",
+  "Intérieur {d} · charge utile {w}": "Inside {d} · payload {w}",
+  "Calculer le plan du conteneur": "Calculate the container plan",
 };
 
 export default en;

@@ -73,8 +73,42 @@ export const FREIGHT_FAQ_EN = [
   { q: 'Is the calculator free?', a: 'Yes, free with no sign-up, and it runs in your browser. The class shown comes from the density scale: check your commodity’s NMFC item number.' },
 ];
 
+export const CONTAINER_FAQ_EN = [
+  { q: 'How many pallets fit in a 20ft or 40ft container?', a: 'On the floor, single tier: 11 Euro pallets (1200 × 800) or 9 pallets of 1200 × 1000 or US 48 × 40 in a 20ft; 25 Euro pallets, 22 pallets of 1200 × 1000 or 20 US 48 × 40 pallets in a 40ft or 40ft High Cube. The High Cube has the same floor but 30 cm (1 ft) more height.' },
+  { q: 'Can you double stack pallets in a 40ft container?', a: 'Yes, if the pallets are stackable and two of them fit in the inside height: 2.39 m (94 in) in a standard 40ft, so about 1.19 m (47 in) per pallet including the deck, and 2.69 m (106 in) in a 40ft High Cube, about 1.34 m (53 in). You then double the pallet count, within the payload.' },
+  { q: 'What is the maximum weight in a container?', a: 'About 28 t (61,700 lb) payload for a 20ft and 26.5 t (58,400 lb) for a 40ft or 40ft HC (typical values, see the container’s CSC plate). Road limits for the inland leg are often lower: in the US, about 44,000 lb of cargo in a 40ft on a standard chassis. Check with your forwarder.' },
+  { q: '20ft or 40ft: which container should I choose?', a: 'A 40ft offers twice the volume (67 m³ / 2,390 ft³ vs 33 m³ / 1,170 ft³) for a similar payload. Heavy, dense goods (metal, tiles, liquids) often go in a 20ft, which reaches its weight limit before it is full. Light or bulky goods go in a 40ft or 40ft High Cube.' },
+  { q: 'Pallets or floor-loaded cartons in a container?', a: 'Floor loading cartons without pallets fills the container better (often 15 to 25 % more cartons) but takes longer to load and unload. Pallets speed up handling and protect the goods. The calculator handles both: enter pallets, cartons, or a mix.' },
+  { q: 'Is the container load calculator free?', a: 'Yes, free with no sign-up. It runs in your browser.' },
+];
+
+export const CONTAINER_SECTIONS_EN = [
+  { h: 'Shipping container inside dimensions', p: '20ft container: 5.90 × 2.35 × 2.39 m (19 ft 4 in × 7 ft 8 in × 7 ft 10 in), about 33 m³ (1,170 ft³), 28 t payload. 40ft container: 12.03 × 2.35 × 2.39 m (39 ft 6 in × 7 ft 8 in × 7 ft 10 in), about 67 m³ (2,390 ft³), 26.5 t. 40ft High Cube: 12.03 × 2.35 × 2.69 m (8 ft 10 in high), about 76 m³ (2,690 ft³), 26.5 t. Typical values: they vary slightly by carrier.' },
+  { h: 'How to plan a container load', p: 'List your pallets and cartons (dimensions, weight, quantity), say what can be stacked or turned, then pick the container. The calculator places units from the front wall to the doors, within the height, payload and stacking rules, and shows volume and weight utilization. If everything does not fit, compare with a bigger container in one click.' },
+  { h: 'Tips to load a container', p: 'Put heavy units on the floor and spread along the length, lighter ones on top. Fill voids (dunnage bags, timber) so the load cannot shift at sea. Keep some headroom for forklift handling. For the same floor count, a High Cube often lets you double stack pallets that do not fit twice in a standard 40ft.' },
+];
+
 /** Outils disponibles en anglais (mêmes id que TOOL_PAGES). */
 export const TOOL_PAGES_EN = [
+  {
+    id: 'plan-chargement-conteneur',
+    path: '/en/container-load-calculator',
+    name: 'Container load calculator',
+    title: `Free 3D Container Load Calculator: 20ft, 40ft & 40ft High Cube | ${SITE_NAME}`,
+    description: 'Free 3D container load calculator: plan pallets and cartons in a 20ft, 40ft or 40ft High Cube container, with stacking, payload and fill rate. No sign-up.',
+    h1: 'Container load calculator 3D',
+    intro: 'How many pallets and cartons fit in your container? Pick a 20ft, 40ft or 40ft HC and get the 3D load plan.',
+    features: [
+      '3D load plan for a 20ft, 40ft or 40ft High Cube container, or custom dimensions.',
+      'Mixed pallets and cartons, stacking, rotation, maximum weight and payload.',
+      'Volume and weight utilization, compare 20ft / 40ft / 40ft HC in one click.',
+      'Excel / CSV packing list import, printable loading sheet.',
+    ],
+    sections: CONTAINER_SECTIONS_EN,
+    faq: CONTAINER_FAQ_EN,
+    summary: '20ft container: 5.90 × 2.35 × 2.39 m, 33 m³ (1,170 ft³), 11 Euro pallets or 9 US 48 × 40 pallets on the floor. 40ft container: 12.03 × 2.35 × 2.39 m, 67 m³ (2,390 ft³), 25 Euro pallets or 20 US 48 × 40 pallets. 40ft High Cube: same floor, 2.69 m (8 ft 10 in) high, 76 m³. Double stacking doubles the count when height and payload (26.5 to 28 t) allow. Free 3D calculator on Atelier Logistique.',
+    updated: '2026-12-08',
+  },
   {
     id: 'classe-fret',
     path: '/en/freight-class-calculator',
@@ -97,7 +131,7 @@ export const TOOL_PAGES_EN = [
     id: 'optimiseur-chargement',
     path: '/en/truck-load-planner',
     name: '3D truck load planner',
-    title: `Free 3D truck load planner: semi-trailer & container loading plan | ${SITE_NAME}`,
+    title: `Free 3D Truck Loading Calculator & Load Planner (trailers, containers) | ${SITE_NAME}`,
     description: 'Free online 3D load planner for semi-trailers and 20ft / 40ft containers: pallets and cartons, multi-drop routes, stacking, axle loads, lashing straps. No sign-up.',
     h1: '3D truck load planner',
     intro: 'Plan how your pallets and cartons fit in a semi-trailer or a shipping container, in 3D, in seconds. Free, no sign-up, your data stays in your browser.',
@@ -117,10 +151,10 @@ export const TOOL_PAGES_EN = [
     id: 'metre-plancher',
     path: '/en/loading-meter-calculator',
     name: 'Loading meter calculator',
-    title: `Free loading meter calculator (LDM) for trucks | ${SITE_NAME}`,
+    title: `Loading Meter Calculator (LDM): Formula & Free Calculator | ${SITE_NAME}`,
     description: 'Free loading meter (LDM) calculator for pallets and cartons: formula, Euro pallet = 0.4 m, stacking, share of a 13.6 m semi-trailer and 3D load plan. No sign-up.',
     h1: 'Loading meter calculator',
-    intro: 'How many loading meters do your pallets and cartons take? Instant estimate, then the real 3D calculation with stacking.',
+    intro: 'Loading meters = length × width ÷ 2.40 (Euro pallet = 0.4 LDM, full semi-trailer = 13.6 LDM). Instant estimate, then the real 3D calculation with stacking.',
     features: [
       'Loading meters, share of a 13.6 m semi-trailer and number of trucks.',
       'Instant estimate without stacking, then a real 3D calculation with stacking, rotation and payload.',
@@ -136,7 +170,7 @@ export const TOOL_PAGES_EN = [
     id: 'pallet',
     path: '/en/palletizing-calculator',
     name: '3D pallet calculator',
-    title: `Free 3D pallet calculator: palletizing plan for Euro & 1200 × 1000 pallets | ${SITE_NAME}`,
+    title: `Free 3D Pallet Calculator & Palletizing Software (48 × 40, Euro pallets) | ${SITE_NAME}`,
     description: 'How many cartons per pallet? Free 3D palletizing calculator: full and mixed pallets, Euro, 1200 × 1000 or custom pallets, then load the truck in one click. No sign-up.',
     h1: '3D pallet calculator',
     intro: 'Turn your cartons into optimized pallets — full and mixed — then send them to the truck load planner in one click.',
