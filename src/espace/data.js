@@ -667,10 +667,12 @@ export async function exportMyData(user) {
       loadings: await all('shipment_loadings', o.id),
     });
   }
+  const { data: survey } = await sb.from('feedback_surveys').select('*').eq('user_id', user.id).maybeSingle();
   return {
     exported_at: new Date().toISOString(),
     account: { id: user.id, email: user.email, created_at: user.created_at, last_sign_in_at: user.last_sign_in_at, providers: user.app_metadata?.providers ?? [], profile: user.user_metadata ?? {} },
     organizations,
+    feedback_survey: survey ?? null,
   };
 }
 

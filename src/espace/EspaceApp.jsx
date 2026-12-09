@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
-import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText } from 'lucide-react';
+import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText, MessageSquareHeart } from 'lucide-react';
 import { EspaceProvider, useEspace } from './useEspace';
 import { I18nProvider, useT } from '../shared/i18n/I18nProvider.jsx';
 import { N_ } from '../shared/i18n/core';
@@ -30,6 +30,9 @@ import CarrierInvoices from './pages/CarrierInvoices';
 import CarrierInvoiceEditor from './pages/CarrierInvoiceEditor';
 import { ToolsHome, ToolInApp } from './pages/ToolsPages';
 import { TOOL_GROUPS } from './tools';
+import FeedbackPrompt from './feedback/FeedbackSurvey';
+import FeedbackAdmin from './feedback/FeedbackAdmin';
+import { isAppAdmin } from './feedback/feedbackData';
 
 /** Sections de la barre de gauche (les outils et les paramètres sont ajoutés par Sidebar). */
 const NAV = [
@@ -108,7 +111,7 @@ function Logo() {
 const COLLAPSE_KEY = 'al.espace.sidebar.collapsed';
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };
 
-function Sidebar({ onNavigate, collapsed = false, onToggle = null }) {
+function Sidebar({ onNavigate, collapsed = false, onToggle = null, admin = false }) {
   const { org, orgs, setOrgId, user } = useEspace();
   const t = useT();
   const navigate = useNavigate();
@@ -168,6 +171,11 @@ function Sidebar({ onNavigate, collapsed = false, onToggle = null }) {
       </nav>
 
       <div className={`py-3 border-t border-white/10 space-y-1 ${collapsed ? 'px-2' : 'px-3'}`}>
+        {admin && (
+          <NavLink to="/app/retours" onClick={onNavigate} title={collapsed ? t('Retours utilisateurs') : undefined} className={linkCls(collapsed)}>
+            <MessageSquareHeart size={17} /> {!collapsed && t('Retours utilisateurs')}
+          </NavLink>
+        )}
         <NavLink to="/app/parametres" onClick={onNavigate} title={collapsed ? t('Paramètres') : undefined} className={linkCls(collapsed)}>
           <Settings size={17} /> {!collapsed && t('Paramètres')}
         </NavLink>
@@ -356,6 +364,9 @@ function Shell() {
   const toggle = () => setCollapsed((c) => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* stockage indisponible */ } return !c; });
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); }, [pathname]);
+  // Administrateur du site : page « Retours utilisateurs » (null = vérification en cours).
+  const [admin, setAdmin] = useState(null);
+  useEffect(() => { isAppAdmin().then(setAdmin).catch(() => setAdmin(false)); }, []);
   useEffect(() => {
     const robots = document.querySelector('meta[name="robots"]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }));
     robots.setAttribute('content', 'noindex, nofollow');
@@ -364,7 +375,7 @@ function Shell() {
     <div className="min-h-screen bg-slate-50" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       {/* Ordinateur : barre fixe à gauche */}
       <aside className={`hidden lg:block fixed inset-y-0 left-0 z-30 print:hidden transition-[width] duration-200 ${collapsed ? 'w-16' : 'w-60'}`}>
-        <Sidebar collapsed={collapsed} onToggle={toggle} />
+        <Sidebar collapsed={collapsed} onToggle={toggle} admin={!!admin} />
       </aside>
       {/* Mobile : barre du haut + tiroir */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 print:hidden" style={{ background: '#0F172A' }}>
@@ -373,7 +384,7 @@ function Shell() {
       </div>
       {open && (
         <div className="lg:hidden fixed inset-0 z-40 flex">
-          <div className="w-72 max-w-[85%] h-full shadow-2xl"><Sidebar onNavigate={() => setOpen(false)} /></div>
+          <div className="w-72 max-w-[85%] h-full shadow-2xl"><Sidebar onNavigate={() => setOpen(false)} admin={!!admin} /></div>
           <button className="flex-1 bg-black/40" onClick={() => setOpen(false)} aria-label={t('Fermer le menu')}><X className="ml-auto mr-4 text-white" /></button>
         </div>
       )}
@@ -394,11 +405,13 @@ function Shell() {
           <Route path="outils" element={<ToolsHome />} />
           <Route path="outils/:id" element={<ToolInApp />} />
           <Route path="parametres/*" element={<SettingsPage />} />
+          <Route path="retours" element={<FeedbackAdmin allowed={admin} />} />
           <Route path="equipe" element={<Navigate to="/app/parametres/equipe" replace />} />
           <Route path="api" element={<Navigate to="/app/parametres/api" replace />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </main>
+      <FeedbackPrompt />
     </div>
   );
 }

@@ -7,5 +7,6 @@ import accountEn from '../account/i18n.en';
 import espaceEn from '../../espace/i18n.en';
 import landingEn from '../../components/landing/i18n.en';
 import freightEn from '../../outils/classe-fret/i18n.en';
+import feedbackEn from '../../espace/feedback/i18n.en';
 
-registerDictionary('en', { ...importEn, ...loadEn, ...palletEn, ...accountEn, ...espaceEn, ...landingEn, ...freightEn });
+registerDictionary('en', { ...importEn, ...loadEn, ...palletEn, ...accountEn, ...espaceEn, ...landingEn, ...freightEn, ...feedbackEn });
