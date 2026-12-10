@@ -20,6 +20,7 @@ import InfoNote from './shared/ui/InfoNote.jsx';
 import AccountDeletedNotice from './shared/account/AccountDeletedNotice.jsx';
 import Palletizer from './outils/palettisation/Palletizer.jsx';
 import FreightClass from './outils/classe-fret/FreightClass.jsx';
+import SsccLabel from './outils/etiquette-sscc/SsccLabel.jsx';
 // Guide cariste (plan de chargement pas à pas sur téléphone, ouvert par QR code).
 const LoadingGuide = lazy(() => import('./outils/optimiseur-chargement/guide/LoadingGuide.jsx'));
 // Comptes (fonctions en plus) : chargés seulement sur ces pages.
@@ -101,6 +102,7 @@ const EXAMPLE_ZPL_MULTI = `^XA
 ^XZ`;
 
 const TOOLS = [
+  { id: 'etiquette-palette-sscc', cat: 'etiquettes', nameEn: 'SSCC pallet label', descEn: 'GS1 logistic labels: SSCC, GTIN, batch, weight · A6/A5 PDF and ZPL for Zebra printers.', name: 'Étiquette palette SSCC', icon: Tag, desc: 'Étiquettes logistiques GS1 : SSCC, GTIN, lot, poids · PDF A6/A5 et ZPL pour imprimante Zebra.', status: 'live' },
   { id: 'zpl', cat: 'etiquettes', nameEn: 'ZPL Viewer', descEn: 'Preview and export your ZPL labels as PNG or PDF.', name: 'ZPL Viewer', icon: FileCode2, desc: 'Visualisez et exportez vos étiquettes ZPL en PNG ou PDF.', status: 'live' },
   { id: 'barcode', cat: 'etiquettes', nameEn: 'Barcodes', descEn: '10 symbologies: EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', name: 'Codes-barres', icon: Barcode, desc: '10 symbologies : EAN, UPC, Code 128, GTIN-14, QR, Data Matrix, PDF417.', status: 'live' },
   { id: 'pallet', cat: 'planification', nameEn: '3D pallet calculator', descEn: 'Full and mixed pallets · layer plan · 3D view · one click to the load planner.', name: 'Palettisation 3D', icon: Package, desc: 'Palettes complètes et mixtes · plan de couche · vue 3D · envoi en un clic vers l\'optimiseur de chargement.', status: 'live' },
@@ -215,7 +217,7 @@ const ARTICLES = [
 // ============================================================
 // ROUTEUR & NAVIGATION GLOBALE
 // ============================================================
-const UNIT_TOOLS = new Set(['pallet', 'optimiseur-chargement', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur']);
+const UNIT_TOOLS = new Set(['pallet', 'optimiseur-chargement', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur', 'etiquette-palette-sscc']);
 
 const TOOL_COMPONENTS = {
   zpl: ZplViewer,
@@ -226,6 +228,7 @@ const TOOL_COMPONENTS = {
   'metre-plancher': (props) => <LoadOptimizer {...props} page="metre-plancher" />,
   'plan-chargement-conteneur': (props) => <LoadOptimizer {...props} page="plan-chargement-conteneur" />,
   'classe-fret': FreightClass,
+  'etiquette-palette-sscc': SsccLabel,
   safety: SafetyStockCalculator,
   ddmrp: DdmrpBuffers,
   incoterms: IncotermsComparator,

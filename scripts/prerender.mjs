@@ -272,6 +272,7 @@ const APP = {
       { href: enTool.pallet, label: '3D pallet calculator', desc: 'Full and mixed pallets, best pallet type, then load the truck in one click.' },
       { href: '/en/loading-meter-calculator', label: 'Loading meter calculator', desc: 'Loading meters of your pallets and cartons, share of a semi-trailer, 3D plan with stacking.' },
       { href: '/en/container-load-calculator', label: 'Container load calculator', desc: '3D load plan for a 20ft, 40ft or 40ft High Cube container: pallets and cartons, stacking, payload, fill rate.' },
+      { href: '/en/sscc-pallet-label-generator', label: 'SSCC pallet label generator', desc: 'GS1-128 logistic labels with SSCC, GTIN, batch and weight: A6/A5 PDF and ZPL for Zebra printers.' },
       { href: '/en/freight-class-calculator', label: 'Freight class & linear feet calculator', desc: 'NMFC freight class from density (2025 13-tier scale), linear feet in a 53 ft trailer, cubic capacity check.' },
       { href: '/en/capacity', label: 'How many pallets fit?', desc: 'Pallets per semi-trailer, rigid truck, van and 20ft / 40ft container.' },
       { href: ALL_TOOLS_PAGE_EN.path, label: 'All tools', desc: ALL_TOOLS_PAGE_EN.intro },
@@ -290,9 +291,10 @@ const APP = {
       { href: '/en/palletizing-calculator', label: '3D pallet calculator', desc: 'Full and mixed pallets, layer plan, 3D view.' },
       { href: '/en/loading-meter-calculator', label: 'Loading meter calculator', desc: 'Loading meters (LDM) of pallets and cartons, share of a semi-trailer.' },
       { href: '/en/container-load-calculator', label: 'Container load calculator', desc: '3D load plan for 20ft, 40ft and 40ft High Cube containers.' },
+      { href: '/en/sscc-pallet-label-generator', label: 'SSCC pallet label generator', desc: 'GS1-128 pallet labels, PDF and ZPL.' },
       { href: '/en/freight-class-calculator', label: 'Freight class & linear feet calculator', desc: 'NMFC freight class and density, linear feet in a 53 ft trailer.' },
       { href: '/en/capacity', label: 'Pallets per truck and container', desc: 'Capacity tables for Euro, ISO, half and US pallets.' },
-      ...TOOL_PAGES.filter((t) => !['optimiseur-chargement', 'pallet', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur'].includes(t.id)).map((t) => ({ href: toolPath(t.id), label: `${t.name} (in French)`, desc: t.intro })),
+      ...TOOL_PAGES.filter((t) => !['optimiseur-chargement', 'pallet', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur', 'etiquette-palette-sscc'].includes(t.id)).map((t) => ({ href: toolPath(t.id), label: `${t.name} (in French)`, desc: t.intro })),
     ])}</section>`;
   write(P.path, page(head({ path: P.path, title: P.title, description: P.description, structured, alternate: ALL_TOOLS_PAGE.path, lang: 'en' }), shell([{ label: 'Tools' }], inner, ALL_TOOLS_PAGE.path, 'en'), 'en'));
 }
@@ -461,7 +463,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     { loc: `${SITE}/`, lastmod: today, freq: 'weekly', prio: '1.0' },
     { loc: SITE + ALL_TOOLS_PAGE.path, lastmod: today, freq: 'weekly', prio: '0.9' },
     { loc: SITE + LOAD_LANDING_PAGE.path, lastmod: today, freq: 'weekly', prio: '0.95' },
-    ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur'].includes(t.id) ? '0.9' : '0.7' })),
+    ...TOOL_PAGES.map((t) => ({ loc: SITE + toolPath(t.id), lastmod: today, freq: 'monthly', prio: ['optimiseur-chargement', 'pallet', 'metre-plancher', 'classe-fret', 'plan-chargement-conteneur', 'etiquette-palette-sscc'].includes(t.id) ? '0.9' : '0.7' })),
     { loc: `${SITE}/ressources`, lastmod: today, freq: 'weekly', prio: '0.8' },
     ...aboutPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.7' })),
     ...legalPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'yearly', prio: '0.2' })),

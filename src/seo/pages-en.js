@@ -88,8 +88,41 @@ export const CONTAINER_SECTIONS_EN = [
   { h: 'Tips to load a container', p: 'Put heavy units on the floor and spread along the length, lighter ones on top. Fill voids (dunnage bags, timber) so the load cannot shift at sea. Keep some headroom for forklift handling. For the same floor count, a High Cube often lets you double stack pallets that do not fit twice in a standard 40ft.' },
 ];
 
+export const SSCC_FAQ_EN = [
+  { q: 'What is an SSCC?', a: 'The SSCC (Serial Shipping Container Code) is the unique 18-digit number that identifies a logistic unit: a pallet, a case, a container. It is made of an extension digit, the GS1 Company Prefix, a serial reference and a check digit, and is encoded in GS1-128 after Application Identifier (00).' },
+  { q: 'Do I need a GS1 Company Prefix to create SSCCs?', a: 'Yes. An SSCC is globally unique because it starts with the company prefix assigned by GS1 (GS1 US in the United States). Without a prefix, the tool prints an internal Code 128 ID: useful in-house, but it is not an SSCC.' },
+  { q: 'How is the SSCC check digit calculated?', a: 'Multiply the first 17 digits alternately by 3 and 1 starting from the right, add them up, and the check digit is what is needed to reach the next multiple of ten. Example: 3 7612345 000001234 gives check digit 7, so SSCC 376123450000012347. The calculator on this page does it for you.' },
+  { q: 'What goes on a GS1 pallet label?', a: 'The SSCC is mandatory and always in the bottom barcode. For a homogeneous pallet, add the GTIN of the cases (AI 02) and the case count (AI 37), then as needed the batch (AI 10), date (AI 15 or 17), gross weight (AI 3301 in kg or 3401 in lb), purchase order (AI 400) and ship-to location (AI 410 or 420). A mixed pallet only carries the SSCC.' },
+  { q: 'What label size and where to place it?', a: 'A6 (105 × 148 mm, about 4 × 6 in) or A5 (148 × 210 mm), two identical labels on two adjacent sides of the pallet, barcodes 400 to 800 mm (16 to 32 in) above the floor and at least 50 mm (2 in) from the edge. Bars must be at least 32 mm (1.25 in) tall.' },
+  { q: 'Can I print on a Zebra printer?', a: 'Yes: download the ZPL file (203 or 300 dpi) and send it to the printer, or check it first in the ZPL Viewer. On an office printer, use “Print / PDF” in A6 or A5 at 100 % scale.' },
+];
+
+export const SSCC_SECTIONS_EN = [
+  { h: 'SSCC structure', p: 'An SSCC has 18 digits: the extension digit (0 to 9, free, to extend numbering capacity), the GS1 Company Prefix (6 to 12 digits), the serial reference chosen by the company and the calculated check digit. A number must never be reused for another pallet for at least one year: the tool remembers the last number printed with your prefix.' },
+  { h: 'The GS1 logistic label', p: 'The label reads top to bottom: transport (ship from, ship to), human-readable content (SSCC, item, case count, batch, dates, weight), then the GS1-128 barcodes, the SSCC always last. Each barcode holds at most 48 characters; the tool spreads the data over several barcodes when needed and checks every value (check digits, lengths, allowed characters).' },
+];
+
 /** Outils disponibles en anglais (mêmes id que TOOL_PAGES). */
 export const TOOL_PAGES_EN = [
+  {
+    id: 'etiquette-palette-sscc',
+    path: '/en/sscc-pallet-label-generator',
+    name: 'SSCC pallet label generator',
+    title: `Free SSCC Pallet Label Generator (GS1-128): 4×6 / A6 PDF & ZPL | ${SITE_NAME}`,
+    description: 'Create GS1 logistic labels for free: SSCC with check digit, GTIN, case count, batch, best-before date, weight, ship-to. A6 / A5 PDF and ZPL for Zebra printers. No sign-up.',
+    h1: 'SSCC pallet label generator (GS1-128)',
+    intro: 'Print-ready GS1 logistic labels: SSCC, content, batch, weight, ship-to. A6 or A5 PDF, ZPL for Zebra printers.',
+    features: [
+      'SSCCs built from your GS1 Company Prefix, check digit calculated, numbering remembered between prints.',
+      'GS1-128 content: GTIN (AI 02), case count (37), batch (10), best before / use by (15 / 17), gross weight (3301 kg / 3401 lb), PO (400), ship-to (410 / 420).',
+      'A6 or A5 PDF with several copies, 203 / 300 dpi ZPL file for Zebra printers, CSV list of SSCCs.',
+      'SSCC check digit calculator and GS1 validation of every value.',
+    ],
+    sections: SSCC_SECTIONS_EN,
+    faq: SSCC_FAQ_EN,
+    summary: 'The SSCC is the 18-digit GS1 number that identifies a pallet: extension digit + GS1 Company Prefix + serial reference + check digit (modulo 10). It is encoded in GS1-128 after AI (00), always in the bottom barcode of the logistic label, A6 or A5 size, placed on two adjacent sides 400 to 800 mm above the floor. Free generator (PDF and ZPL) on Atelier Logistique.',
+    updated: '2026-12-10',
+  },
   {
     id: 'plan-chargement-conteneur',
     path: '/en/container-load-calculator',
