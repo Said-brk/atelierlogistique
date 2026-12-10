@@ -75,6 +75,8 @@ export interface ToolReferences {
   carriers: { code: string; label: string; data: CarrierData }[];
   /** free : regroupement libre ; tour : seulement des chargements d'une même tournée. */
   consolidation: { mode: 'free' | 'tour' };
+  /** Articles (Paramètres › Articles) : saisie des colis par autocomplétion. Dimensions en cm, poids d'un colis en kg. */
+  articles: { code: string; label: string; gtin: string; length: number | null; width: number | null; height: number | null; weight: number | null }[];
 }
 
 const n = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -116,5 +118,11 @@ export function toToolReferences(items: RefItem[]): ToolReferences {
   });
   const cons = items.find((i) => i.kind === 'setting' && i.code === 'consolidation')?.data as { mode?: string } | undefined;
   const zones = by('zone').filter((i) => i.active).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)).map((i) => ({ code: i.code, label: i.label }));
-  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === 'tour' ? 'tour' : 'free' } };
+  const cmOf = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) <= 0 ? null : Number(v) / 10); // mm → cm
+  const articles = by('article').filter((i) => i.active).map((i) => {
+    const d = i.data as { gtin?: string; length?: number; width?: number; height?: number; unitWeight?: number };
+    return { code: i.code, label: i.label, gtin: d.gtin ? String(d.gtin) : '', length: cmOf(d.length), width: cmOf(d.width), height: cmOf(d.height),
+      weight: d.unitWeight == null || (d.unitWeight as unknown) === '' ? null : n(d.unitWeight) };
+  });
+  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === 'tour' ? 'tour' : 'free' }, articles };
 }

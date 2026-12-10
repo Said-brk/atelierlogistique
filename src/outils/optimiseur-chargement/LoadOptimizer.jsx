@@ -1214,7 +1214,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 {importMsg.text}
               </div>
             )}
-            {goodsOpen && <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} />}
+            {goodsOpen && <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} articles={refs?.articles} />}
           </div>
           </fieldset>
 

@@ -379,7 +379,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
           )}
           <div className="px-4 pt-3 text-[11px] text-slate-500">{t('Produits ou colis déjà conditionnés : une ligne = un article, sa quantité et sa destination. Une destination = des palettes séparées.')}</div>
           <ColisTable variant="pallet" rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow}
-            extraSelect={available.length > 1 ? supportSelect : null} agencies={workspace?.references?.agencies}
+            extraSelect={available.length > 1 ? supportSelect : null} agencies={workspace?.references?.agencies} articles={workspace?.references?.articles}
             footerHint={t('dimensions du colis en {d} · poids en {w}', { d: dimUnit(), w: weightUnit() })} />
         </div>
 

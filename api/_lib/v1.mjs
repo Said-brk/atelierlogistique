@@ -287,7 +287,20 @@ function toToolReferences(items) {
   });
   const cons = items.find((i) => i.kind === "setting" && i.code === "consolidation")?.data;
   const zones = by("zone").filter((i) => i.active).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)).map((i) => ({ code: i.code, label: i.label }));
-  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === "tour" ? "tour" : "free" } };
+  const cmOf = (v) => v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) <= 0 ? null : Number(v) / 10;
+  const articles = by("article").filter((i) => i.active).map((i) => {
+    const d = i.data;
+    return {
+      code: i.code,
+      label: i.label,
+      gtin: d.gtin ? String(d.gtin) : "",
+      length: cmOf(d.length),
+      width: cmOf(d.width),
+      height: cmOf(d.height),
+      weight: d.unitWeight == null || d.unitWeight === "" ? null : n(d.unitWeight)
+    };
+  });
+  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === "tour" ? "tour" : "free" }, articles };
 }
 
 // src/shared/units/units.ts

@@ -11,6 +11,7 @@ import { useEspace } from '../useEspace';
 import { saveReference } from '../data';
 import { Btn } from '../ui';
 import { t as tr } from '../../shared/i18n/core';
+import { imperial } from '../../shared/units/units';
 
 /** Noms de colonnes reconnus, en plus du code et du libellé du champ. */
 const ALIASES = {
@@ -23,6 +24,9 @@ const ALIASES = {
   gln: ['gln', 'code gln', 'ean lieu', 'gln livraison'],
   gtin: ['gtin', 'ean', 'ean13', 'ean 13', 'gtin14', 'dun14', 'dun 14', 'code barre', 'code-barres', 'barcode'],
   unitsPerPallet: ['colis par palette', 'colis palette', 'nb colis palette', 'pcb palette', 'units per pallet', 'cases per pallet', 'par palette'],
+  length: ['longueur', 'long', 'length', 'longueur colis'],
+  width: ['largeur', 'larg', 'width', 'largeur colis'],
+  height: ['hauteur', 'haut', 'height', 'hauteur colis'],
   unitWeight: ['poids colis', 'poids', 'poids brut colis', 'poids unitaire', 'case weight', 'weight'],
   pallet: ['support', 'palette', 'type palette', 'type de palette', 'pallet'],
   zone: ['zone', 'zone tarifaire'],
@@ -35,10 +39,11 @@ const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 function schemaOf(kind, fields) {
   return {
     id: `atelier-logistique/references-${kind}`, version: 1, label: 'Import',
-    fields: fields.filter((f) => ['text', 'area', 'num', 'select'].includes(f.type) && !SKIP.has(f.key)).map((f) => ({
+    fields: fields.filter((f) => ['text', 'area', 'num', 'cm', 'select'].includes(f.type) && !SKIP.has(f.key)).map((f) => ({
       id: f.key, label: f.label, required: f.key === 'code' || f.key === 'label',
-      type: f.type === 'num' ? 'number' : 'text',
-      ...(f.type === 'num' && f.unit === 'kg' ? { unitKind: 'mass', defaultUnit: 'kg' } : {}),
+      type: f.type === 'num' || f.type === 'cm' ? 'number' : 'text',
+      ...(f.type === 'num' && f.unit === 'kg' ? { unitKind: 'mass', defaultUnit: imperial() ? 'lb' : 'kg' } : {}),
+      ...(f.type === 'cm' ? { unitKind: 'length', defaultUnit: imperial() ? 'in' : 'cm' } : {}), // valeur lue en mm
       aliases: [...new Set([norm(f.key), norm(tr(f.label)), ...(ALIASES[f.key] ?? [])])],
     })),
   };
@@ -65,7 +70,7 @@ export default function ImportDialog({ table, kind, rows, onClose, onDone }) {
         if (f.key === 'code' || f.key === 'label' || !(f.key in rec)) continue;
         let v = rec[f.key];
         if (v === undefined || v === null || v === '') continue;
-        if (f.type === 'num') { v = Number(v); if (!Number.isFinite(v) || v < 0) { bad = tr(f.label); break; } }
+        if (f.type === 'num' || f.type === 'cm') { v = Number(v); if (!Number.isFinite(v) || v < 0) { bad = tr(f.label); break; } if (f.type === 'cm') v = Math.round(v); }
         else { v = String(v).trim(); if (f.digits) v = v.replace(/\s/g, ''); }
         if (f.check?.(v)) { bad = `${tr(f.label)} : ${tr(f.check(v))}`; break; }
         item.data[f.key] = v;

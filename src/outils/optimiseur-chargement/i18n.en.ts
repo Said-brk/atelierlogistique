@@ -533,6 +533,9 @@ const en: Record<string, string> = {
   "{n} colis ne rentrent pas : essayez un conteneur plus grand.": "{n} units do not fit: try a bigger container.",
   "Intérieur {d} · charge utile {w}": "Inside {d} · payload {w}",
   "Calculer le plan du conteneur": "Calculate the container plan",
+  "Article (code ou désignation)…": "Item (code or name)…",
+  "Article du catalogue (code ou désignation) ou saisie libre": "Catalog item (code or name) or free text",
+  "Article…": "Item…",
 };
 
 export default en;

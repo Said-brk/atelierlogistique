@@ -94,6 +94,40 @@ function DestinationField({ value, onChange, agencies, className, placeholder, m
   );
 }
 
+const ARTICLE_LIST = 'al-articles';
+
+/** Article correspondant à un texte : désignation (choix dans la liste), code, ou « code · désignation ». */
+export function resolveArticle(text, articles, { byCode = true } = {}) {
+  const s = norm(text);
+  if (!s || !articles?.length) return null;
+  return articles.find((a) => norm(a.label) === s) ?? (byCode ? articles.find((a) => norm(a.code) === s) ?? articles.find((a) => norm(`${a.code} · ${a.label}`) === s) : null) ?? null;
+}
+
+/** Champs d'une ligne remplis par un article : désignation, puis dimensions et poids s'ils sont renseignés. */
+export function articlePatch(a) {
+  const p = { reference: a.label };
+  for (const k of ['length', 'width', 'height', 'weight']) if (a[k] != null && a[k] > 0) p[k] = a[k];
+  return p;
+}
+
+/**
+ * Article / colis d'une ligne. Espace (Paramètres › Articles) : autocomplétion par désignation ou code ; choisir un
+ * article remplit dimensions et poids. Saisie libre toujours possible (colis hors catalogue).
+ */
+function ArticleField({ value, onChange, onPick, articles, className, style, placeholder, ariaLabel }) {
+  if (!articles?.length) return <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} className={className} style={style} />;
+  const known = resolveArticle(value, articles, { byCode: false });
+  return (
+    <input list={ARTICLE_LIST} value={value ?? ''} placeholder={placeholder} aria-label={ariaLabel} className={className} style={style}
+      title={known ? `${known.code}${known.gtin ? ` · GTIN ${known.gtin}` : ''}` : t('Article du catalogue (code ou désignation) ou saisie libre')}
+      onChange={(e) => {
+        const a = resolveArticle(e.target.value, articles, { byCode: false }); // choix dans la liste
+        if (a && norm(a.label) !== norm(value)) onPick(a); else onChange(e.target.value);
+      }}
+      onBlur={(e) => { const a = resolveArticle(e.target.value, articles); if (a && a.label !== value) onPick(a); }} />
+  );
+}
+
 /** Arrêt donné par le paramétrage : rang de l'agence dans sa tournée (null si agence inconnue ou hors tournée). */
 export function agencyStop(code, agencies) {
   const a = agencies?.find((x) => x.code === code);
@@ -111,8 +145,9 @@ const PALLET_STACKING = {
 };
 
 /** agencies (facultatif, espace) : [{ code, label, city, tour, order }] — liste des destinations.
+ *  articles (facultatif, espace) : [{ code, label, gtin, length, width, height, weight }] — autocomplétion des colis.
  *  variant 'pallet' : saisie de palettisation (articles / colis conditionnés, pas de colonne Arrêt). */
-export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, variant = 'load' }) {
+export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, articles = null, variant = 'load' }) {
   const pal = variant === 'pallet';
   const ROT = pal ? ROTATION_OPTIONS.map((o) => ({ ...o, label: PALLET_ROTATION[o.value] ?? o.label })) : ROTATION_OPTIONS;
   const STK = pal ? STACKING_OPTIONS.map((o) => ({ ...o, label: PALLET_STACKING[o.value]?.[0] ?? o.label, hint: PALLET_STACKING[o.value]?.[1] ?? o.hint })) : STACKING_OPTIONS;
@@ -123,11 +158,17 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
     const stop = agencyStop(v, agencies);
     if (stop && stop !== (r.stop ?? 1)) updateRow(r.id, 'stop', stop);
   };
+  const pickArticle = (r, a) => { for (const [k, v] of Object.entries(articlePatch(a))) updateRow(r.id, k, v); };
   return (
     <>
       {agencies?.length > 0 && (
         <datalist id={AGENCY_LIST}>
           {agencies.map((a) => <option key={a.code} value={a.code}>{`${a.label}${a.city ? ` · ${a.city}` : ''}`}</option>)}
+        </datalist>
+      )}
+      {articles?.length > 0 && (
+        <datalist id={ARTICLE_LIST}>
+          {articles.map((a) => <option key={a.code} value={a.label}>{[a.code, a.length ? `${a.length}×${a.width}×${a.height} cm` : ''].filter(Boolean).join(' · ')}</option>)}
         </datalist>
       )}
       {/* Mobile : une carte par référence */}
@@ -138,8 +179,8 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
             <div key={r.id} className="px-4 py-3 space-y-2.5">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-sm shrink-0" style={{ background: refColor(i).solid }} />
-                <input value={r.reference} onChange={(e) => updateRow(r.id, 'reference', e.target.value)}
-                  placeholder={pal ? t('Ex. Carton 25') : t('Référence')} aria-label={refLabel}
+                <ArticleField value={r.reference} onChange={(v) => updateRow(r.id, 'reference', v)} onPick={(a) => pickArticle(r, a)} articles={articles}
+                  placeholder={articles?.length ? t('Article (code ou désignation)…') : pal ? t('Ex. Carton 25') : t('Référence')} ariaLabel={refLabel}
                   className="flex-1 min-w-0 px-2.5 py-2 bg-white border rounded-md outline-none font-jetbrains text-base text-slate-800 focus:border-slate-400"
                   style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                 <button onClick={() => removeRow(r.id)} aria-label={t('Supprimer la référence')}
@@ -213,8 +254,8 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-sm shrink-0 mt-1" style={{ background: refColor(i).solid }} />
                       <div className="flex-1 min-w-[64px]">
-                        <input value={r.reference} onChange={(e) => updateRow(r.id, 'reference', e.target.value)}
-                          placeholder={pal ? t('Ex. Carton 25') : t('Réf.')}
+                        <ArticleField value={r.reference} onChange={(v) => updateRow(r.id, 'reference', v)} onPick={(a) => pickArticle(r, a)} articles={articles}
+                          placeholder={articles?.length ? t('Article…') : pal ? t('Ex. Carton 25') : t('Réf.')} ariaLabel={refLabel}
                           className="w-full px-2 py-1.5 bg-white border rounded-md outline-none font-jetbrains text-xs text-slate-800 focus:border-slate-400"
                           style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                         {err.reference && <div className="text-[9px] text-red-500 mt-0.5">{err.reference}</div>}

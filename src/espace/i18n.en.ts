@@ -934,6 +934,11 @@ const en: Record<string, string> = {
   "SSCC, palettisation (PZ-…) ou destination": "SSCC, palletization (PZ-…) or destination",
   "annulé": "cancelled",
   "trop d’informations même en A5 : retirez les codes-barres livraison de ce client (Paramètres › Agences)": "too much information even on A5: turn off delivery barcodes for this customer (Settings › Branches)",
+  "Colis L × l × H": "Case L × W × H",
+  "Dimensions reprises dans la saisie des colis (palettisation, chargement).": "Dimensions filled in when entering cases (palletization, load).",
+  "Hauteur du colis": "Case height",
+  "Largeur du colis": "Case width",
+  "Longueur du colis": "Case length",
 };
 
 export default en;
