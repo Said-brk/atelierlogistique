@@ -6,6 +6,7 @@ export const TOOL_PATHS: Record<string, Record<Lang, string>> = {
   pallet: { fr: '/outils/pallet', en: '/en/palletizing-calculator' },
   'metre-plancher': { fr: '/outils/metre-plancher', en: '/en/loading-meter-calculator' },
   'plan-chargement-conteneur': { fr: '/outils/plan-chargement-conteneur', en: '/en/container-load-calculator' },
+  'etiquette-palette-sscc': { fr: '/outils/etiquette-palette-sscc', en: '/en/sscc-pallet-label-generator' },
   'classe-fret': { fr: '/outils/classe-fret', en: '/en/freight-class-calculator' },
 };
 

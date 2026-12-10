@@ -67,6 +67,20 @@ export const FREIGHT_FAQ = [
   { q: 'L’outil est-il gratuit ?', a: 'Oui, gratuit et sans inscription. Le calcul se fait dans votre navigateur. La classe affichée est celle de l’échelle de densité : vérifiez le numéro NMFC de votre marchandise.' },
 ];
 
+export const SSCC_FAQ = [
+  { q: 'Qu’est-ce qu’un SSCC ?', a: 'Le SSCC (Serial Shipping Container Code) est le numéro unique à 18 chiffres qui identifie une unité logistique : une palette, un colis, un conteneur. Il se compose d’un chiffre d’extension, du préfixe entreprise GS1, d’un numéro de série et d’une clé de contrôle. Il est codé en GS1-128 derrière l’identifiant d’application (00).' },
+  { q: 'Faut-il un préfixe GS1 pour créer des SSCC ?', a: 'Oui. Un SSCC est unique au monde parce qu’il commence par le préfixe entreprise attribué par GS1 (GS1 France en France). Sans préfixe, l’outil produit une étiquette avec un identifiant interne en Code 128, utile en interne, mais qui n’est pas un SSCC.' },
+  { q: 'Comment calcule-t-on la clé de contrôle d’un SSCC ?', a: 'On multiplie les 17 premiers chiffres alternativement par 3 et par 1 en partant de la droite, on additionne, et la clé est ce qu’il manque pour atteindre la dizaine supérieure. Exemple : 3 7612345 000001234 donne la clé 7, soit le SSCC 376123450000012347. Le calculateur de la page le fait pour vous.' },
+  { q: 'Quelles informations mettre sur l’étiquette palette ?', a: 'Le SSCC est obligatoire, toujours dans le code-barres du bas. Pour une palette homogène, on ajoute le GTIN du colis (AI 02) et le nombre de colis (AI 37), puis selon les besoins le lot (AI 10), la date (AI 15 ou 17), le poids brut (AI 3301), le n° de commande (AI 400) et le lieu de livraison (AI 410 ou 420). Une palette mixte porte seulement le SSCC.' },
+  { q: 'Quel format et où coller l’étiquette ?', a: 'A6 (105 × 148 mm) ou A5 (148 × 210 mm), en deux exemplaires sur deux côtés adjacents de la palette, codes-barres entre 400 et 800 mm du sol et à 50 mm au moins du bord. Les barres doivent mesurer au moins 32 mm de haut.' },
+  { q: 'Puis-je imprimer sur une imprimante Zebra ?', a: 'Oui : téléchargez le fichier ZPL (203 ou 300 dpi) et envoyez-le à l’imprimante, ou vérifiez-le d’abord dans le ZPL Viewer. Sur une imprimante de bureau, utilisez « Imprimer / PDF » au format A6 ou A5, à l’échelle 100 %.' },
+];
+
+export const SSCC_SECTIONS = [
+  { h: 'Structure d’un SSCC', p: 'Un SSCC compte 18 chiffres : le chiffre d’extension (0 à 9, libre, pour étendre la capacité de numérotation), le préfixe entreprise GS1 (6 à 12 chiffres), le numéro de série choisi par l’entreprise et la clé de contrôle calculée. Le numéro ne doit jamais être réutilisé pour une autre palette pendant au moins un an : l’outil retient le dernier numéro imprimé avec votre préfixe.' },
+  { h: 'L’étiquette logistique GS1', p: 'L’étiquette se lit de haut en bas : le transport (expéditeur, destinataire), le contenu en clair (SSCC, article, nombre de colis, lot, dates, poids), puis les codes-barres GS1-128, le SSCC toujours en dernier. Chaque code-barres contient au plus 48 caractères ; l’outil répartit les données sur plusieurs codes-barres quand il le faut et vérifie chaque valeur (clés de contrôle, longueurs, caractères autorisés).' },
+];
+
 /** Pages outils. `path` = URL ; `related` = outils liés ; `articles` = guides liés (slugs). */
 export const TOOL_PAGES = [
   {
@@ -151,6 +165,27 @@ export const TOOL_PAGES = [
     updated: '2026-12-03',
     related: ['optimiseur-chargement', 'metre-plancher', 'pallet'],
     articles: ['controle-factures-transport'],
+  },
+  {
+    id: 'etiquette-palette-sscc',
+    ownH1: true, // la page React affiche déjà son <h1>
+    name: 'Étiquette palette SSCC (GS1-128)',
+    title: 'Étiquette palette SSCC GS1-128 gratuite : générateur A6 / A5 et ZPL | Atelier Logistique',
+    description: 'Créez gratuitement vos étiquettes logistiques GS1 : SSCC avec clé de contrôle, GTIN, nombre de colis, lot, DDM, poids, destinataire. PDF A6 / A5 et ZPL pour imprimante Zebra. Sans inscription.',
+    h1: 'Étiquette palette SSCC (GS1-128)',
+    intro: 'Étiquettes logistiques GS1 prêtes à imprimer : SSCC, contenu, lot, poids, destinataire. PDF A6 ou A5, ZPL pour imprimante Zebra.',
+    features: [
+      'SSCC créés à partir de votre préfixe GS1, clé de contrôle calculée, numérotation suivie d’une impression à l’autre.',
+      'Contenu codé en GS1-128 : GTIN (AI 02), nombre de colis (37), lot (10), DDM / DLC (15 / 17), poids brut (3301), commande (400), livraison (410 / 420).',
+      'PDF A6 ou A5 en plusieurs exemplaires, fichier ZPL 203 / 300 dpi pour imprimante Zebra, liste CSV des SSCC.',
+      'Calculateur de clé de contrôle SSCC et contrôle de chaque valeur selon les règles GS1.',
+    ],
+    sections: SSCC_SECTIONS,
+    faq: SSCC_FAQ,
+    summary: 'Le SSCC est le numéro GS1 à 18 chiffres qui identifie une palette : chiffre d’extension + préfixe entreprise GS1 + numéro de série + clé de contrôle (modulo 10). Il est codé en GS1-128 derrière l’AI (00), toujours dans le code-barres du bas de l’étiquette logistique, au format A6 ou A5, posée sur deux côtés adjacents entre 400 et 800 mm du sol. Générateur gratuit (PDF et ZPL) sur Atelier Logistique.',
+    updated: '2026-12-10',
+    related: ['pallet', 'barcode', 'zpl'],
+    articles: [],
   },
   {
     id: 'pallet',

@@ -51,7 +51,7 @@ export default function FreightClass({ onBack }) {
   const [trailerW, setTrailerW] = useState(init.trailerW ?? String(us ? TRAILER_53.width : Math.round(TRAILER_53.width * 2.54)));
   const [fullHeight, setFullHeight] = useState(!!init.fullHeight);
   const [allowTurn, setAllowTurn] = useState(!!init.allowTurn);
-  useEffect(() => { draft?.onChange({ initial: { rows, trailerW, fullHeight, allowTurn } }); }, [rows, trailerW, fullHeight, allowTurn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { draft?.onChange({ rows, trailerW, fullHeight, allowTurn }); }, [rows, trailerW, fullHeight, allowTurn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const seo = en ? toolSeoEn('classe-fret') : toolSeo('classe-fret');
