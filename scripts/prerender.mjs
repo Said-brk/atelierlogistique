@@ -14,8 +14,7 @@ import { fileURLToPath } from 'node:url';
 import {
   SITE, SITE_NAME, TOOL_PAGES, ARTICLE_PAGES, HOME_PAGE, RESSOURCES_PAGE, ALL_TOOLS_PAGE, FEATURED_TOOLS, LOAD_LANDING_PAGE, toolPath,
 } from '../src/seo/pages.js';
-import { navHtml } from '../src/seo/nav.js';
-import { wordmarkHtml } from '../src/seo/brand.js';
+import { siteHeaderHtml } from '../src/seo/nav.js';
 import { writeCapacityPages, CAPACITY_HUB } from './capacity-pages.mjs';
 import { writeCartonPages, CARTON_HUB, CARTON_HUB_EN } from './carton-pages.mjs';
 import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
@@ -86,15 +85,11 @@ function write(path, html) {
 
 const shell = (crumbs, inner, alternate = null, lang = 'fr') => `
 <div class="min-h-screen bg-white text-slate-900" style="font-family:'DM Sans',system-ui,sans-serif">
-  <header class="border-b border-slate-200">
-    <div class="relative max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-      <nav class="flex flex-wrap items-center gap-2 text-sm text-slate-500" aria-label="${lang === 'en' ? 'Breadcrumb' : "Fil d'Ariane"}">
-        <a href="${lang === 'en' ? '/en' : '/'}" class="font-semibold text-slate-900">${SITE_NAME}</a>
-        ${crumbs.map((c) => `<span>›</span>${c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : `<span class="text-slate-700">${esc(c.label)}</span>`}`).join('')}
-      </nav>
-      ${navHtml(lang, alternate)}
-    </div>
-  </header>
+  ${siteHeaderHtml(lang, alternate)}
+  <nav class="max-w-5xl mx-auto px-6 pt-5 flex flex-wrap items-center gap-2 text-sm text-slate-500" aria-label="${lang === 'en' ? 'Breadcrumb' : "Fil d'Ariane"}">
+    <a href="${lang === 'en' ? '/en' : '/'}" class="font-semibold text-slate-900">${SITE_NAME}</a>
+    ${crumbs.map((c) => `<span>›</span>${c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : `<span class="text-slate-700">${esc(c.label)}</span>`}`).join('')}
+  </nav>
   <main class="max-w-3xl mx-auto px-6 py-10 space-y-8">${inner}</main>
 </div>`;
 
@@ -423,28 +418,26 @@ for (const lang of ['fr', 'en']) {
 // Les guides sont écrits à la main ; leur menu d'en-tête est remplacé ici par le menu commun
 // (src/seo/nav.js), pour qu'il n'existe qu'une seule définition du menu.
 {
-  const MARK = '<div class="hidden md:flex items-center gap-5 font-jetbrains text-xs text-slate-500">';
+  // En-tête commun : tout le premier bloc <nav … sticky …> de l'article est remplacé par l'en-tête du site.
+  const MARK = '<nav class="border-b border-slate-200 sticky top-0';
   const dir = join(dist, 'ressources');
   let patched = 0;
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.html') && n !== 'index.html')) {
     const file = join(dir, f);
     const html = readFileSync(file, 'utf8');
     const start = html.indexOf(MARK);
-    if (start < 0) { console.warn(`Menu non remplacé : ${f}`); continue; }
-    // Fin du bloc : on équilibre les <div> ouvrants / fermants.
+    if (start < 0) { console.warn(`En-tête non remplacé : ${f}`); continue; }
+    // Fin du bloc : on équilibre les <nav> ouvrants / fermants.
     let depth = 0;
     let i = start;
-    const re = /<div\b|<\/div>/g;
+    const re = /<nav\b|<\/nav>/g;
     re.lastIndex = start;
     let m;
     while ((m = re.exec(html))) {
-      depth += m[0] === '</div>' ? -1 : 1;
+      depth += m[0] === '</nav>' ? -1 : 1;
       if (depth === 0) { i = m.index + m[0].length; break; }
     }
-    let out = html.slice(0, start) + navHtml() + html.slice(i);
-    // Nom du site aux couleurs du logo (source : src/seo/brand.js).
-    out = out.replace(/<div class="font-bricolage font-bold text-lg tracking-tight text-slate-900">ATELIER LOGISTIQUE<\/div>\s*<div class="font-jetbrains text-\[10px\] text-slate-500 -mt-1 tracking-wider">[^<]*<\/div>/, wordmarkHtml());
-    writeFileSync(file, out);
+    writeFileSync(file, html.slice(0, start) + siteHeaderHtml('fr') + html.slice(i));
     patched++;
   }
   console.log(`Menu commun appliqué à ${patched} guide(s)`);

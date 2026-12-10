@@ -6,8 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE, SITE_NAME } from '../src/seo/pages.js';
-import { navHtml } from '../src/seo/nav.js';
-import { wordmarkHtml } from '../src/seo/brand.js';
+import { siteHeaderHtml } from '../src/seo/nav.js';
 
 export const CAPACITY_HUB = { path: '/capacite', title: 'Combien de palettes par camion et par conteneur' };
 export const CAPACITY_HUB_EN = { path: '/en/capacity', title: 'How many pallets fit in a truck or container' };
@@ -197,15 +196,7 @@ export function pageShell({ lang = 'fr', path, title, description, structured = 
   ${structured.map(jsonLd).join('\n  ')}
 </head>
 <body class="bg-white text-slate-900" style="font-family:'DM Sans',system-ui,sans-serif">
-  <header class="border-b border-slate-200 bg-white sticky top-0 z-30">
-    <div class="relative max-w-5xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
-      <a href="${home}" class="flex items-center gap-3 min-w-0">
-        <img src="/favicon.svg" width="34" height="34" alt="" />
-        <div class="leading-tight">${wordmarkHtml(lang)}</div>
-      </a>
-      ${navHtml(lang, alternate)}
-    </div>
-  </header>
+  ${siteHeaderHtml(lang, alternate)}
   ${crumbs.length ? `<nav class="max-w-3xl mx-auto px-6 pt-6 text-xs text-slate-500 flex flex-wrap gap-1.5" aria-label="${lang === 'en' ? 'Breadcrumb' : 'Fil d’Ariane'}">
     <a href="${home}" class="hover:text-slate-900">${T[lang].home}</a>${crumbs.map((c) => `<span>›</span>${c.href ? `<a href="${c.href}" class="hover:text-slate-900">${esc(c.label)}</a>` : `<span class="text-slate-700">${esc(c.label)}</span>`}`).join('')}
   </nav>` : ''}
