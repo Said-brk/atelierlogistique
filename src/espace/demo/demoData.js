@@ -48,14 +48,14 @@ export function demoReferences(lang = 'fr') {
     { code: 'LILLE', label: T(lang, 'Entrepôt Démo Lille', 'Demo warehouse Lille'), address: T(lang, 'Parc d’activités, 5 rue Ampère', 'Business park, 5 rue Ampère'), postalCode: '59810', city: 'Lesquin', country: 'FR', gln: demoGln(2), isDefault: false },
   ];
   const articles = [
-    { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), unitsPerPallet: 84, unitWeight: 9.5, pallet: 'eur', dateKind: '15' },
-    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), gtin: demoGtin(12), unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
-    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L', 'Detergent 3 L'), gtin: demoGtin(13), unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
-    { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), unitsPerPallet: 120, unitWeight: 1.6, pallet: 'eur', dateKind: '17' },
-    { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), unitsPerPallet: 40, unitWeight: 7.5, pallet: 'eur3', dateKind: null },
-    { code: 'HUILE-6', label: T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), gtin: demoGtin(16), unitsPerPallet: 100, unitWeight: 6.4, pallet: 'eur', dateKind: '15' },
-    { code: 'PATES-12', label: T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), gtin: demoGtin(17), unitsPerPallet: 120, unitWeight: 6.3, pallet: 'eur', dateKind: '15' },
-    { code: 'CONS-24', label: T(lang, 'Carton conserves 24', 'Canned food case 24'), gtin: demoGtin(18), unitsPerPallet: 80, unitWeight: 10.2, pallet: 'eur', dateKind: '15' },
+    { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), length: 300, width: 200, height: 330, unitsPerPallet: 84, unitWeight: 9.5, pallet: 'eur', dateKind: '15' },
+    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), gtin: demoGtin(12), length: 400, width: 300, height: 200, unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
+    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L', 'Detergent 3 L'), gtin: demoGtin(13), length: 400, width: 300, height: 300, unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
+    { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), length: 300, width: 200, height: 100, unitsPerPallet: 120, unitWeight: 1.6, pallet: 'eur', dateKind: '17' },
+    { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), length: 350, width: 250, height: 300, unitsPerPallet: 40, unitWeight: 7.5, pallet: 'eur3', dateKind: null },
+    { code: 'HUILE-6', label: T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), gtin: demoGtin(16), length: 300, width: 200, height: 300, unitsPerPallet: 100, unitWeight: 6.4, pallet: 'eur', dateKind: '15' },
+    { code: 'PATES-12', label: T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), gtin: demoGtin(17), length: 400, width: 300, height: 200, unitsPerPallet: 120, unitWeight: 6.3, pallet: 'eur', dateKind: '15' },
+    { code: 'CONS-24', label: T(lang, 'Carton conserves 24', 'Canned food case 24'), gtin: demoGtin(18), length: 400, width: 300, height: 150, unitsPerPallet: 80, unitWeight: 10.2, pallet: 'eur', dateKind: '15' },
   ];
   const carriers = [
     {
@@ -265,8 +265,8 @@ export async function demoStatus(orgId) {
   let ssccMissing = false;
   if (present) {
     // Exemples SSCC absents ou incomplets (le dernier article d'exemple ajouté sert de repère).
-    const { data: s } = await sb.from('reference_items').select('code').eq('org_id', orgId).eq('kind', 'article').eq('code', 'HUILE-6').limit(1);
-    ssccMissing = !(s?.length);
+    const { data: s } = await sb.from('reference_items').select('code, data').eq('org_id', orgId).eq('kind', 'article').eq('code', 'HUILE-6').limit(1);
+    ssccMissing = !(s?.length) || s[0].data?.length == null;
   }
   return { present, empty: !count, ssccMissing };
 }
@@ -284,11 +284,14 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
   const add = demo.filter((i) => ['site', 'article', 'setting'].includes(i.kind) && !byKey.has(`${i.kind}:${i.code}`)).map((i) => ({ ...i, org_id: orgId }));
   if (add.length) { const { error: e } = await sb.from('reference_items').insert(add); fail(e); }
   let n = add.length;
-  // Articles d'exemple encore intacts (même GTIN de démonstration) : désignation alignée sur les palettisations.
+  // Articles d'exemple encore intacts (même GTIN de démonstration) : désignation alignée sur les palettisations,
+  // champs manquants complétés (dimensions du colis…) sans toucher aux valeurs saisies.
   for (const a of demo.filter((i) => i.kind === 'article')) {
     const cur = byKey.get(`article:${a.code}`);
-    if (!cur || cur.data?.gtin !== a.data.gtin || cur.label === a.label) continue;
-    const { error: e } = await sb.from('reference_items').update({ label: a.label }).eq('id', cur.id);
+    if (!cur || cur.data?.gtin !== a.data.gtin) continue;
+    const data = { ...a.data, ...Object.fromEntries(Object.entries(cur.data ?? {}).filter(([, v]) => v !== '' && v != null)) };
+    if (cur.label === a.label && JSON.stringify(data) === JSON.stringify(cur.data)) continue;
+    const { error: e } = await sb.from('reference_items').update({ label: a.label, data }).eq('id', cur.id);
     fail(e); n += 1;
   }
   // Palettisation d'exemple sans n° de commande (exigé par l'agence de Paris sur l'étiquette).
