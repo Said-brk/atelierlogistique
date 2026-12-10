@@ -20,8 +20,9 @@ import { t as tr } from '../../shared/i18n/core';
 
 const WARN = {
   destUnknown: () => tr('destination absente des paramètres : adresse et GLN non repris'),
-  articleUnknown: () => tr('article absent des paramètres : pas de GTIN'),
-  noGtin: () => tr('article sans GTIN'),
+  batchMissing: (ref) => tr('n° de lot manquant : {r}', { r: ref }),
+  dateMissing: (ref) => tr('DLC / DDM manquante : {r}', { r: ref }),
+  severalLots: () => tr('plusieurs lots ou dates sur la palette : non imprimés en code-barres'),
   orderMissing: () => tr('n° de commande exigé par ce client : renseignez-le dans l’en-tête (Réf. WMS / ERP)'),
 };
 const inputCls = 'w-full px-2.5 py-2 bg-white border border-slate-200 rounded-md text-sm outline-none focus:border-blue-400';
@@ -42,7 +43,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
   const [overflow, setOverflow] = useState({});
   const [opts, setOpts] = useState(() => ({
     site: (refs.sites.find((s) => s.isDefault) ?? refs.sites[0])?.code ?? '',
-    format: refs.settings.format, batch: '', date: '',
+    format: refs.settings.format,
   }));
   const set = (p) => setOpts((o) => ({ ...o, ...p }));
 
@@ -64,13 +65,13 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
     return pallets.map((p) => {
       const s = plan.reuse.get(p.id);
       const sscc = s ? s.sscc : prefix && next != null ? makeSscc(ext, prefix, next + k++) : '';
-      const { input, dest, warnings } = palletInput(p, sscc, refs, { base, order: doc.external_id ?? '', batch: opts.batch, date: opts.date, siteCountry: site?.country });
+      const { input, dest, warnings } = palletInput(p, sscc, refs, { base, order: doc.external_id ?? '', lines: doc.input?.rows ?? [], siteCountry: site?.country });
       if (dest?.orderRequired && !input.order.trim()) warnings.push('orderMissing');
       const built = sscc ? buildLabels(input) : { labels: [], errors: [] };
       const copies = dest?.copies ?? refs.settings.copies;
       return { p, stored: s ?? null, sscc, input, label: built.labels[0] ?? null, errors: built.errors, warnings, copies };
     });
-  }, [pallets, plan, prefix, next, ext, refs, base, doc.external_id, opts.batch, opts.date, site]);
+  }, [pallets, plan, prefix, next, ext, refs, base, doc.external_id, doc.input, site]);
 
   const blocking = rows.filter((r) => r.errors.length || r.warnings.includes('orderMissing') || overflow[r.p.id]);
   const canPrint = !!prefix && pallets.length > 0 && stored != null && next != null && !blocking.length;
@@ -144,7 +145,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
           {!pallets.length && <div className="text-sm text-slate-600">{tr('Lancez d’abord le calcul de palettisation.')}</div>}
 
           {pallets.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-w-xl">
               <label className="block text-xs text-slate-600">{tr('Expéditeur')}
                 <select value={opts.site} onChange={(e) => set({ site: e.target.value })} className={`mt-1 ${inputCls}`} data-testid="pl-site">
                   <option value="">{tr('— aucun —')}</option>
@@ -155,12 +156,6 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                 <select value={opts.format} onChange={(e) => set({ format: e.target.value })} className={`mt-1 ${inputCls}`} data-testid="pl-format">
                   <option value="A5">A5 · 148 × 210 mm</option><option value="A6">A6 · 105 × 148 mm</option>
                 </select>
-              </label>
-              <label className="block text-xs text-slate-600">{tr('Lot (palettes mono-article)')}
-                <input value={opts.batch} onChange={(e) => set({ batch: e.target.value.slice(0, 20) })} className={`mt-1 ${inputCls}`} />
-              </label>
-              <label className="block text-xs text-slate-600">{tr('Date DLC / DDM')}
-                <input type="date" value={opts.date} onChange={(e) => set({ date: e.target.value })} className={`mt-1 ${inputCls}`} />
               </label>
             </div>
           )}
@@ -187,10 +182,10 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                           <span className={`ml-1.5 text-[10px] rounded px-1 py-0.5 ${r.stored ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>{r.stored ? tr('attribué') : tr('nouveau')}</span></td>
                         <td className="px-3 py-2">{r.p.destination || '—'}</td>
                         <td className="px-3 py-2 text-xs text-slate-600">
-                          {r.input.gtin ? <span className="font-jetbrains">{r.input.gtin} × {r.input.units}</span> : r.input.description}
+                          {r.input.gtin ? <span className="font-jetbrains">{r.input.gtin} × {r.input.units}{r.input.batch ? ` · ${tr('lot')} ${r.input.batch}` : ''}{r.input.date ? ` · ${r.input.dateKind === '15' ? tr('DDM') : tr('DLC')} ${r.input.date}` : ''}</span> : r.input.description}
                           {[...r.warnings, ...r.errors.map((e) => `err:${e}`), ...(overflow[r.p.id] ? ['tooTall'] : [])].map((w) => (
                             <div key={w} className={`flex items-center gap-1 ${w === 'orderMissing' || w.startsWith('err:') || w === 'tooTall' ? 'text-red-700' : 'text-amber-700'}`}><AlertTriangle size={11} />
-                              {w === 'tooTall' ? (opts.format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : retirez les codes-barres livraison de ce client (Paramètres › Agences)')) : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w]?.() ?? w}</div>
+                              {w === 'tooTall' ? (opts.format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : retirez les codes-barres livraison de ce client (Paramètres › Agences)')) : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w.split(':')[0]]?.(w.split(':').slice(1).join(':')) ?? w}</div>
                           ))}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">{r.input.weight} {r.input.weightUnit}</td>

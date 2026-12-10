@@ -939,6 +939,22 @@ const en: Record<string, string> = {
   "Hauteur du colis": "Case height",
   "Largeur du colis": "Case width",
   "Longueur du colis": "Case length",
+  "Aucune": "None",
+  "Ce qui ne change pas d’une palette à l’autre : code, désignation, GTIN, dimensions et poids du colis. Seuls le code et la désignation sont obligatoires ; lot et date se saisissent par ligne de colis.": "What stays the same from one pallet to the next: code, name, GTIN, case dimensions and weight. Only code and name are required; batch and date are entered per case line.",
+  "DDM (à consommer de préférence avant)": "Best-before date",
+  "DDM": "Best before",
+  "DLC": "Use by",
+  "DLC (à consommer jusqu’au)": "Use-by date",
+  "Date de durabilité": "Shelf-life date",
+  "La date elle-même se saisit par ligne de colis, à la préparation.": "The date itself is entered per case line, at picking time.",
+  "Lot / date": "Batch / date",
+  "Repris dans la saisie des colis.": "Filled in when entering cases.",
+  "Suivi par lot (n° de lot à saisir par ligne de colis)": "Batch tracked (batch number entered per case line)",
+  "Traçabilité": "Traceability",
+  "DLC / DDM manquante : {r}": "missing use-by / best-before date: {r}",
+  "lot": "batch",
+  "n° de lot manquant : {r}": "missing batch number: {r}",
+  "plusieurs lots ou dates sur la palette : non imprimés en code-barres": "several batches or dates on the pallet: not barcoded",
 };
 
 export default en;

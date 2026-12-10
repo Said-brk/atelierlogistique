@@ -108,6 +108,7 @@ function zoneOptions(items) {
 const glnCheck = (v) => (!v || validKey(v, 13) ? null : N_('GLN : 13 chiffres, clé de contrôle incorrecte.'));
 const gtinCheck = (v) => (!v || toGtin14(v) ? null : N_('GTIN : 8, 12, 13 ou 14 chiffres, clé de contrôle incorrecte.'));
 const FORMAT_OPTIONS = [['', N_('— réglage de l’entreprise')], ['A6', 'A6 · 105 × 148 mm'], ['A5', 'A5 · 148 × 210 mm']];
+const ARTICLE_DATE_OPTIONS = [['', N_('Aucune')], ['17', N_('DLC (à consommer jusqu’au)')], ['15', N_('DDM (à consommer de préférence avant)')]];
 const DATE_OPTIONS = [['', N_('— réglage par défaut')], ['15', N_('DDM (AI 15)')], ['17', N_('DLC (AI 17)')]];
 const ADDRESS_FIELDS = [
   { key: 'address', label: N_('Adresse'), type: 'area', optional: true, wide: true, hint: N_('Rue, bâtiment, quai… (une ligne par ligne imprimée).') },
@@ -140,10 +141,10 @@ const ARTICLE_FIELDS = [
   { key: 'length', label: N_('Longueur du colis'), type: 'cm', optional: true },
   { key: 'width', label: N_('Largeur du colis'), type: 'cm', optional: true },
   { key: 'height', label: N_('Hauteur du colis'), type: 'cm', optional: true, hint: N_('Dimensions reprises dans la saisie des colis (palettisation, chargement).') },
-  { key: 'unitsPerPallet', label: N_('Colis par palette'), type: 'num', optional: true, hint: N_('Palette complète : AI 37.') },
-  { key: 'unitWeight', label: N_('Poids d’un colis'), type: 'num', unit: 'kg', step: 0.1, optional: true, hint: N_('Sert au calcul du poids brut (colis + palette).') },
-  { key: 'pallet', label: N_('Support'), type: 'select', optional: true, options: (items) => [['', tr('— aucun')], ...items.filter((i) => i.kind === 'pallet').map((p) => [p.code, p.label])], hint: N_('Sa tare s’ajoute au poids brut.') },
-  { key: 'dateKind', label: N_('Date sur l’étiquette'), type: 'select', optional: true, options: DATE_OPTIONS },
+  { key: 'unitWeight', label: N_('Poids d’un colis'), type: 'num', unit: 'kg', step: 0.1, optional: true, hint: N_('Repris dans la saisie des colis.') },
+  { key: 'traca', label: N_('Traçabilité'), type: 'heading' },
+  { key: 'dateKind', label: N_('Date de durabilité'), type: 'select', optional: true, options: ARTICLE_DATE_OPTIONS, hint: N_('La date elle-même se saisit par ligne de colis, à la préparation.') },
+  { key: 'batch', label: N_('Suivi par lot (n° de lot à saisir par ligne de colis)'), type: 'bool' },
   { key: 'sort', label: N_('Ordre d’affichage'), type: 'num' },
   { key: 'active', label: N_('Actif'), type: 'bool' },
 ];
@@ -152,9 +153,8 @@ const ARTICLE_COLUMNS = (admin, patch) => [
   { key: 'label', h: N_('Désignation'), min: 140, cell: (i) => <span className="font-medium text-slate-900">{i.label}</span> },
   { key: 'gtin', h: N_('GTIN'), cell: (i) => <span className="font-jetbrains text-xs">{i.data.gtin || '—'}</span> },
   { key: 'dims', h: N_('Colis L × l × H'), cell: (i) => (i.data.length ? `${dim(i.data.length)} × ${dim(i.data.width)} × ${dim(i.data.height)}` : '—') },
-  { key: 'units', h: N_('Colis / pal.'), cell: (i) => fmt(i.data.unitsPerPallet) },
   { key: 'weight', h: N_('Poids colis'), cell: (i) => (i.data.unitWeight == null ? '—' : w(i.data.unitWeight, 2)) },
-  { key: 'pallet', h: N_('Support'), cell: (i) => i.data.pallet || '—' },
+  { key: 'traca', h: N_('Lot / date'), cell: (i) => [i.data.batch && tr('Lot'), i.data.dateKind === '17' ? tr('DLC') : i.data.dateKind === '15' ? tr('DDM') : null].filter(Boolean).join(' · ') || '—' },
   { key: 'active', h: N_('Actif'), cell: (i) => toggle(i.active, () => patch(i, { active: !i.active }), !admin, tr('Actif')) },
 ];
 
@@ -308,8 +308,8 @@ const TABLES = {
   },
   article: {
     title: N_('Articles'), icon: Boxes, fields: ARTICLE_FIELDS, columns: ARTICLE_COLUMNS, noun: N_('article'), noReset: true, importable: true,
-    intro: N_('Vos articles : choisis sur une étiquette SSCC, ils remplissent le GTIN du colis, le nombre de colis et le poids brut (colis + palette).'),
-    blank: () => ({ kind: 'article', code: '', label: '', active: true, sort: 100, data: { gtin: '', unitsPerPallet: null, unitWeight: null, pallet: null, dateKind: null } }),
+    intro: N_('Ce qui ne change pas d’une palette à l’autre : code, désignation, GTIN, dimensions et poids du colis. Seuls le code et la désignation sont obligatoires ; lot et date se saisissent par ligne de colis.'),
+    blank: () => ({ kind: 'article', code: '', label: '', active: true, sort: 100, data: { gtin: '', length: null, width: null, height: null, unitWeight: null, dateKind: null, batch: false } }),
   },
   carrier: {
     title: N_('Transporteurs'), icon: Receipt, fields: CARRIER_FIELDS, columns: CARRIER_COLUMNS, noun: N_('transporteur'), noReset: true,

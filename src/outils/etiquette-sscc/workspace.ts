@@ -16,7 +16,8 @@ export interface SsccSettings {
 }
 export interface Party { code: string; label: string; address: string; postalCode: string; city: string; country: string; gln: string }
 export interface Destination extends Party { format: Format | ''; copies: number | null; dateKind: '15' | '17' | ''; orderRequired: boolean; shipBarcodes: boolean }
-export interface Article { code: string; label: string; gtin: string; unitsPerPallet: number | null; unitWeight: number | null; dateKind: '15' | '17' | ''; pallet: string }
+/** Fiche article : ce qui ne change pas d'une palette à l'autre. Lot et date sont saisis par ligne de colis. */
+export interface Article { code: string; label: string; gtin: string; unitWeight: number | null; dateKind: '15' | '17' | ''; batch: boolean }
 export interface Site extends Party { isDefault: boolean }
 
 export interface SsccRefs {
@@ -54,8 +55,8 @@ export function ssccRefs(items: Item[] | null | undefined): SsccRefs {
     ...party(i), format: fmt(i.data?.format), copies: num(i.data?.copies), dateKind: dk(i.data?.dateKind), orderRequired: !!i.data?.orderRequired, shipBarcodes: !!i.data?.shipBarcodes,
   }));
   const articles = by('article').map((i) => ({
-    code: i.code, label: i.label, gtin: s(i.data?.gtin).replace(/\s/g, ''), unitsPerPallet: num(i.data?.unitsPerPallet),
-    unitWeight: num(i.data?.unitWeight), dateKind: dk(i.data?.dateKind), pallet: s(i.data?.pallet),
+    code: i.code, label: i.label, gtin: s(i.data?.gtin).replace(/\s/g, ''),
+    unitWeight: num(i.data?.unitWeight), dateKind: dk(i.data?.dateKind), batch: !!i.data?.batch,
   }));
   const palletTare = Object.fromEntries(list.filter((i) => i.kind === 'pallet').map((i) => [i.code, num(i.data?.tare) ?? 0]));
   return { settings, sites, destinations, articles, palletTare };
@@ -101,14 +102,14 @@ export function grossWeightKg(a: Article, units: number, tare: number): number |
   return Math.round((a.unitWeight * units + (tare || 0)) * 10) / 10;
 }
 
-/** Article choisi : GTIN (AI 02), colis par palette (AI 37), poids brut calculé, type de date. */
+/** Article choisi : GTIN (AI 02), type de date ; poids des colis si le nombre de colis (AI 37) est saisi. */
 export function applyArticle(input: LabelInput, a: Article | null, r: SsccRefs, dest?: Destination | null): LabelInput {
-  if (!a) return { ...input, gtin: '', units: '', description: '', weight: '' };
-  const units = a.unitsPerPallet ?? (Number(input.units) || 0);
-  const kg = grossWeightKg(a, units, r.palletTare[a.pallet] ?? 0);
+  if (!a) return { ...input, gtin: '', description: '', weight: '' };
+  const units = Number(input.units) || 0;
+  const kg = grossWeightKg(a, units, 0);
   const w = kg == null ? '' : input.weightUnit === 'lb' ? String(Math.round((kg / LB) * 10) / 10) : String(kg);
   return {
-    ...input, homogeneous: true, gtin: a.gtin, units: units ? String(units) : '', description: a.label,
+    ...input, homogeneous: true, gtin: a.gtin, description: a.label,
     weight: w.replace('.', input.weightUnit === 'lb' ? '.' : ','),
     dateKind: dest?.dateKind || a.dateKind || r.settings.dateKind,
   };

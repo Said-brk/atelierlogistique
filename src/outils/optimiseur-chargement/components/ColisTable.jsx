@@ -3,7 +3,8 @@
 // (uiHelpers : emptyRow, validateRow, stackingOf…), même ergonomie.
 
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, BookmarkPlus, Loader2 } from 'lucide-react';
+import LineInfoDialog, { LineInfoButton, lineInfoText } from './LineInfoDialog';
 import { imperial, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
 import { validateRow, refColor, ROTATION_OPTIONS, STACKING_OPTIONS, stackingOf } from '../uiHelpers';
 import { t, tText, N_ } from '../../../shared/i18n/core';
@@ -128,6 +129,17 @@ function ArticleField({ value, onChange, onPick, articles, className, style, pla
   );
 }
 
+/** Ajoute au catalogue (Paramètres › Articles) le colis saisi librement sur la ligne. */
+function CreateArticleButton({ onCreate }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  return (
+    <button type="button" disabled={busy} title={err || t('Ajouter ce colis aux articles (Paramètres)')} aria-label={t('Créer l’article')} data-testid="create-article"
+      onClick={async () => { setBusy(true); setErr(''); try { await onCreate(); } catch (e) { setErr(e.message); } finally { setBusy(false); } }}
+      className={`shrink-0 p-1 rounded hover:bg-slate-100 ${err ? 'text-red-500' : 'text-slate-300 hover:text-blue-600'}`}>{busy ? <Loader2 size={14} className="animate-spin" /> : <BookmarkPlus size={14} />}</button>
+  );
+}
+
 /** Arrêt donné par le paramétrage : rang de l'agence dans sa tournée (null si agence inconnue ou hors tournée). */
 export function agencyStop(code, agencies) {
   const a = agencies?.find((x) => x.code === code);
@@ -145,9 +157,11 @@ const PALLET_STACKING = {
 };
 
 /** agencies (facultatif, espace) : [{ code, label, city, tour, order }] — liste des destinations.
- *  articles (facultatif, espace) : [{ code, label, gtin, length, width, height, weight }] — autocomplétion des colis.
+ *  articles (facultatif, espace) : [{ code, label, gtin, length, width, height, weight, dateKind, batch }] — autocomplétion des colis.
+ *  lineInfo : icône lot / DLC-DDM par ligne (updateInfo(id, patch) : sans recalcul du plan).
+ *  onCreateArticle(row) : « + » pour ajouter au catalogue un colis saisi librement.
  *  variant 'pallet' : saisie de palettisation (articles / colis conditionnés, pas de colonne Arrêt). */
-export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, articles = null, variant = 'load' }) {
+export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, articles = null, variant = 'load', lineInfo = false, updateInfo = null, onCreateArticle = null }) {
   const pal = variant === 'pallet';
   const ROT = pal ? ROTATION_OPTIONS.map((o) => ({ ...o, label: PALLET_ROTATION[o.value] ?? o.label })) : ROTATION_OPTIONS;
   const STK = pal ? STACKING_OPTIONS.map((o) => ({ ...o, label: PALLET_STACKING[o.value]?.[0] ?? o.label, hint: PALLET_STACKING[o.value]?.[1] ?? o.hint })) : STACKING_OPTIONS;
@@ -159,6 +173,17 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
     if (stop && stop !== (r.stop ?? 1)) updateRow(r.id, 'stop', stop);
   };
   const pickArticle = (r, a) => { for (const [k, v] of Object.entries(articlePatch(a))) updateRow(r.id, k, v); };
+  const [infoOf, setInfoOf] = useState(null); // id de la ligne dont on saisit lot / date
+  const infoRow = infoOf ? rows.find((r) => r.id === infoOf) : null;
+  const articleOf = (r) => resolveArticle(r.reference, articles, { byCode: false });
+  const saveInfo = (id, patch) => (updateInfo ? updateInfo(id, patch) : Object.entries(patch).forEach(([k, v]) => updateRow(id, k, v)));
+  // Icônes de fin de champ article : lot / date, et ajout au catalogue d'un colis inconnu.
+  const lineTools = (r) => (
+    <>
+      {lineInfo && <LineInfoButton row={r} article={articleOf(r)} onClick={() => setInfoOf(r.id)} />}
+      {onCreateArticle && articles && String(r.reference ?? '').trim() && !articleOf(r) && <CreateArticleButton onCreate={() => onCreateArticle(r)} />}
+    </>
+  );
   return (
     <>
       {agencies?.length > 0 && (
@@ -166,6 +191,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
           {agencies.map((a) => <option key={a.code} value={a.code}>{`${a.label}${a.city ? ` · ${a.city}` : ''}`}</option>)}
         </datalist>
       )}
+      {infoRow && <LineInfoDialog row={infoRow} article={articleOf(infoRow)} onSave={(patch) => saveInfo(infoRow.id, patch)} onClose={() => setInfoOf(null)} />}
       {articles?.length > 0 && (
         <datalist id={ARTICLE_LIST}>
           {articles.map((a) => <option key={a.code} value={a.label}>{[a.code, a.length ? `${a.length}×${a.width}×${a.height} cm` : ''].filter(Boolean).join(' · ')}</option>)}
@@ -183,6 +209,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                   placeholder={articles?.length ? t('Article (code ou désignation)…') : pal ? t('Ex. Carton 25') : t('Référence')} ariaLabel={refLabel}
                   className="flex-1 min-w-0 px-2.5 py-2 bg-white border rounded-md outline-none font-jetbrains text-base text-slate-800 focus:border-slate-400"
                   style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
+                {lineTools(r)}
                 <button onClick={() => removeRow(r.id)} aria-label={t('Supprimer la référence')}
                   className="w-10 h-10 shrink-0 rounded-md flex items-center justify-center text-slate-400 hover:text-red-500 bg-slate-50"><Trash2 size={15} /></button>
               </div>
@@ -259,7 +286,9 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                           className="w-full px-2 py-1.5 bg-white border rounded-md outline-none font-jetbrains text-xs text-slate-800 focus:border-slate-400"
                           style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                         {err.reference && <div className="text-[9px] text-red-500 mt-0.5">{err.reference}</div>}
+                        {lineInfo && lineInfoText(r) && <div className="text-[9px] text-slate-500 mt-0.5 font-jetbrains truncate">{lineInfoText(r)}</div>}
                       </div>
+                      {lineTools(r)}
                     </div>
                   </td>
                   <td className="px-0.5 py-1.5"><NumCell value={r.quantity} onChange={(v) => updateRow(r.id, 'quantity', v)} error={err.quantity} width="w-12" /></td>

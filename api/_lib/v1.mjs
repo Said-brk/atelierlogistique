@@ -297,7 +297,9 @@ function toToolReferences(items) {
       length: cmOf(d.length),
       width: cmOf(d.width),
       height: cmOf(d.height),
-      weight: d.unitWeight == null || d.unitWeight === "" ? null : n(d.unitWeight)
+      weight: d.unitWeight == null || d.unitWeight === "" ? null : n(d.unitWeight),
+      dateKind: d.dateKind === "15" || d.dateKind === "17" ? d.dateKind : "",
+      batch: !!d.batch
     };
   });
   return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === "tour" ? "tour" : "free" }, articles };
@@ -1869,6 +1871,20 @@ var COLIS_SCHEMA = {
       type: "text",
       aliases: ["support", "type de support", "type palette", "type de palette", "format palette", "pallet type", "forced pallet"],
       help: N_("Palettisation : palette exig\xE9e pour cette ligne (EUR, EUR3, 120x100\u2026). Vide = choix automatique.")
+    },
+    {
+      id: "batch",
+      label: N_("N\xB0 de lot"),
+      type: "text",
+      aliases: ["lot", "n lot", "no lot", "numero de lot", "num lot", "batch", "batch number", "lot number", "lot no"],
+      help: N_("Tra\xE7abilit\xE9 : imprim\xE9 sur l\u2019\xE9tiquette SSCC de la palette.")
+    },
+    {
+      id: "bestBefore",
+      label: N_("DLC / DDM"),
+      type: "text",
+      aliases: ["dlc", "ddm", "dluo", "date limite", "date de peremption", "peremption", "best before", "use by", "expiry", "expiry date", "expiration date", "bbd"],
+      help: N_("Date (jj/mm/aaaa ou aaaa-mm-jj) : imprim\xE9e sur l\u2019\xE9tiquette SSCC de la palette.")
     }
   ]
 };
