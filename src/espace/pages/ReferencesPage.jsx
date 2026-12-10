@@ -6,10 +6,13 @@
 
 import { useMemo, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { Truck, Package, Link2, Plus, Pencil, Trash2, RotateCcw, Loader2, X, Save, Check, MapPin, Route as RouteIcon, Combine, Receipt, Layers } from 'lucide-react';
+import { Truck, Package, Link2, Plus, Pencil, Trash2, RotateCcw, Loader2, X, Save, Check, MapPin, Route as RouteIcon, Combine, Receipt, Layers, Warehouse, Boxes, Tag, Upload } from 'lucide-react';
 import { useEspace } from '../useEspace';
 import useReferences from '../useReferences';
 import { saveReference, deleteReference, resetReferences } from '../data';
+import { validKey, validPrefix, toGtin14 } from '../../outils/etiquette-sscc/gs1';
+import SsccCounter from './SsccCounter';
+import ImportDialog from './RefImportDialog';
 import { Btn } from '../ui';
 import ResizableTable from '../ResizableTable';
 import { defaultReferences } from '../../shared/references/defaults';
@@ -101,6 +104,56 @@ function zoneOptions(items) {
   return [['', tr('— aucune')], ...zones.map((z) => [z.code, z.label]), ...legacy.map((z) => [z, `${z} (${tr('ancienne grille')})`])];
 }
 
+// ---------------------------------------------------------------- Étiquettes SSCC (GS1)
+const glnCheck = (v) => (!v || validKey(v, 13) ? null : N_('GLN : 13 chiffres, clé de contrôle incorrecte.'));
+const gtinCheck = (v) => (!v || toGtin14(v) ? null : N_('GTIN : 8, 12, 13 ou 14 chiffres, clé de contrôle incorrecte.'));
+const FORMAT_OPTIONS = [['', N_('— réglage de l’entreprise')], ['A6', 'A6 · 105 × 148 mm'], ['A5', 'A5 · 148 × 210 mm']];
+const DATE_OPTIONS = [['', N_('— réglage par défaut')], ['15', N_('DDM (AI 15)')], ['17', N_('DLC (AI 17)')]];
+const ADDRESS_FIELDS = [
+  { key: 'address', label: N_('Adresse'), type: 'area', optional: true, wide: true, hint: N_('Rue, bâtiment, quai… (une ligne par ligne imprimée).') },
+  { key: 'postalCode', label: N_('Code postal'), type: 'text', optional: true },
+  { key: 'city', label: N_('Ville'), type: 'text', optional: true },
+  { key: 'country', label: N_('Pays'), type: 'text', optional: true, hint: N_('Imprimé seulement s’il diffère de celui de l’expéditeur.') },
+  { key: 'gln', label: N_('GLN'), type: 'text', optional: true, digits: 13, check: glnCheck, hint: N_('Code GS1 du lieu (13 chiffres), fourni par le client ou GS1.') },
+];
+
+const SITE_FIELDS = [
+  { key: 'code', label: N_('Code'), type: 'text', hint: N_('Ex. LILLE, ENT-01.') },
+  { key: 'label', label: N_('Raison sociale / nom du site'), type: 'text', wide: true },
+  ...ADDRESS_FIELDS,
+  { key: 'sort', label: N_('Ordre d’affichage'), type: 'num' },
+  { key: 'isDefault', label: N_('Site par défaut (expéditeur proposé)'), type: 'bool' },
+  { key: 'active', label: N_('Actif'), type: 'bool' },
+];
+const SITE_COLUMNS = (admin, patch) => [
+  { key: 'code', h: N_('Code'), cell: (i) => <span className="font-jetbrains text-xs text-blue-700">{i.code}</span> },
+  { key: 'label', h: N_('Site'), min: 120, cell: (i) => <span className="font-medium text-slate-900">{i.label}{i.data.isDefault && <span className="ml-2 text-[10px] font-jetbrains text-blue-700 bg-blue-50 rounded px-1.5 py-0.5">{tr('PAR DÉFAUT')}</span>}</span> },
+  { key: 'city', h: N_('Ville'), cell: (i) => [i.data.postalCode, i.data.city].filter(Boolean).join(' ') || '—' },
+  { key: 'gln', h: N_('GLN'), cell: (i) => <span className="font-jetbrains text-xs">{i.data.gln || '—'}</span> },
+  { key: 'active', h: N_('Actif'), cell: (i) => toggle(i.active, () => patch(i, { active: !i.active }), !admin, tr('Actif')) },
+];
+
+const ARTICLE_FIELDS = [
+  { key: 'code', label: N_('Code article'), type: 'text', hint: N_('Votre référence (ERP, WMS).') },
+  { key: 'label', label: N_('Désignation'), type: 'text', wide: true },
+  { key: 'gtin', label: N_('GTIN du colis'), type: 'text', optional: true, digits: 14, check: gtinCheck, hint: N_('Code-barres du carton (EAN 13 ou GTIN 14) : AI 02 sur l’étiquette.') },
+  { key: 'unitsPerPallet', label: N_('Colis par palette'), type: 'num', optional: true, hint: N_('Palette complète : AI 37.') },
+  { key: 'unitWeight', label: N_('Poids d’un colis'), type: 'num', unit: 'kg', step: 0.1, optional: true, hint: N_('Sert au calcul du poids brut (colis + palette).') },
+  { key: 'pallet', label: N_('Support'), type: 'select', optional: true, options: (items) => [['', tr('— aucun')], ...items.filter((i) => i.kind === 'pallet').map((p) => [p.code, p.label])], hint: N_('Sa tare s’ajoute au poids brut.') },
+  { key: 'dateKind', label: N_('Date sur l’étiquette'), type: 'select', optional: true, options: DATE_OPTIONS },
+  { key: 'sort', label: N_('Ordre d’affichage'), type: 'num' },
+  { key: 'active', label: N_('Actif'), type: 'bool' },
+];
+const ARTICLE_COLUMNS = (admin, patch) => [
+  { key: 'code', h: N_('Code'), cell: (i) => <span className="font-jetbrains text-xs text-blue-700">{i.code}</span> },
+  { key: 'label', h: N_('Désignation'), min: 140, cell: (i) => <span className="font-medium text-slate-900">{i.label}</span> },
+  { key: 'gtin', h: N_('GTIN'), cell: (i) => <span className="font-jetbrains text-xs">{i.data.gtin || '—'}</span> },
+  { key: 'units', h: N_('Colis / pal.'), cell: (i) => fmt(i.data.unitsPerPallet) },
+  { key: 'weight', h: N_('Poids colis'), cell: (i) => (i.data.unitWeight == null ? '—' : w(i.data.unitWeight, 2)) },
+  { key: 'pallet', h: N_('Support'), cell: (i) => i.data.pallet || '—' },
+  { key: 'active', h: N_('Actif'), cell: (i) => toggle(i.active, () => patch(i, { active: !i.active }), !admin, tr('Actif')) },
+];
+
 const ZONE_FIELDS = [
   { key: 'code', label: N_('Code'), type: 'text', hint: N_('Ex. Z1, IDF, SUD.') },
   { key: 'label', label: N_('Nom de la zone'), type: 'text', wide: true, hint: N_('Ex. Zone 1 · Île-de-France.') },
@@ -120,11 +173,17 @@ const ZONE_COLUMNS = (admin, patch, items) => [
 const AGENCY_FIELDS = [
   { key: 'code', label: N_('Code agence / ville'), type: 'text', hint: N_('Valeur choisie dans la colonne Destination des lignes (ex. LYO01).') },
   { key: 'label', label: N_('Description'), type: 'text', wide: true },
-  { key: 'city', label: N_('Ville'), type: 'text', optional: true },
+  ...ADDRESS_FIELDS,
   { key: 'zone', label: N_('Zone tarifaire'), type: 'select', optional: true, options: zoneOptions, hint: N_('Colonne des grilles transporteurs (Paramètres › Zones).') },
   { key: 'tour', label: N_('Tournée'), type: 'select', optional: true, options: (items) => [['', tr('— aucune')], ...items.filter((i) => i.kind === 'tour').map((t) => [t.code, `${t.code} · ${t.label}`])] },
   { key: 'order', label: N_('Rang dans la tournée'), type: 'num', hint: N_('1 = livrée en premier.') },
   { key: 'sort', label: N_('Ordre d’affichage'), type: 'num' },
+  { key: 'sscc', label: N_('Étiquettes SSCC de ce client'), type: 'heading' },
+  { key: 'format', label: N_('Format d’étiquette'), type: 'select', optional: true, options: FORMAT_OPTIONS },
+  { key: 'copies', label: N_('Exemplaires par palette'), type: 'num', optional: true, hint: N_('Vide = réglage de l’entreprise (2 recommandé : deux côtés adjacents).') },
+  { key: 'dateKind', label: N_('Date imposée'), type: 'select', optional: true, options: DATE_OPTIONS },
+  { key: 'orderRequired', label: N_('N° de commande obligatoire sur l’étiquette (AI 400)'), type: 'bool' },
+  { key: 'shipBarcodes', label: N_('Exige commande, GLN et code postal en codes-barres (AI 400, 410, 420)'), type: 'bool' },
   { key: 'active', label: N_('Proposée dans les listes de destinations'), type: 'bool' },
 ];
 
@@ -194,7 +253,8 @@ const agenciesOf = (items, tour) => items.filter((i) => i.kind === 'agency' && i
 const AGENCY_COLUMNS = (admin, patch, items) => [
   { key: 'code', h: N_('Code'), cell: (i) => <span className="font-jetbrains text-xs text-blue-700">{i.code}</span> },
   { key: 'label', h: N_('Description'), min: 120, cell: (i) => <span className="font-medium text-slate-900">{i.label}</span> },
-  { key: 'city', h: N_('Ville'), cell: (i) => i.data.city || '—' },
+  { key: 'city', h: N_('Ville'), cell: (i) => [i.data.postalCode, i.data.city].filter(Boolean).join(' ') || '—' },
+  { key: 'gln', h: N_('GLN'), cell: (i) => <span className="font-jetbrains text-xs">{i.data.gln || '—'}</span> },
   { key: 'zone', h: N_('Zone'), cell: (i) => { const z = items.find((x) => x.kind === 'zone' && x.code === i.data.zone); return <span className="text-xs">{z ? z.label : (i.data.zone || '—')}</span>; } },
   { key: 'tour', h: N_('Tournée'), cell: (i) => { const t = items.find((x) => x.kind === 'tour' && x.code === i.data.tour); return t ? <span className="text-xs">{t.code} · {t.label}</span> : <span className="text-xs text-slate-400">—</span>; } },
   { key: 'order', h: N_('Rang'), cell: (i) => (i.data.tour ? i.data.order ?? '—' : '—') },
@@ -223,9 +283,9 @@ const TABLES = {
     blank: () => ({ kind: 'pallet', code: '', label: '', active: true, sort: 100, data: { length: 1200, width: 800, deckHeight: 144, tare: 25, maxTotalHeight: 1800, maxLoad: 1000 } }),
   },
   agency: {
-    title: N_('Agences et destinations'), icon: MapPin, fields: AGENCY_FIELDS, columns: AGENCY_COLUMNS, noun: N_('destination'), feminine: true, noReset: true,
-    intro: N_('Les destinations de vos chargements et palettisations : choisies dans une liste (code ou description) au lieu d’une saisie libre. Une agence appartient au plus à une tournée.'),
-    blank: () => ({ kind: 'agency', code: '', label: '', active: true, sort: 100, data: { city: '', tour: null, order: 1, zone: null } }),
+    title: N_('Agences et destinations'), icon: MapPin, fields: AGENCY_FIELDS, columns: AGENCY_COLUMNS, noun: N_('destination'), feminine: true, noReset: true, importable: true,
+    intro: N_('Les destinations de vos chargements, palettisations et étiquettes SSCC : choisies dans une liste (code ou description) au lieu d’une saisie libre. Une agence appartient au plus à une tournée. Adresse, code postal et GLN s’impriment sur les étiquettes.'),
+    blank: () => ({ kind: 'agency', code: '', label: '', active: true, sort: 100, data: { address: '', postalCode: '', city: '', country: '', gln: '', tour: null, order: 1, zone: null } }),
   },
   tour: {
     title: N_('Tournées'), icon: RouteIcon, fields: TOUR_FIELDS, columns: TOUR_COLUMNS, noun: N_('tournée'), feminine: true, noReset: true,
@@ -236,6 +296,16 @@ const TABLES = {
     title: N_('Zones tarifaires'), icon: Layers, fields: ZONE_FIELDS, columns: ZONE_COLUMNS, noun: N_('zone'), feminine: true, noReset: true,
     intro: N_('Vos zones de tarification (comme les tournées) : colonnes des grilles transporteurs, choisies sur les agences et sur les chargements.'),
     blank: () => ({ kind: 'zone', code: '', label: '', active: true, sort: 100, data: { description: '' } }),
+  },
+  site: {
+    title: N_('Sites d’expédition'), icon: Warehouse, fields: SITE_FIELDS, columns: SITE_COLUMNS, noun: N_('site'), noReset: true, importable: true,
+    intro: N_('Vos entrepôts et usines : expéditeur imprimé sur les étiquettes SSCC (nom, adresse, GLN). Le site par défaut est proposé d’office.'),
+    blank: () => ({ kind: 'site', code: '', label: '', active: true, sort: 100, data: { address: '', postalCode: '', city: '', country: '', gln: '', isDefault: false } }),
+  },
+  article: {
+    title: N_('Articles'), icon: Boxes, fields: ARTICLE_FIELDS, columns: ARTICLE_COLUMNS, noun: N_('article'), noReset: true, importable: true,
+    intro: N_('Vos articles : choisis sur une étiquette SSCC, ils remplissent le GTIN du colis, le nombre de colis et le poids brut (colis + palette).'),
+    blank: () => ({ kind: 'article', code: '', label: '', active: true, sort: 100, data: { gtin: '', unitsPerPallet: null, unitWeight: null, pallet: null, dateKind: null } }),
   },
   carrier: {
     title: N_('Transporteurs'), icon: Receipt, fields: CARRIER_FIELDS, columns: CARRIER_COLUMNS, noun: N_('transporteur'), noReset: true,
@@ -253,7 +323,7 @@ function formOf(item, fields) {
   const v = { axleMode: item.data?.axle ? 'axles' : 'container' };
   const axle = item.data?.axle ?? AXLE_DEFAULT;
   for (const f of fields) {
-    if (f.key === 'axleMode') continue;
+    if (f.key === 'axleMode' || f.type === 'heading') continue;
     const raw = TOP.includes(f.key) ? item[f.key] : f.key.startsWith('axle.') ? axle[f.key.slice(5)] : item.data?.[f.key];
     if (f.type === 'tariff') { v[f.key] = tariffForm(raw); continue; }
     if (f.type === 'zones') { v[f.key] = (Array.isArray(raw) ? raw : []).map((z) => ({ scope: z.scope ?? 'zone', key: z.key ?? z.zone ?? '', rate: z.rate == null ? '' : String(z.rate) })); continue; }
@@ -270,7 +340,7 @@ function itemOf(base, form, fields) {
   const out = { ...base, data: { ...base.data } };
   const axle = { kind: 'TWO_SUPPORTS' };
   for (const f of fields) {
-    if (f.key === 'axleMode' || (f.if && !f.if(form))) continue;
+    if (f.key === 'axleMode' || f.type === 'heading' || (f.if && !f.if(form))) continue;
     let val = form[f.key];
     if (f.type === 'select') val = val === '' ? null : val;
     if (f.type === 'tariff') { const r = tariffData(val, form.billing); if (r.error) errors[f.key] = r.error; val = r.value ?? null; if (r.create?.length) out.createZones = r.create; }
@@ -308,10 +378,12 @@ function itemOf(base, form, fields) {
       }
       val = out2;
     }
-    if (f.type === 'text') {
+    if (f.type === 'text' || f.type === 'area') {
       val = String(val ?? '').trim();
+      if (f.digits) val = val.replace(/\s/g, '');
       if (!val && !f.optional) errors[f.key] = tr('Obligatoire');
       else if (f.key === 'code' && !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/.test(val)) errors[f.key] = tr('Lettres, chiffres, - _ . (40 max.)');
+      else if (f.check && f.check(val)) errors[f.key] = tr(f.check(val));
     } else if (f.type === 'cm' || f.type === 'num') {
       const s = String(val ?? '').trim().replace(',', '.');
       if (s === '') { if (f.optional) val = null; else errors[f.key] = tr('Obligatoire'); }
@@ -434,6 +506,15 @@ function Field({ f, value, onChange, onPatch, error, disabled, items = [], form 
       </div>
     );
   }
+  if (f.type === 'heading') return <div className="sm:col-span-2 pt-2 mt-1 border-t border-slate-100 font-jetbrains text-[11px] tracking-wider text-slate-500">{label.toUpperCase()}</div>;
+  if (f.type === 'area') {
+    return (
+      <label className="block text-xs text-slate-500 sm:col-span-2">{label}
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} rows={2} className={`mt-1 ${inputCls} ${error ? 'border-red-400' : ''}`} />
+        {error ? <span className="block mt-0.5 text-red-700">{error}</span> : hint && <span className="block mt-0.5 text-slate-400">{hint}</span>}
+      </label>
+    );
+  }
   if (f.type === 'bool') {
     return (
       <label className="sm:col-span-2 flex items-center gap-2 text-sm text-slate-700">
@@ -475,7 +556,12 @@ function EditDialog({ table, item, admin, onClose, onSaved, items }) {
       for (const [k, z] of (createZones ?? []).entries()) {
         await saveReference(org.id, { kind: 'zone', code: z.code, label: z.label.slice(0, 80), active: true, sort: 10 + k, data: { description: '' } });
       }
-      await saveReference(org.id, rest); onSaved();
+      await saveReference(org.id, rest);
+      // Un seul site par défaut.
+      if (rest.kind === 'site' && rest.data.isDefault) {
+        for (const o of items.filter((i) => i.kind === 'site' && i.data?.isDefault && i.id !== rest.id)) await saveReference(org.id, { ...o, data: { ...o.data, isDefault: false } });
+      }
+      onSaved();
     } catch (err) { setMsg(err.message); setBusy(false); }
   };
   return (
@@ -510,6 +596,7 @@ function RefTable({ kind }) {
   const admin = org.role === 'owner' || org.role === 'admin';
   const { items, reload, error: readError } = useReferences();
   const [editing, setEditing] = useState(null);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const rows = useMemo(() => (items ?? []).filter((i) => i.kind === kind).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)), [items, kind]);
   const run = async (fn) => { setError(''); try { await fn(); reload(); } catch (e) { setError(e.message); } };
@@ -534,6 +621,7 @@ function RefTable({ kind }) {
         <span className="text-slate-400">· {rows.length}</span>
         <span className="flex-1" />
         {admin && !table.noReset && <Btn variant="ghost" onClick={reset}><RotateCcw size={14} /> {tr('Valeurs par défaut')}</Btn>}
+        {admin && table.importable && <Btn variant="ghost" onClick={() => setImporting(true)}><Upload size={14} /> {tr('Importer')}</Btn>}
         {admin && <Btn onClick={() => setEditing(table.blank())}><Plus size={15} /> {tr('Ajouter')}</Btn>}
       </div>
       <p className="px-4 py-2.5 text-sm text-slate-500 border-b border-slate-100">{tr(table.intro)}</p>
@@ -545,6 +633,7 @@ function RefTable({ kind }) {
               theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" />}
       {error && <div className="px-4 py-3 text-sm text-red-700">{error}</div>}
       {editing && <EditDialog table={table} item={editing} admin={admin} items={items ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      {importing && <ImportDialog table={table} kind={kind} rows={rows} items={items ?? []} itemOf={itemOf} formOf={formOf} onClose={() => setImporting(false)} onDone={() => { setImporting(false); reload(); }} />}
     </section>
   );
 }
@@ -564,7 +653,20 @@ const CONSOLIDATION_FIELDS = [
   ] },
 ];
 
+const SSCC_SETTING_FIELDS = [
+  { key: 'prefix', label: N_('Préfixe entreprise GS1'), type: 'text', optional: true, digits: 12, check: (v) => (!v || validPrefix(v) ? null : N_('6 à 12 chiffres.')), hint: N_('Attribué par GS1 (France : 30 à 37…). Vide = identifiant interne, sans SSCC.') },
+  { key: 'extension', label: N_('Chiffre d’extension'), type: 'text', digits: 1, check: (v) => (/^\d$/.test(v) ? null : N_('Un chiffre de 0 à 9.')), hint: N_('Premier chiffre du SSCC, au choix de l’entreprise (souvent 0 ; un chiffre par site possible).') },
+  { key: 'internalPrefix', label: N_('Préfixe de l’identifiant interne'), type: 'text', optional: true, hint: N_('Sans préfixe GS1 : PAL-000123…') },
+  { key: 'format', label: N_('Format d’étiquette'), type: 'select', options: FORMAT_OPTIONS.slice(1) },
+  { key: 'copies', label: N_('Exemplaires par palette'), type: 'num', hint: N_('2 recommandé : deux côtés adjacents.') },
+  { key: 'dateKind', label: N_('Date par défaut'), type: 'select', options: DATE_OPTIONS.slice(1) },
+  { key: 'shipBarcodes', label: N_('Coder aussi commande, GLN et code postal de livraison (AI 400, 410, 420)'), type: 'bool' },
+];
+
 const SETTINGS = {
+  sscc: { title: N_('Étiquettes SSCC'), icon: Tag, fields: SSCC_SETTING_FIELDS, extra: SsccCounter,
+    defaultItem: { kind: 'setting', code: 'sscc', label: 'Étiquettes SSCC', active: true, sort: 30, data: { prefix: '', extension: '0', internalPrefix: 'PAL-', format: 'A5', copies: 2, dateKind: '15', shipBarcodes: false } },
+    intro: N_('Repris automatiquement sur chaque étiquette palette : préfixe GS1, format, exemplaires. Le compteur est partagé par toute l’équipe : jamais deux palettes avec le même SSCC.') },
   lashing: { title: N_('Arrimage'), icon: Link2, fields: LASHING_FIELDS,
     intro: N_('Réglages de départ du calcul du nombre de sangles (EN 12195-1) dans « Répartition des charges & arrimage » des chargements.') },
   consolidation: { title: N_('Regroupement'), icon: Combine, fields: CONSOLIDATION_FIELDS,
@@ -577,7 +679,7 @@ function SettingSection({ code }) {
   const { org } = useEspace();
   const admin = org.role === 'owner' || org.role === 'admin';
   const { items, reload } = useReferences();
-  const def = defaultReferences().find((i) => i.kind === 'setting' && i.code === code);
+  const def = defaultReferences().find((i) => i.kind === 'setting' && i.code === code) ?? cfg.defaultItem;
   const item = items?.find((i) => i.kind === 'setting' && i.code === code) ?? (items ? def : null);
   const [form, setForm] = useState(null);
   const [msg, setMsg] = useState('');
@@ -590,7 +692,7 @@ function SettingSection({ code }) {
   };
   const save = () => {
     const { item: next, errors } = itemOf(item, current, cfg.fields);
-    if (Object.keys(errors).length) { setMsg(tr('Valeurs invalides.')); return; }
+    if (Object.keys(errors).length) { setMsg(Object.values(errors)[0] || tr('Valeurs invalides.')); return; }
     persist(next);
   };
   return (
@@ -603,10 +705,11 @@ function SettingSection({ code }) {
       {!current ? <div className="p-6 flex justify-center text-slate-400">{items === undefined ? <Loader2 className="animate-spin" /> : tr('Indisponible.')}</div> : (
         <div className="p-4 space-y-3">
           <div className="grid sm:grid-cols-2 gap-x-4 gap-y-3">
-            {cfg.fields.map((f) => <Field key={f.key} f={f} value={current[f.key]} disabled={!admin} onChange={(v) => setForm({ ...current, [f.key]: v })} />)}
+            {cfg.fields.map((f) => <Field key={f.key} f={f} value={current[f.key]} disabled={!admin} items={items ?? []} onChange={(v) => setForm({ ...current, [f.key]: v })} />)}
           </div>
           {admin && <div className="flex items-center gap-3"><Btn onClick={save} disabled={busy || !form}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {tr('Enregistrer')}</Btn>
             {msg && <span className="text-sm text-slate-600">{msg}</span>}</div>}
+          {cfg.extra && item && <cfg.extra setting={item.data} admin={admin} />}
         </div>
       )}
     </section>
@@ -623,6 +726,9 @@ const SUB = [
   { to: `${BASE}/tournees`, label: N_('Tournées'), icon: RouteIcon },
   { to: `${BASE}/zones`, label: N_('Zones'), icon: Layers },
   { to: `${BASE}/transporteurs`, label: N_('Transporteurs'), icon: Receipt },
+  { to: `${BASE}/sites`, label: N_('Sites d’expédition'), icon: Warehouse },
+  { to: `${BASE}/articles`, label: N_('Articles'), icon: Boxes },
+  { to: `${BASE}/sscc`, label: N_('Étiquettes SSCC'), icon: Tag },
   { to: `${BASE}/regroupement`, label: N_('Regroupement'), icon: Combine },
   { to: `${BASE}/arrimage`, label: N_('Arrimage'), icon: Link2 },
 ];
@@ -647,6 +753,9 @@ export default function ReferencesPage() {
         <Route path="tournees" element={<RefTable kind="tour" />} />
         <Route path="zones" element={<RefTable kind="zone" />} />
         <Route path="transporteurs" element={<RefTable kind="carrier" />} />
+        <Route path="sites" element={<RefTable kind="site" />} />
+        <Route path="articles" element={<RefTable kind="article" />} />
+        <Route path="sscc" element={<SettingSection key="sscc" code="sscc" />} />
         <Route path="regroupement" element={<SettingSection key="consolidation" code="consolidation" />} />
         <Route path="arrimage" element={<SettingSection key="lashing" code="lashing" />} />
         <Route path="*" element={<Navigate to={`${BASE}/vehicules`} replace />} />

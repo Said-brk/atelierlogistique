@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gs1CheckDigit, makeSscc, validKey, toGtin14, checkElement, splitBarcodes, encodeText, hriText, weightValue, yymmdd, maxSymbolChars, dataLength, formatSscc, maxSerial } from '../gs1';
+import { gs1CheckDigit, makeSscc, validKey, toGtin14, checkElement, splitBarcodes, encodeText, hriText, weightValue, yymmdd, maxSymbolChars, dataLength, formatSscc, maxSerial, symbolChars, sortElements } from '../gs1';
 
 describe('GS1 : clés et SSCC', () => {
   it('clé de contrôle (exemples GS1)', () => {
@@ -39,7 +39,9 @@ describe('GS1 : éléments et codes-barres', () => {
     const max = maxSymbolChars(95, 0.5);
     const bars = splitBarcodes(els, max);
     expect(bars.at(-1)).toEqual([{ ai: '00', value: '376123450000012347' }]);
-    expect(bars.slice(0, -1).flat().map((e) => e.ai)).toEqual(['02', '15', '3301', '37', '10']);
+    expect(bars.slice(0, -1).flat().map((e) => e.ai).sort()).toEqual(['02', '10', '15', '3301', '37']);
+    expect(bars.length).toBeLessThanOrEqual(4); // rangement compact
+    for (const b of bars) { expect(symbolChars(b)).toBeLessThanOrEqual(max); expect(b).toEqual(sortElements(b)); }
     for (const b of bars) expect(dataLength(b)).toBeLessThanOrEqual(48);
     expect(encodeText(bars[0])).toMatch(/^\(02\)03012345678902/);
     expect(hriText([{ ai: '37', value: '24' }])).toBe('(37) 24');

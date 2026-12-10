@@ -51,6 +51,12 @@ function DemoDataCard({ org }) {
           <Btn variant="ghost" disabled={busy} onClick={() => window.confirm(t('Retirer toutes les données de démonstration ? Vos propres données ne sont pas touchées.')) // eslint-disable-line no-alert
             && run((m) => m.removeDemoData(org.id), t('Données de démonstration retirées.'))}>
             {busy ? <Loader2 size={15} className="animate-spin" /> : null} {t('Retirer les données de démonstration')}</Btn>
+          {st.ssccMissing && (
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <p className="text-sm text-slate-600">{t('Nouveau : sites d’expédition, articles (GTIN) et adresses / GLN des agences d’exemple pour les étiquettes SSCC.')}</p>
+              <Btn variant="ghost" disabled={busy} onClick={() => run((m) => m.completeDemoSscc(org.id, t.lang), t('Exemples SSCC ajoutés.'))}>{t('Ajouter les exemples SSCC')}</Btn>
+            </div>
+          )}
         </>
       ) : (
         <>

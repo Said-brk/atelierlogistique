@@ -12,7 +12,7 @@ import type { ContainerDefinition } from '../../outils/optimiseur-chargement/eng
 import { PALLET_PRESETS } from '../../outils/palettisation/engine/presets';
 import type { PalletSpec } from '../../outils/palettisation/engine/types';
 
-export type RefKind = 'vehicle' | 'pallet' | 'agency' | 'tour' | 'zone' | 'carrier' | 'setting';
+export type RefKind = 'vehicle' | 'pallet' | 'agency' | 'tour' | 'zone' | 'carrier' | 'site' | 'article' | 'setting';
 
 export interface RefItem {
   id?: string;

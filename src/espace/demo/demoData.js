@@ -1,6 +1,6 @@
 // Données de démonstration d'une nouvelle entreprise (choix « Avec données de démonstration » à la création).
 // Ajoute aux tables standard (véhicules, palettes, arrimage, créées par la base) :
-//   zones, tournées, agences, 2 transporteurs (messagerie avec grille zones × tranches, affrètement au forfait),
+//   zones, tournées, agences (adresse, GLN), sites d’expédition, articles (GTIN), réglage SSCC, 2 transporteurs (messagerie avec grille zones × tranches, affrètement au forfait),
 //   2 chargements calculés (tournée multi-arrêts, flotte) et 2 palettisations calculées.
 // Les plans sont calculés ici avec les mêmes moteurs que l'écran et l'API : ils s'ouvrent prêts à l'emploi.
 // Chargé à la demande (import dynamique) : rien dans le paquet principal.
@@ -12,6 +12,13 @@ import { computePlan } from '../../api/v1/compute';
 import { quote, factsOf, routeOf, vehicleSizesOf } from '../../shared/carriers/pricing';
 import { palletizeMulti } from '../../outils/palettisation/engine/palletize';
 import { rowsToDefinitions } from '../../outils/optimiseur-chargement/uiHelpers';
+import { gs1CheckDigit } from '../../outils/etiquette-sscc/gs1';
+
+/** Préfixe GS1 de démonstration (exemple officiel GS1 France) : à remplacer par le vrai avant d'imprimer. */
+export const DEMO_GS1_PREFIX = '3012345';
+const withKey = (body) => body + gs1CheckDigit(body);
+const demoGln = (n) => withKey(`${DEMO_GS1_PREFIX}${String(n).padStart(5, '0')}`);   // 13 chiffres
+const demoGtin = (n) => withKey(`0${DEMO_GS1_PREFIX}${String(n).padStart(5, '0')}`); // 14 chiffres
 
 const T = (lang, fr, en) => (lang === 'en' ? en : fr);
 const fail = (error) => { if (error) throw new Error(error.message); };
@@ -28,12 +35,24 @@ export function demoReferences(lang = 'fr') {
     { code: 'NORD', label: T(lang, 'Tournée Nord', 'North route'), days: [1, 3, 5], carrier: 'DEMO-MESS' },
     { code: 'SUD', label: T(lang, 'Tournée Sud', 'South route'), days: [2, 4], carrier: 'DEMO-LOT' },
   ];
+  // Adresse, code postal et GLN : imprimés sur les étiquettes SSCC. Préférences d'étiquette par client.
   const agencies = [
-    { code: 'PAR', label: 'Paris Bercy', city: 'Paris', zone: 'Z1', tour: 'NORD', order: 1 },
-    { code: 'LIL', label: 'Lille Lesquin', city: 'Lesquin', zone: 'Z2', tour: 'NORD', order: 2 },
-    { code: 'REI', label: 'Reims', city: 'Reims', zone: 'Z2', tour: 'NORD', order: 3 },
-    { code: 'LYO', label: 'Lyon Corbas', city: 'Corbas', zone: 'Z3', tour: 'SUD', order: 1 },
-    { code: 'MRS', label: 'Marseille Vitrolles', city: 'Vitrolles', zone: 'Z3', tour: 'SUD', order: 2 },
+    { code: 'PAR', label: 'Paris Bercy', city: 'Paris', zone: 'Z1', tour: 'NORD', order: 1, address: T(lang, 'Quai 4, 48 quai de Bercy', 'Dock 4, 48 quai de Bercy'), postalCode: '75012', gln: demoGln(101), orderRequired: true },
+    { code: 'LIL', label: 'Lille Lesquin', city: 'Lesquin', zone: 'Z2', tour: 'NORD', order: 2, address: T(lang, 'ZI de Lesquin, rue des Saules', 'Lesquin industrial park, rue des Saules'), postalCode: '59810', gln: demoGln(102) },
+    { code: 'REI', label: 'Reims', city: 'Reims', zone: 'Z2', tour: 'NORD', order: 3, address: '12 rue de la Champagne', postalCode: '51100', gln: demoGln(103), shipBarcodes: true },
+    { code: 'LYO', label: 'Lyon Corbas', city: 'Corbas', zone: 'Z3', tour: 'SUD', order: 1, address: T(lang, 'Plateforme Corbas, allée des Frênes', 'Corbas hub, allée des Frênes'), postalCode: '69960', gln: demoGln(104), dateKind: '17' },
+    { code: 'MRS', label: 'Marseille Vitrolles', city: 'Vitrolles', zone: 'Z3', tour: 'SUD', order: 2, address: T(lang, 'ZAC de l’Anjoly, bâtiment C', 'Anjoly business park, building C'), postalCode: '13127', gln: demoGln(105) },
+  ];
+  const sites = [
+    { code: 'RUNGIS', label: T(lang, 'Entrepôt Démo Rungis', 'Demo warehouse Rungis'), address: T(lang, 'Bâtiment E5, 1 rue de la Tour', 'Building E5, 1 rue de la Tour'), postalCode: '94150', city: 'Rungis', country: 'FR', gln: demoGln(1), isDefault: true },
+    { code: 'LILLE', label: T(lang, 'Entrepôt Démo Lille', 'Demo warehouse Lille'), address: T(lang, 'Parc d’activités, 5 rue Ampère', 'Business park, 5 rue Ampère'), postalCode: '59810', city: 'Lesquin', country: 'FR', gln: demoGln(2), isDefault: false },
+  ];
+  const articles = [
+    { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), unitsPerPallet: 84, unitWeight: 9.5, pallet: 'eur', dateKind: '15' },
+    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg × 6', 'Coffee case 6 × 1 kg'), gtin: demoGtin(12), unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
+    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L × 4', 'Detergent 4 × 3 L'), gtin: demoGtin(13), unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
+    { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), unitsPerPallet: 120, unitWeight: 1.6, pallet: 'eur', dateKind: '17' },
+    { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), unitsPerPallet: 40, unitWeight: 7.5, pallet: 'eur3', dateKind: null },
   ];
   const carriers = [
     {
@@ -80,7 +99,10 @@ export function demoReferences(lang = 'fr') {
   return [
     ...zones.map((z, i) => ({ kind: 'zone', code: z.code, label: z.label, data: { description: z.description }, active: true, sort: 10 + i })),
     ...tours.map((t, i) => ({ kind: 'tour', code: t.code, label: t.label, data: { days: t.days, carrier: t.carrier }, active: true, sort: 10 + i })),
-    ...agencies.map((a, i) => ({ kind: 'agency', code: a.code, label: a.label, data: { city: a.city, zone: a.zone, tour: a.tour, order: a.order }, active: true, sort: 10 + i })),
+    ...agencies.map(({ code, label, ...data }, i) => ({ kind: 'agency', code, label, data: { country: 'FR', ...data }, active: true, sort: 10 + i })),
+    ...sites.map(({ code, label, ...data }, i) => ({ kind: 'site', code, label, data, active: true, sort: 10 + i })),
+    ...articles.map(({ code, label, ...data }, i) => ({ kind: 'article', code, label, data, active: true, sort: 10 + i })),
+    { kind: 'setting', code: 'sscc', label: 'Étiquettes SSCC', data: { prefix: DEMO_GS1_PREFIX, extension: '0', internalPrefix: 'PAL-', format: 'A5', copies: 2, dateKind: '15', shipBarcodes: false }, active: true, sort: 30 },
     ...carriers.map((c, i) => ({ kind: 'carrier', code: c.code, label: c.label, data: c.data, active: true, sort: 10 + i })),
   ];
 }
@@ -235,7 +257,37 @@ export async function demoStatus(orgId) {
     sb.from('shipments').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
     sb.from('reference_items').select('code').eq('org_id', orgId).in('code', ['DEMO-MESS', 'DEMO-LOT']),
   ]);
-  return { present: (sh?.length ?? 0) > 0 || (refs?.length ?? 0) > 0, empty: !count };
+  const present = (sh?.length ?? 0) > 0 || (refs?.length ?? 0) > 0;
+  let ssccMissing = false;
+  if (present) {
+    const { data: s } = await sb.from('reference_items').select('kind').eq('org_id', orgId).in('kind', ['site', 'article']).limit(1);
+    ssccMissing = !(s?.length);
+  }
+  return { present, empty: !count, ssccMissing };
+}
+
+/**
+ * Démonstration créée avant les étiquettes SSCC : ajoute sites, articles et réglage SSCC d'exemple,
+ * et complète les agences de démonstration (adresse, code postal, GLN) sans toucher aux champs déjà saisis.
+ */
+export async function completeDemoSscc(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const { data: existing, error } = await sb.from('reference_items').select('id, kind, code, label, data').eq('org_id', orgId);
+  fail(error);
+  const byKey = new Map((existing ?? []).map((i) => [`${i.kind}:${i.code}`, i]));
+  const demo = demoReferences(lang);
+  const add = demo.filter((i) => ['site', 'article', 'setting'].includes(i.kind) && !byKey.has(`${i.kind}:${i.code}`)).map((i) => ({ ...i, org_id: orgId }));
+  if (add.length) { const { error: e } = await sb.from('reference_items').insert(add); fail(e); }
+  let n = add.length;
+  for (const a of demo.filter((i) => i.kind === 'agency')) {
+    const cur = byKey.get(`agency:${a.code}`);
+    if (!cur) continue;
+    const data = { ...a.data, ...Object.fromEntries(Object.entries(cur.data ?? {}).filter(([, v]) => v !== '' && v != null)) };
+    if (JSON.stringify(data) === JSON.stringify(cur.data)) continue;
+    const { error: e } = await sb.from('reference_items').update({ data }).eq('id', cur.id);
+    fail(e); n += 1;
+  }
+  return n;
 }
 
 /**
@@ -251,7 +303,8 @@ export async function removeDemoData(orgId) {
   for (const s of (sh ?? []).filter((x) => DEMO_LABEL.test(x.label ?? ''))) await deleteShipment(s.id);
   const demo = [...demoReferences('fr'), ...demoReferences('en')];
   const keys = new Set(demo.map((i) => `${i.kind}:${i.code}:${i.label}`));
-  const { data: items } = await sb.from('reference_items').select('id, kind, code, label').eq('org_id', orgId);
-  const ids = (items ?? []).filter((i) => keys.has(`${i.kind}:${i.code}:${i.label}`)).map((i) => i.id);
+  const { data: items } = await sb.from('reference_items').select('id, kind, code, label, data').eq('org_id', orgId);
+  // Réglage SSCC : retiré seulement s'il porte encore le préfixe de démonstration.
+  const ids = (items ?? []).filter((i) => keys.has(`${i.kind}:${i.code}:${i.label}`) && (i.kind !== 'setting' || i.data?.prefix === DEMO_GS1_PREFIX)).map((i) => i.id);
   if (ids.length) { const { error } = await sb.from('reference_items').delete().in('id', ids); fail(error); }
 }
