@@ -76,5 +76,8 @@ const en: Record<string, string> = {
   "{n} étiquette(s) × {c} exemplaire(s). Aperçu de la première.": "{n} label(s) × {c} copies. Preview of the first one.",
   "Étiquette palette SSCC (GS1-128)": "SSCC pallet label generator (GS1-128)",
   "Étiquettes logistiques GS1 prêtes à imprimer : SSCC, contenu, lot, poids, destinataire. PDF A6 ou A5, ZPL pour imprimante Zebra.": "Print-ready GS1 logistic labels: SSCC, content, batch, weight, ship-to. A6 or A5 PDF, ZPL for Zebra printers.",
+  'Exemple': 'Example',
+  'Vider': 'Clear',
+  'Exemple avec un préfixe de démonstration GS1 : remplacez-le par le vôtre avant d’imprimer.': 'Example using a GS1 demo prefix: replace it with your own before printing.',
 };
 export default en;
