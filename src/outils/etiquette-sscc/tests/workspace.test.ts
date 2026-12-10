@@ -27,9 +27,9 @@ describe('étiquettes SSCC dans l’espace', () => {
     expect(input.dateKind).toBe('17'); // date imposée par le client
     expect(input.to).not.toContain('FR'); // même pays que l'expéditeur
     const art = r.articles.find((a) => a.code === 'EAU-6X15')!;
-    input = applyArticle({ ...input, batch: 'L1', date: '2027-06-30' }, art, r, dest);
+    input = applyArticle({ ...input, units: '84', batch: 'L1', date: '2027-06-30' }, art, r, dest);
     expect(input.units).toBe('84');
-    expect(input.weight).toBe('823'); // 84 × 9,5 + 25 (tare EUR)
+    expect(input.weight).toBe('798'); // 84 × 9,5 (poids des colis)
     expect(input.dateKind).toBe('17');
     const b = buildLabels(input);
     expect(b.errors).toEqual([]);
@@ -47,9 +47,9 @@ describe('étiquettes SSCC dans l’espace', () => {
   it('sans préfixe : identifiant interne ; poids en lb', () => {
     const r = ssccRefs([] as never);
     expect(workspaceInput(r, 'kg').mode).toBe('internal');
-    expect(grossWeightKg({ code: 'a', label: 'a', gtin: '', unitsPerPallet: 10, unitWeight: 2, dateKind: '', pallet: '' }, 10, 20)).toBe(40);
+    expect(grossWeightKg({ code: 'a', label: 'a', gtin: '', unitWeight: 2, dateKind: '', batch: false }, 10, 20)).toBe(40);
     const r2 = ssccRefs(items());
-    const lb = applyArticle({ ...workspaceInput(r2, 'lb') }, r2.articles[0], r2, null);
-    expect(Number(lb.weight)).toBeCloseTo(823 / 0.45359237, 0);
+    const lb = applyArticle({ ...workspaceInput(r2, 'lb'), units: '84' }, r2.articles[0], r2, null);
+    expect(Number(lb.weight)).toBeCloseTo(798 / 0.45359237, 0);
   });
 });

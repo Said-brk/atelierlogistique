@@ -211,6 +211,8 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
   const invalidate = () => { setResult(null); setActive(0); };
 
   const updateRow = (id, field, value) => { setRows((rs) => rs.map((r) => (r.id === id ? { ...r, [field]: coerceField(field, value) } : r))); invalidate(); };
+  // Lot / DLC-DDM : n'influe pas sur le plan, pas de recalcul.
+  const updateInfo = (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const updateStacking = (id, value) => { setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...stackingFields(value) } : r))); invalidate(); };
   const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); invalidate(); };
   const addRow = () => setRows((rs) => [...rs, { ...emptyRow(), rotationMode: 'HORIZONTAL' }]);
@@ -380,6 +382,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
           <div className="px-4 pt-3 text-[11px] text-slate-500">{t('Produits ou colis déjà conditionnés : une ligne = un article, sa quantité et sa destination. Une destination = des palettes séparées.')}</div>
           <ColisTable variant="pallet" rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow}
             extraSelect={available.length > 1 ? supportSelect : null} agencies={workspace?.references?.agencies} articles={workspace?.references?.articles}
+            lineInfo={!!workspace} updateInfo={updateInfo} onCreateArticle={workspace?.createArticle}
             footerHint={t('dimensions du colis en {d} · poids en {w}', { d: dimUnit(), w: weightUnit() })} />
         </div>
 

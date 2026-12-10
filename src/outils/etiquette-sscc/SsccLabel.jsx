@@ -131,6 +131,12 @@ export default function SsccLabel({ onBack, workspace = null }) {
     setDone(null); setCommitted(false);
   };
   const dest = refs?.destinations.find((x) => x.code === sel.dest) ?? null;
+  // Espace : nombre de colis saisi → poids des colis recalculé d'après la fiche article.
+  const setUnits = (units) => {
+    const a = refs?.articles.find((x) => x.code === sel.article);
+    if (!a) { set({ units }); return; }
+    setInput((x) => applyArticle({ ...x, units }, a, refs, dest)); setDone(null); setCommitted(false);
+  };
 
   useEffect(() => {
     const seo = en ? toolSeoEn('etiquette-palette-sscc') : toolSeo('etiquette-palette-sscc');
@@ -294,7 +300,7 @@ export default function SsccLabel({ onBack, workspace = null }) {
             <p className="text-xs text-slate-500">{input.homogeneous ? t('Un seul article : son GTIN (AI 02) et le nombre de colis (AI 37) sont codés.') : t('Plusieurs articles : seul le SSCC identifie la palette ; le détail suit sur la liste de colisage.')}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {input.homogeneous && <Field label={t('GTIN du colis')} hint="AI 02" className="col-span-2"><input value={input.gtin} onChange={(e) => set({ gtin: e.target.value.replace(/\D/g, '').slice(0, 14) })} inputMode="numeric" className={inputCls} placeholder="03012345678902" /></Field>}
-              <Field label={t('Nombre de colis')} hint={input.homogeneous ? 'AI 37' : null}><input value={input.units} onChange={(e) => set({ units: e.target.value.replace(/\D/g, '').slice(0, 8) })} inputMode="numeric" className={inputCls} /></Field>
+              <Field label={t('Nombre de colis')} hint={input.homogeneous ? 'AI 37' : null}><input value={input.units} onChange={(e) => setUnits(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" className={inputCls} /></Field>
               <Field label={t('Lot')} hint="AI 10"><input value={input.batch} onChange={(e) => set({ batch: e.target.value.replace(/\s/g, '').slice(0, 20) })} className={inputCls} /></Field>
               <Field label={t('Date')} className="col-span-2">
                 <div className="flex gap-1.5">

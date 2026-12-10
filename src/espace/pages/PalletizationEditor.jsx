@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Copy, Trash2, Tag } from 'lucide-react';
 import Palletizer from '../../outils/palettisation/Palletizer.jsx';
 import { useEspace } from '../useEspace';
-import { getPalletization, createPalletization, updatePalletization, createShipmentForPalletization, linkPalletization, getShipment, palletRows, deletePalletization, duplicatePalletization, SOURCE } from '../data';
+import { getPalletization, createPalletization, updatePalletization, createShipmentForPalletization, linkPalletization, getShipment, palletRows, deletePalletization, duplicatePalletization, SOURCE, saveReference } from '../data';
 import { tourWarning } from '../tourCheck';
 import LoadTruckDialog from '../LoadTruckDialog';
 import PalletLabelsDialog from '../sscc/PalletLabelsDialog';
@@ -66,6 +66,16 @@ export default function PalletizationEditor() {
   if (ed.doc === null) return <div className="p-10 text-center text-slate-500">{tr('Palettisation introuvable.')} <Link to="/app/palettisations" className="text-blue-700">{tr('Retour à la liste')}</Link></div>;
 
   const s = ed.summary;
+  // « + » d'une ligne de colis : ajoute le colis saisi librement aux articles (Paramètres › Articles).
+  const createArticle = async (row) => {
+    const taken = new Set((refs.items ?? []).filter((i) => i.kind === 'article').map((i) => i.code.toUpperCase()));
+    const base = String(row.reference).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'ART';
+    let code = base; for (let k = 2; taken.has(code); k += 1) code = `${base.slice(0, 26)}-${k}`;
+    const mm = (cm) => (Number(cm) > 0 ? Math.round(Number(cm) * 10) : null);
+    await saveReference(org.id, { kind: 'article', code, label: String(row.reference).trim().slice(0, 80), active: true, sort: 100,
+      data: { gtin: '', length: mm(row.length), width: mm(row.width), height: mm(row.height), unitWeight: Number(row.weight) > 0 ? Number(row.weight) : null, dateKind: null, batch: false } });
+    await refs.reload();
+  };
   // Étiquettes SSCC : sur le plan enregistré (on enregistre d'abord si besoin).
   const openLabels = async () => {
     const d = ed.dirty ? await ed.save() : ed.doc;
@@ -97,7 +107,7 @@ export default function PalletizationEditor() {
           {s && <button type="button" onClick={openLabels} data-testid="open-sscc" className="ml-2 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-blue-400"><Tag size={12} />{tr('Étiquettes SSCC')}</button>}</span>}
         summary={s && `${tr('{n} palette(s) · {full} complète(s) · {mixed} mixte(s)', { n: s.pallets, full: s.full, mixed: s.mixed })} · ${fmtWeight(s.weight)}${s.unplaced ? ` · ${tr('{n} colis non palettisé(s)', { n: s.unplaced })}` : ''}`} />
       <ConflictBanner conflict={ed.conflict} saving={ed.saving} onReload={ed.reload} onOverwrite={ed.overwrite} />
-      <Palletizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, onChange: ed.onChange, origin: ed.doc.code }} onLoadTruck={loadTruck} />
+      <Palletizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, onChange: ed.onChange, origin: ed.doc.code, createArticle }} onLoadTruck={loadTruck} />
       {labelsOf && <PalletLabelsDialog doc={labelsOf} items={refs.items ?? []} onClose={() => setLabelsOf(null)} />}
       {choosing && <LoadTruckDialog orgId={org.id} pz={choosing.pz} onNew={toNew} onExisting={toExisting} onClose={() => setChoosing(null)} />}
     </>

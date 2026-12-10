@@ -50,16 +50,24 @@ export function planAssignments(pallets: PlanPallet[], stored: StoredLabel[]) {
   return { reuse, fresh, cancel };
 }
 
+/** Ligne de colis de la palettisation (lot et date saisis par ligne). */
+export interface LineInfo { id: string; batch?: string; bestBefore?: string; dateKind?: '' | '15' | '17' }
+
 export interface PalletLabelOptions {
   base: LabelInput;        // réglages de l'entreprise, expéditeur, format
   order?: string;          // n° de commande / préparation de la palettisation (AI 400)
-  batch?: string; date?: string; // lot et date communs (palettes mono-article)
+  lines?: LineInfo[];      // lignes de colis : lot, DLC / DDM
   siteCountry?: string;
 }
 
+const uniq = <T,>(v: T[]) => [...new Set(v)];
+
 /**
- * Formulaire d'étiquette d'une palette. Mono-article connu : GTIN (02) + colis (37). Mixte : SSCC, poids et
- * contenu en clair seulement (règle GS1). Poids brut = poids calculé du plan (tare incluse).
+ * Formulaire d'étiquette d'une palette.
+ *  • Un seul article (une ou plusieurs lignes) avec GTIN : GTIN (02) + total des colis (37) ;
+ *    lot (10) et date (15 / 17) seulement s'ils sont identiques sur toutes ses lignes.
+ *  • Palette mixte : SSCC, poids et contenu en clair (règle GS1).
+ *  Poids brut = poids calculé du plan (tare incluse).
  */
 export function palletInput(p: PlanPallet, sscc: string, refs: SsccRefs, o: PalletLabelOptions): { input: LabelInput; article: Article | null; dest: Destination | null; warnings: string[] } {
   const warnings: string[] = [];
@@ -67,21 +75,35 @@ export function palletInput(p: PlanPallet, sscc: string, refs: SsccRefs, o: Pall
   let input: LabelInput = { ...o.base, mode: 'existing', ssccList: sscc, count: '1', serial: '', order: o.order ?? '', batch: '', date: '', gtin: '', units: '', description: '', homogeneous: false };
   if (dest) input = applyDestination(input, dest, refs, o.siteCountry);
   else { input = { ...input, to: p.destination ?? '', shipToPost: '', shipToGln: '' }; if (p.destination) warnings.push('destUnknown'); }
-  const single = p.contents.length === 1 ? p.contents[0] : null;
-  const article = single ? findArticle(refs, single.reference) : null;
-  if (single) {
-    if (article?.gtin) {
-      input = { ...input, homogeneous: true, gtin: article.gtin, units: String(single.quantity), description: article.label, batch: o.batch ?? '', date: o.date ?? '', dateKind: dest?.dateKind || article.dateKind || input.dateKind };
-    } else {
-      input = { ...input, description: `${single.quantity} × ${single.reference}` };
-      warnings.push(article ? 'noGtin' : 'articleUnknown');
-    }
+
+  const lineOf = new Map((o.lines ?? []).map((l) => [l.id, l]));
+  const arts = p.contents.map((c) => findArticle(refs, c.reference));
+  const total = p.contents.reduce((s, c) => s + c.quantity, 0);
+  const sameArticle = arts.length > 0 && arts.every((a) => a && a.code === arts[0]!.code);
+  const article = sameArticle ? arts[0] : null;
+  const lines = p.contents.map((c) => lineOf.get(c.definitionId) ?? null);
+  // Traçabilité exigée par la fiche article mais absente d'une ligne : alerte (non bloquante).
+  p.contents.forEach((c, k) => {
+    const a = arts[k]; const l = lines[k];
+    if (a?.batch && !l?.batch?.trim()) warnings.push(`batchMissing:${c.reference}`);
+    if (a?.dateKind && !l?.bestBefore) warnings.push(`dateMissing:${c.reference}`);
+  });
+  if (article?.gtin) {
+    const batches = uniq(lines.map((l) => l?.batch?.trim() ?? ''));
+    const dates = uniq(lines.map((l) => l?.bestBefore ?? ''));
+    const kinds = uniq(lines.map((l) => l?.dateKind ?? '').filter(Boolean));
+    const one = (v: string[]) => (v.length === 1 ? v[0] : '');
+    input = {
+      ...input, homogeneous: true, gtin: article.gtin, units: String(total), description: article.label,
+      batch: one(batches), date: one(dates),
+      dateKind: (kinds.length === 1 ? kinds[0] : '') || article.dateKind || dest?.dateKind || input.dateKind,
+    };
+    if (batches.length > 1 || dates.length > 1) warnings.push('severalLots');
   } else {
-    const total = p.contents.reduce((s, c) => s + c.quantity, 0);
     input = { ...input, units: String(total), description: p.contents.map((c) => `${c.quantity} × ${c.reference}`).join(' · ').slice(0, 160) };
   }
   const kg = Math.round(p.totalWeight * 10) / 10;
   const w = input.weightUnit === 'lb' ? Math.round((kg / 0.45359237) * 10) / 10 : kg;
   input.weight = w > 0 ? String(w) : '';
-  return { input, article, dest, warnings };
+  return { input, article, dest, warnings: uniq(warnings) };
 }

@@ -44,6 +44,12 @@ export const COLIS_SCHEMA: DatasetSchema = {
     { id: 'support', label: N_('Support imposé'), type: 'text',
       aliases: ['support', 'type de support', 'type palette', 'type de palette', 'format palette', 'pallet type', 'forced pallet'],
       help: N_('Palettisation : palette exigée pour cette ligne (EUR, EUR3, 120x100…). Vide = choix automatique.') },
+    { id: 'batch', label: N_('N° de lot'), type: 'text',
+      aliases: ['lot', 'n lot', 'no lot', 'numero de lot', 'num lot', 'batch', 'batch number', 'lot number', 'lot no'],
+      help: N_('Traçabilité : imprimé sur l’étiquette SSCC de la palette.') },
+    { id: 'bestBefore', label: N_('DLC / DDM'), type: 'text',
+      aliases: ['dlc', 'ddm', 'dluo', 'date limite', 'date de peremption', 'peremption', 'best before', 'use by', 'expiry', 'expiry date', 'expiration date', 'bbd'],
+      help: N_('Date (jj/mm/aaaa ou aaaa-mm-jj) : imprimée sur l’étiquette SSCC de la palette.') },
   ],
 };
 
@@ -106,6 +112,29 @@ export interface ColisRow {
   unitIds?: string[];
   /** Support de palettisation imposé (texte libre : EUR, EUR3, 120x100…). */
   support?: string;
+  /** Traçabilité de la ligne (étiquettes SSCC) : n° de lot, date DLC / DDM (aaaa-mm-jj). */
+  batch?: string;
+  bestBefore?: string;
+}
+
+/** Date lue dans un fichier : jj/mm/aaaa, jj/mm/aa, jj.mm.aaaa, aaaa-mm-jj ou n° de série Excel → aaaa-mm-jj ('' si illisible). */
+export function parseDateValue(v: unknown): string {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const ok = (y: number, m: number, d: number) => {
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : '';
+  };
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return ok(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+  if (m) return ok(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if (/^\d{5}(\.\d+)?$/.test(s)) { // n° de série Excel (jours depuis le 30/12/1899)
+    const dt = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 86400000);
+    return ok(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+  return '';
 }
 
 /**
@@ -146,6 +175,8 @@ export function recordsToColisRows(
         return ids.length ? { unitIds: ids } : {};
       })(),
       ...(r.support ? { support: String(r.support).trim() } : {}),
+      ...(String(r.batch ?? '').trim() ? { batch: String(r.batch).trim().slice(0, 20) } : {}),
+      ...(parseDateValue(r.bestBefore) ? { bestBefore: parseDateValue(r.bestBefore) } : {}),
     };
   });
 }

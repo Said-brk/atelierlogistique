@@ -48,14 +48,14 @@ export function demoReferences(lang = 'fr') {
     { code: 'LILLE', label: T(lang, 'Entrepôt Démo Lille', 'Demo warehouse Lille'), address: T(lang, 'Parc d’activités, 5 rue Ampère', 'Business park, 5 rue Ampère'), postalCode: '59810', city: 'Lesquin', country: 'FR', gln: demoGln(2), isDefault: false },
   ];
   const articles = [
-    { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), length: 300, width: 200, height: 330, unitsPerPallet: 84, unitWeight: 9.5, pallet: 'eur', dateKind: '15' },
-    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), gtin: demoGtin(12), length: 400, width: 300, height: 200, unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
-    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L', 'Detergent 3 L'), gtin: demoGtin(13), length: 400, width: 300, height: 300, unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
-    { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), length: 300, width: 200, height: 100, unitsPerPallet: 120, unitWeight: 1.6, pallet: 'eur', dateKind: '17' },
-    { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), length: 350, width: 250, height: 300, unitsPerPallet: 40, unitWeight: 7.5, pallet: 'eur3', dateKind: null },
-    { code: 'HUILE-6', label: T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), gtin: demoGtin(16), length: 300, width: 200, height: 300, unitsPerPallet: 100, unitWeight: 6.4, pallet: 'eur', dateKind: '15' },
-    { code: 'PATES-12', label: T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), gtin: demoGtin(17), length: 400, width: 300, height: 200, unitsPerPallet: 120, unitWeight: 6.3, pallet: 'eur', dateKind: '15' },
-    { code: 'CONS-24', label: T(lang, 'Carton conserves 24', 'Canned food case 24'), gtin: demoGtin(18), length: 400, width: 300, height: 150, unitsPerPallet: 80, unitWeight: 10.2, pallet: 'eur', dateKind: '15' },
+    { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), length: 300, width: 200, height: 330, unitWeight: 9.5, dateKind: '15', batch: true },
+    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), gtin: demoGtin(12), length: 400, width: 300, height: 200, unitWeight: 6.2, dateKind: '15' },
+    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L', 'Detergent 3 L'), gtin: demoGtin(13), length: 400, width: 300, height: 300, unitWeight: 12, dateKind: null },
+    { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), length: 300, width: 200, height: 100, unitWeight: 1.6, dateKind: '17', batch: true },
+    { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), length: 350, width: 250, height: 300, unitWeight: 7.5, dateKind: null },
+    { code: 'HUILE-6', label: T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), gtin: demoGtin(16), length: 300, width: 200, height: 300, unitWeight: 6.4, dateKind: '15' },
+    { code: 'PATES-12', label: T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), gtin: demoGtin(17), length: 400, width: 300, height: 200, unitWeight: 6.3, dateKind: '15' },
+    { code: 'CONS-24', label: T(lang, 'Carton conserves 24', 'Canned food case 24'), gtin: demoGtin(18), length: 400, width: 300, height: 150, unitWeight: 10.2, dateKind: '15' },
   ];
   const carriers = [
     {
@@ -151,13 +151,16 @@ export function demoShipments(lang = 'fr') {
 export function demoPalletizations(lang = 'fr') {
   const row = (id, reference, quantity, length, width, height, weight, destination = '', stop = 1, extra = {}) =>
     ({ id, reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop, destination, ...extra });
+  // Traçabilité saisie par ligne (icône lot / date) : imprimée sur les étiquettes SSCC des palettes mono-article.
+  const y = new Date().getFullYear() + 1;
+  const lot = (batch, md, dateKind = '15') => ({ batch, bestBefore: `${y}-${md}`, dateKind });
   return [
     {
       label: T(lang, 'DÉMO · Préparation magasins : 5 articles pour 3 agences', 'DEMO · Store orders: 5 items for 3 branches'),
       externalId: 'CDE-DEMO-0417',
       rows: [
-        row('a1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 48, 30, 20, 33, 9.5, 'PAR', 1),
-        row('a2', T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), 60, 40, 30, 20, 6.2, 'PAR', 1),
+        row('a1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 48, 30, 20, 33, 9.5, 'PAR', 1, lot('E1204', '09-30')),
+        row('a2', T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), 60, 40, 30, 20, 6.2, 'PAR', 1, lot('K0921', '08-31')),
         row('a3', T(lang, 'Lessive 3 L', 'Detergent 3 L'), 36, 40, 30, 30, 12, 'LIL', 2),
         row('a4', T(lang, 'Carton 25', 'Case 25'), 90, 40, 30, 25, 4.1, 'LIL', 2),
         row('a5', T(lang, 'Verres × 12', 'Glasses × 12'), 40, 35, 25, 30, 7.5, 'REI', 3, { stackable: false }),
@@ -166,9 +169,9 @@ export function demoPalletizations(lang = 'fr') {
     {
       label: T(lang, 'DÉMO · Export : 3 articles en grande quantité', 'DEMO · Export: 3 items in large quantities'),
       rows: [
-        row('b1', T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), 220, 30, 20, 30, 6.4),
-        row('b2', T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), 300, 40, 30, 20, 6.3),
-        row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2),
+        row('b1', T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), 220, 30, 20, 30, 6.4, '', 1, lot('H2611', '03-31')),
+        row('b2', T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), 300, 40, 30, 20, 6.3, '', 1, lot('P0417', '11-15')),
+        row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2, '', 1, lot('C2203', '12-31')),
       ],
     },
   ];

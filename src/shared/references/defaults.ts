@@ -76,7 +76,7 @@ export interface ToolReferences {
   /** free : regroupement libre ; tour : seulement des chargements d'une même tournée. */
   consolidation: { mode: 'free' | 'tour' };
   /** Articles (Paramètres › Articles) : saisie des colis par autocomplétion. Dimensions en cm, poids d'un colis en kg. */
-  articles: { code: string; label: string; gtin: string; length: number | null; width: number | null; height: number | null; weight: number | null }[];
+  articles: { code: string; label: string; gtin: string; length: number | null; width: number | null; height: number | null; weight: number | null; dateKind: '' | '15' | '17'; batch: boolean }[];
 }
 
 const n = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -120,9 +120,10 @@ export function toToolReferences(items: RefItem[]): ToolReferences {
   const zones = by('zone').filter((i) => i.active).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)).map((i) => ({ code: i.code, label: i.label }));
   const cmOf = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) <= 0 ? null : Number(v) / 10); // mm → cm
   const articles = by('article').filter((i) => i.active).map((i) => {
-    const d = i.data as { gtin?: string; length?: number; width?: number; height?: number; unitWeight?: number };
+    const d = i.data as { gtin?: string; length?: number; width?: number; height?: number; unitWeight?: number; dateKind?: string; batch?: boolean };
     return { code: i.code, label: i.label, gtin: d.gtin ? String(d.gtin) : '', length: cmOf(d.length), width: cmOf(d.width), height: cmOf(d.height),
-      weight: d.unitWeight == null || (d.unitWeight as unknown) === '' ? null : n(d.unitWeight) };
+      weight: d.unitWeight == null || (d.unitWeight as unknown) === '' ? null : n(d.unitWeight),
+      dateKind: (d.dateKind === '15' || d.dateKind === '17' ? d.dateKind : '') as '' | '15' | '17', batch: !!d.batch };
   });
   return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === 'tour' ? 'tour' : 'free' }, articles };
 }
