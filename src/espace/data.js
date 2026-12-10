@@ -514,6 +514,61 @@ export async function setSsccCounter(orgId, prefix, next, force = false) {
   return Number(data);
 }
 
+// ---------------------------------------------------------------- SSCC des palettes (script 20261211000023)
+const missingLabels = (error) => error && /pallet_labels/.test(error.message) && /does not exist|schema cache|not find/i.test(error.message);
+const LABELS_SQL = () => new Error(tr('Étiquettes de palettes indisponibles : exécutez le script SQL {n} dans Supabase.', { n: '20261211000023' }));
+
+/** SSCC déjà attribués aux palettes d'une palettisation (actifs et annulés). */
+export async function palletLabelsOf(palletizationId) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('pallet_labels').select('*').eq('palletization_id', palletizationId).order('created_at');
+  if (missingLabels(error)) throw LABELS_SQL();
+  fail(error);
+  return data ?? [];
+}
+
+/**
+ * Enregistre les étiquettes : annule les SSCC des palettes modifiées, réserve des numéros au compteur
+ * partagé pour les nouvelles palettes et les inscrit. rows(first) : lignes à insérer pour le 1er numéro.
+ */
+export async function assignPalletLabels(orgId, { cancelIds, prefix, count, makeRows }) {
+  const sb = await getSupabase();
+  if (cancelIds.length) {
+    const { error } = await sb.from('pallet_labels').update({ status: 'cancelled' }).in('id', cancelIds);
+    if (missingLabels(error)) throw LABELS_SQL();
+    fail(error);
+  }
+  if (!count) return [];
+  const first = await reserveSsccSerials(orgId, prefix, count); // eslint-disable-line no-use-before-define
+  const rows = makeRows(first).map((r) => ({ ...r, org_id: orgId }));
+  const { data, error } = await sb.from('pallet_labels').insert(rows).select('*');
+  if (missingLabels(error)) throw LABELS_SQL();
+  if (error && /pallet_labels_active_uq|duplicate key/.test(error.message)) throw new Error(tr('Ces palettes viennent d’être étiquetées par un autre utilisateur : rouvrez les étiquettes.'));
+  fail(error);
+  return data ?? [];
+}
+
+/** Impression : compteur et date de dernière impression (pour l'historique). */
+export async function markPalletLabelsPrinted(labels) {
+  const sb = await getSupabase();
+  const now = new Date().toISOString();
+  await Promise.all(labels.map((l) => sb.from('pallet_labels').update({ print_count: (l.print_count ?? 0) + 1, printed_at: now }).eq('id', l.id)));
+}
+
+/** Historique des SSCC : recherche par SSCC (avec ou sans espaces / (00)), palettisation ou destination. */
+export async function searchPalletLabels(orgId, query = '', limit = 200) {
+  const sb = await getSupabase();
+  let q = sb.from('pallet_labels').select('*').eq('org_id', orgId).order('created_at', { ascending: false }).limit(limit);
+  const raw = String(query).trim();
+  const digits = raw.replace(/\(00\)|\s/g, '');
+  if (/^\d{4,18}$/.test(digits)) q = q.like('sscc', `%${digits}%`);
+  else if (raw) { const v = raw.replace(/[%,()]/g, ' '); q = q.or(`palletization_code.ilike.%${v}%,destination.ilike.%${v}%,pallet_ref.ilike.%${v}%`); }
+  const { data, error } = await q;
+  if (missingLabels(error)) throw LABELS_SQL();
+  fail(error);
+  return data ?? [];
+}
+
 // ---------------------------------------------------------------- Regroupement de chargements
 /** Statuts regroupables : pas encore au quai ni annulés. */
 export const CONSOLIDABLE = ['new', 'in_progress', 'validated'];
@@ -692,6 +747,7 @@ export async function exportMyData(user) {
       reference_items: await all('reference_items', o.id),
       loadings: await all('shipment_loadings', o.id),
       sscc_counters: await all('sscc_counters', o.id),
+      pallet_labels: await all('pallet_labels', o.id),
     });
   }
   const { data: survey } = await sb.from('feedback_surveys').select('*').eq('user_id', user.id).maybeSingle();
