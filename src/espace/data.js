@@ -488,6 +488,32 @@ export async function resetReferences(orgId, kind) {
   fail(error);
 }
 
+// ---------------------------------------------------------------- Compteur SSCC (script 20261210000022)
+/** Prochain numéro de série pour ce préfixe (null : jamais utilisé ; undefined : table absente). */
+export async function getSsccCounter(orgId, prefix) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from('sscc_counters').select('next_serial').eq('org_id', orgId).eq('prefix', prefix).maybeSingle();
+  if (error && /sscc_counters/.test(error.message) && /does not exist|schema cache|not find/i.test(error.message)) return undefined;
+  fail(error);
+  return data ? Number(data.next_serial) : null;
+}
+
+/** Réserve count numéros consécutifs (atomique, partagé par l'équipe) : renvoie le premier. */
+export async function reserveSsccSerials(orgId, prefix, count, min = 1) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc('reserve_sscc_serials', { p_org: orgId, p_prefix: prefix, p_count: count, p_min: min });
+  fail(error);
+  return Number(data);
+}
+
+/** Administrateurs : place le compteur (jamais en arrière sans force). */
+export async function setSsccCounter(orgId, prefix, next, force = false) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc('set_sscc_counter', { p_org: orgId, p_prefix: prefix, p_next: next, p_force: force });
+  fail(error);
+  return Number(data);
+}
+
 // ---------------------------------------------------------------- Regroupement de chargements
 /** Statuts regroupables : pas encore au quai ni annulés. */
 export const CONSOLIDABLE = ['new', 'in_progress', 'validated'];
@@ -665,6 +691,7 @@ export async function exportMyData(user) {
       palletizations: await all('palletizations', o.id),
       reference_items: await all('reference_items', o.id),
       loadings: await all('shipment_loadings', o.id),
+      sscc_counters: await all('sscc_counters', o.id),
     });
   }
   const { data: survey } = await sb.from('feedback_surveys').select('*').eq('user_id', user.id).maybeSingle();

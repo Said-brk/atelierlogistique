@@ -15,6 +15,8 @@ export interface LabelInput {
   homogeneous: boolean; gtin: string; units: string; description: string;
   batch: string; dateKind: '15' | '17'; date: string;
   weight: string; weightUnit: 'kg' | 'lb'; order: string;
+  /** Coder aussi commande, GLN et code postal de livraison (AI 400, 410, 420) : sinon en clair seulement. */
+  shipBarcodes?: boolean;
   format: Format; copies: number;
 }
 
@@ -22,7 +24,7 @@ export const DEFAULT_INPUT: LabelInput = {
   mode: 'gs1', prefix: '', extension: '0', serial: '1', count: '1', ssccList: '', internalPrefix: 'PAL-',
   from: '', to: '', shipToPost: '', shipToGln: '',
   homogeneous: true, gtin: '', units: '', description: '', batch: '', dateKind: '15', date: '',
-  weight: '', weightUnit: 'kg', order: '', format: 'A6', copies: 2,
+  weight: '', weightUnit: 'kg', order: '', format: 'A5', copies: 2,
 };
 
 /** Exemple réaliste (préfixes de démonstration GS1 : 3012345 en France, 0614141 aux États-Unis). */
@@ -96,15 +98,15 @@ export function buildLabels(i: LabelInput): Built {
   }
   if (i.order.trim()) {
     const e = { ai: '400', value: i.order.trim() };
-    if (checkElement(e)) errors.push('order'); else { els.push(e); fields.push({ title: AI['400'].title, value: e.value }); }
+    if (checkElement(e)) errors.push('order'); else { if (i.shipBarcodes) els.push(e); fields.push({ title: AI['400'].title, value: e.value }); }
   }
   if (i.shipToGln.trim()) {
     const e = { ai: '410', value: i.shipToGln.trim() };
-    if (checkElement(e)) errors.push('gln'); else els.push(e);
+    if (checkElement(e)) errors.push('gln'); else if (i.shipBarcodes) els.push(e); else fields.push({ title: AI['410'].title, value: e.value });
   }
   if (i.shipToPost.trim()) {
     const e = { ai: '420', value: i.shipToPost.trim().toUpperCase() };
-    if (checkElement(e)) errors.push('post'); else els.push(e);
+    if (checkElement(e)) errors.push('post'); else if (i.shipBarcodes) els.push(e);
   }
   if (errors.length) return { labels: [], errors };
 

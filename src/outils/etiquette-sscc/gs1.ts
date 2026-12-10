@@ -90,7 +90,7 @@ export function symbolChars(els: Element[]): number {
   let n = 1; // FNC1 de tête
   els.forEach((e, i) => {
     const s = e.ai + e.value;
-    const digits = AI[e.ai]?.numeric;
+    const digits = AI[e.ai]?.numeric || (isDigits(e.value) && s.length % 2 === 0); // chiffres pairs : jeu C
     n += digits ? Math.ceil(s.length / 2) : Math.ceil(e.ai.length / 2) + e.value.length + 1; // +1 : changement de jeu
     if (!AI[e.ai]?.fixed && i < els.length - 1) n += 1; // séparateur FNC1
   });
@@ -105,17 +105,18 @@ export function dataLength(els: Element[]): number {
 /**
  * Répartit les éléments en codes-barres : chaque symbole tient en largeur (maxChars caractères de symbole)
  * et sous 48 caractères de données ; le SSCC (00) seul dans le dernier code-barres, en bas de l'étiquette.
+ * Rangement « premier qui tient » des plus longs aux plus courts : le moins de codes-barres possible.
  */
 export function splitBarcodes(els: Element[], maxChars: number): Element[][] {
   const sscc = els.filter((e) => e.ai === '00');
-  const rest = sortElements(els.filter((e) => e.ai !== '00'));
-  const out: Element[][] = [];
-  let cur: Element[] = [];
-  for (const e of rest) {
-    const next = [...cur, e];
-    if (cur.length && (symbolChars(next) > maxChars || dataLength(next) > 48)) { out.push(cur); cur = [e]; } else cur = next;
+  const rest = els.filter((e) => e.ai !== '00');
+  const size = (e: Element) => symbolChars([e]);
+  const bins: Element[][] = [];
+  for (const e of [...rest].sort((a, b) => size(b) - size(a) || ORDER.indexOf(a.ai) - ORDER.indexOf(b.ai))) {
+    const fit = bins.find((b) => { const n = sortElements([...b, e]); return symbolChars(n) <= maxChars && dataLength(n) <= 48; });
+    if (fit) fit.push(e); else bins.push([e]);
   }
-  if (cur.length) out.push(cur);
+  const out = bins.map(sortElements).sort((a, b) => ORDER.indexOf(a[0].ai) - ORDER.indexOf(b[0].ai));
   if (sscc.length) out.push(sscc);
   return out;
 }
@@ -125,8 +126,11 @@ export const encodeText = (els: Element[]) => els.map((e) => `(${e.ai})${e.value
 /** Texte lisible sous le code-barres : « (02) 03012345678908 (37) 24 ». */
 export const hriText = (els: Element[]) => els.map((e) => `(${e.ai}) ${e.value}`).join(' ');
 
-/** Largeur d'étiquette utile → nombre max de caractères de symbole pour une dimension X donnée (mm). */
+/**
+ * Largeur disponible entre les marges de l'étiquette → nombre max de caractères de symbole (dimension X en mm).
+ * Les marges (5 mm = 10 X de chaque côté) servent de zones de silence : le symbole peut occuper toute la largeur utile.
+ */
 export function maxSymbolChars(usableWidthMm: number, xMm: number): number {
-  const modules = Math.floor(usableWidthMm / xMm) - 20 - 35; // zones de silence (2 × 10 X), départ + clé + arrêt
+  const modules = Math.floor(usableWidthMm / xMm) - 35; // départ + clé + arrêt (FNC1 compté dans symbolChars)
   return Math.max(4, Math.floor(modules / 11));
 }
