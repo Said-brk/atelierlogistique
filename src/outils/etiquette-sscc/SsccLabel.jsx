@@ -10,7 +10,7 @@ import { imperial } from '../../shared/units/units';
 import { toolHref } from '../../shared/i18n/paths';
 import { toolSeo } from '../../seo/pages';
 import { toolSeoEn } from '../../seo/pages-en';
-import { buildLabels, DEFAULT_INPUT, FORMATS, X_MM, toZpl, idsCsv } from './label';
+import { buildLabels, DEFAULT_INPUT, exampleInput, FORMATS, X_MM, toZpl, idsCsv } from './label';
 import { gs1CheckDigit, maxSerial, validKey } from './gs1';
 
 const BLUE = '#2563EB';
@@ -119,7 +119,8 @@ function CheckDigitCalc() {
 export default function SsccLabel({ onBack }) {
   const en = getCurrentLang() === 'en';
   const draft = useLocalDraft('al.draft.sscc');
-  const [input, setInput] = useState(() => ({ ...DEFAULT_INPUT, weightUnit: imperial() ? 'lb' : 'kg', ...(draft?.initial?.input ?? {}) }));
+  // Première visite : l'exemple est préchargé pour voir tout de suite une étiquette complète.
+  const [input, setInput] = useState(() => (draft?.initial?.input ? { ...DEFAULT_INPUT, ...draft.initial.input } : exampleInput(imperial())));
   const [dpi, setDpi] = useState(203);
   const [copied, setCopied] = useState(false);
   const [done, setDone] = useState(null);
@@ -176,7 +177,16 @@ export default function SsccLabel({ onBack }) {
         <div className="lg:col-span-7 space-y-4">
           {/* 1. Identification */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="font-jetbrains text-xs tracking-wide text-slate-600">{t('1 · IDENTIFICATION DES PALETTES')}</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-jetbrains text-xs tracking-wide text-slate-600">{t('1 · IDENTIFICATION DES PALETTES')}</div>
+              <div className="flex gap-1.5">
+                <button type="button" data-testid="example" onClick={() => { setInput(exampleInput(imperial())); setDone(null); }} className="font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-700">{t('Exemple')}</button>
+                <button type="button" data-testid="clear" onClick={() => { setInput({ ...DEFAULT_INPUT, weightUnit: imperial() ? 'lb' : 'kg' }); setDone(null); }} className="font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md border border-slate-200 text-slate-600">{t('Vider')}</button>
+              </div>
+            </div>
+            {input.prefix === exampleInput(imperial()).prefix && input.mode === 'gs1' && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">{t('Exemple avec un préfixe de démonstration GS1 : remplacez-le par le vôtre avant d’imprimer.')}</p>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5" role="radiogroup">
               {[['gs1', t('Créer des SSCC'), t('avec mon préfixe GS1')], ['existing', t('SSCC existants'), t('déjà attribués (ERP, WMS)')], ['internal', t('Sans préfixe GS1'), t('identifiant interne')]].map(([m, l, d]) => (
                 <button key={m} type="button" role="radio" aria-checked={input.mode === m} onClick={() => set({ mode: m })}

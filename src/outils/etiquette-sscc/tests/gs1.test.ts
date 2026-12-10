@@ -76,3 +76,14 @@ describe('Étiquettes', () => {
     expect(z).toContain('^PQ2');
   });
 });
+
+describe('exemple préchargé', () => {
+  it('FR et US produisent 3 étiquettes sans erreur', async () => {
+    const { exampleInput, buildLabels } = await import('../label');
+    for (const imp of [false, true]) {
+      const b = buildLabels(exampleInput(imp));
+      expect(b.errors).toEqual([]);
+      expect(b.labels).toHaveLength(3);
+    }
+  });
+});

@@ -25,6 +25,20 @@ export const DEFAULT_INPUT: LabelInput = {
   weight: '', weightUnit: 'kg', order: '', format: 'A6', copies: 2,
 };
 
+/** Exemple réaliste (préfixes de démonstration GS1 : 3012345 en France, 0614141 aux États-Unis). */
+export function exampleInput(imperial = false): LabelInput {
+  const y = new Date().getFullYear() + 1;
+  return imperial
+    ? { ...DEFAULT_INPUT, prefix: '0614141', extension: '0', serial: '1001', count: '3',
+        from: 'Demo Foods Inc.\n1200 Industrial Pkwy\nColumbus, OH 43215', to: 'Midwest Grocery DC\nDock 12, 4500 Logistics Dr\nIndianapolis, IN 46241',
+        shipToPost: '46241', gtin: '00614141123452', units: '48', batch: `L${y}-0417`, dateKind: '15', date: `${y}-06-30`,
+        weight: '1350', weightUnit: 'lb', order: 'PO-458812' }
+    : { ...DEFAULT_INPUT, prefix: '3012345', extension: '0', serial: '1001', count: '3',
+        from: 'Biscuiterie Démo\nZI des Prés\n59000 Lille', to: 'Plateforme Client SA\nQuai 12, 12 rue des Docks\n69007 Lyon',
+        shipToPost: '69007', gtin: '03012345678902', units: '48', batch: `L${y}-0417`, dateKind: '15', date: `${y}-06-30`,
+        weight: '612,4', weightUnit: 'kg', order: 'CDE-458812' };
+}
+
 export interface Label {
   index: number;
   id: string;             // SSCC (18 chiffres) ou identifiant interne
