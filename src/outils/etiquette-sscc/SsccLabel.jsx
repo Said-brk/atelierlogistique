@@ -1,7 +1,6 @@
 // Générateur d'étiquettes palettes GS1 (SSCC, GS1-128) : saisie, aperçu, impression A6 / A5 (PDF via
 // l'impression du navigateur), ZPL pour imprimantes Zebra, liste CSV des SSCC. Gratuit, sans compte.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Printer, Download, Copy, Check, AlertTriangle, Info, ListOrdered, Calculator } from 'lucide-react';
 import SeoFold from '../../shared/ui/SeoFold';
 import useLocalDraft from '../../shared/draft/useLocalDraft';
@@ -10,82 +9,14 @@ import { imperial } from '../../shared/units/units';
 import { toolHref } from '../../shared/i18n/paths';
 import { toolSeo } from '../../seo/pages';
 import { toolSeoEn } from '../../seo/pages-en';
-import { buildLabels, DEFAULT_INPUT, exampleInput, FORMATS, X_MM, toZpl, idsCsv } from './label';
+import { buildLabels, DEFAULT_INPUT, exampleInput, toZpl, idsCsv } from './label';
 import { gs1CheckDigit, maxSerial, validKey } from './gs1';
 import { ssccRefs, workspaceInput, applyDestination, applyArticle, addressBlock, missingForDestination } from './workspace';
 import WorkspacePicker from './WorkspacePicker';
+import { LabelView, PrintSheet } from './LabelView';
 
 const BLUE = '#2563EB';
 const NEXT_KEY = 'al.sscc.next.';
-
-// Encodeur de codes-barres (bwip-js), chargé à la demande : il ne pèse que sur cette page.
-let bwipPromise = null;
-const loadBwip = () => (bwipPromise ??= import('bwip-js/browser').then((m) => m.default ?? m));
-
-/** Code-barres SVG à l'échelle réelle : largeur = modules × dimension X, hauteur 32 mm. */
-function Barcode({ bcid, text }) {
-  const [svg, setSvg] = useState(null);
-  const [error, setError] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    loadBwip().then((b) => {
-      try {
-        const s = b.toSVG({ bcid, text, scale: 1, height: 10, includetext: false, paddingwidth: 0, paddingheight: 0 });
-        const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(s);
-        if (alive) { setSvg({ s: s.replace('<svg ', '<svg preserveAspectRatio="none" style="width:100%;height:100%" '), modules: vb ? Number(vb[1]) : 0 }); setError(null); }
-      } catch (e) { if (alive) setError(String(e.message ?? e).replace(/^bwipp\.\w+#\d+:\s*/, '')); }
-    }).catch(() => { if (alive) setError(t('Encodeur indisponible : vérifiez la connexion.')); });
-    return () => { alive = false; };
-  }, [bcid, text]);
-  if (error) return <div className="text-[8pt] text-red-600">{error}</div>;
-  if (!svg) return <div style={{ height: '32mm' }} />;
-  return <div style={{ width: `${svg.modules * X_MM}mm`, height: '32mm', margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: svg.s }} />;
-}
-
-/** Une étiquette à taille réelle (mm). */
-function LabelView({ label, input, onOverflow }) {
-  const { w, h } = FORMATS[input.format];
-  const k = input.format === 'A5' ? 1.15 : 1;
-  const pt = (v) => `${v * k}pt`;
-  // Contenu plus haut que l'étiquette : le code-barres SSCC (en bas) serait coupé à l'impression.
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    if (!onOverflow || !ref.current) return undefined;
-    const el = ref.current;
-    const check = () => onOverflow(el.scrollHeight > el.clientHeight + 1);
-    check();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
-    ro?.observe(el); [...el.children].forEach((c) => ro?.observe(c));
-    return () => ro?.disconnect();
-  });
-  return (
-    <div ref={ref} className="sscc-label bg-white text-black flex flex-col" style={{ width: `${w}mm`, height: `${h}mm`, padding: '4mm 5mm', fontFamily: 'Arial, Helvetica, sans-serif', boxSizing: 'border-box', overflow: 'hidden' }}>
-      {(input.from || input.to) && (
-        <div style={{ borderBottom: '0.4mm solid #000', paddingBottom: '2mm', marginBottom: '2mm' }}>
-          {input.from && <div style={{ fontSize: pt(7), lineHeight: 1.15 }}><b>FROM</b> · {input.from.split('\n').join(' · ')}</div>}
-          {input.to && <div style={{ fontSize: pt(9), marginTop: '1mm', whiteSpace: 'pre-line', lineHeight: 1.1 }}><b style={{ fontSize: pt(7) }}>TO </b>{input.to}</div>}
-        </div>
-      )}
-      <div style={{ fontSize: pt(7) }}>{label.gs1 ? 'SSCC' : t('ID INTERNE (non GS1)')}</div>
-      <div style={{ fontSize: pt(14), fontWeight: 700, letterSpacing: '0.3pt' }}>{label.idText}</div>
-      {label.fields.length > 0 && (
-        <div className="grid grid-cols-2" style={{ columnGap: '3mm', rowGap: '1mm', marginTop: '2mm' }}>
-          {label.fields.map((f) => (
-            <div key={f.title}><div style={{ fontSize: pt(6) }}>{f.title}</div><div style={{ fontSize: pt(10), fontWeight: 700 }}>{f.value}</div></div>
-          ))}
-        </div>
-      )}
-      {input.description && <div style={{ fontSize: pt(8), marginTop: '1.5mm' }}>{input.description}</div>}
-      <div className="flex-1" />
-      {label.bars.map((b) => (
-        <div key={b.encode} style={{ marginTop: '2mm', textAlign: 'center' }}>
-          <Barcode bcid={b.bcid} text={b.encode} />
-          <div style={{ fontSize: pt(8), fontFamily: '"OCR-B", "Courier New", monospace', marginTop: '0.8mm' }}>{b.hri}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const ERRORS = {
   prefix: () => t('Préfixe entreprise GS1 : 6 à 12 chiffres.'),
@@ -251,15 +182,10 @@ export default function SsccLabel({ onBack, workspace = null }) {
     URL.revokeObjectURL(url);
   };
   const stamp = new Date().toISOString().slice(0, 10);
-  const { w, h } = FORMATS[input.format];
 
   // Impression : une page par étiquette et par exemplaire, au format choisi.
   const printRoot = typeof document !== 'undefined' ? document.body : null;
-  const printable = ready && printRoot && createPortal(
-    <div className="sscc-print" aria-hidden="true">
-      <style>{`@media screen{.sscc-print{display:none}}@media print{@page{size:${w}mm ${h}mm;margin:0}body>*:not(.sscc-print){display:none!important}.sscc-print .sscc-page{break-after:page;page-break-after:always}}`}</style>
-      {labels.flatMap((l) => Array.from({ length: Math.max(1, input.copies) }, (_, c) => <div key={`${l.id}-${c}`} className="sscc-page"><LabelView label={l} input={input} /></div>))}
-    </div>, printRoot);
+  const printable = ready && printRoot && <PrintSheet format={input.format} pages={labels.flatMap((l) => Array.from({ length: Math.max(1, input.copies) }, (_, c) => ({ key: `${l.id}-${c}`, label: l, input })))} />;
 
   return (
     <div className="min-h-screen text-slate-900" style={{ background: '#F8FAFC', fontFamily: "'DM Sans', system-ui, sans-serif" }}>

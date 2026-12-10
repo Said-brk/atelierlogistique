@@ -39,7 +39,7 @@ export function demoReferences(lang = 'fr') {
   const agencies = [
     { code: 'PAR', label: 'Paris Bercy', city: 'Paris', zone: 'Z1', tour: 'NORD', order: 1, address: T(lang, 'Quai 4, 48 quai de Bercy', 'Dock 4, 48 quai de Bercy'), postalCode: '75012', gln: demoGln(101), orderRequired: true },
     { code: 'LIL', label: 'Lille Lesquin', city: 'Lesquin', zone: 'Z2', tour: 'NORD', order: 2, address: T(lang, 'ZI de Lesquin, rue des Saules', 'Lesquin industrial park, rue des Saules'), postalCode: '59810', gln: demoGln(102) },
-    { code: 'REI', label: 'Reims', city: 'Reims', zone: 'Z2', tour: 'NORD', order: 3, address: '12 rue de la Champagne', postalCode: '51100', gln: demoGln(103), shipBarcodes: true },
+    { code: 'REI', label: 'Reims', city: 'Reims', zone: 'Z2', tour: 'NORD', order: 3, address: '12 rue de la Champagne', postalCode: '51100', gln: demoGln(103) },
     { code: 'LYO', label: 'Lyon Corbas', city: 'Corbas', zone: 'Z3', tour: 'SUD', order: 1, address: T(lang, 'Plateforme Corbas, allée des Frênes', 'Corbas hub, allée des Frênes'), postalCode: '69960', gln: demoGln(104), dateKind: '17' },
     { code: 'MRS', label: 'Marseille Vitrolles', city: 'Vitrolles', zone: 'Z3', tour: 'SUD', order: 2, address: T(lang, 'ZAC de l’Anjoly, bâtiment C', 'Anjoly business park, building C'), postalCode: '13127', gln: demoGln(105) },
   ];
@@ -49,10 +49,13 @@ export function demoReferences(lang = 'fr') {
   ];
   const articles = [
     { code: 'EAU-6X15', label: T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), gtin: demoGtin(11), unitsPerPallet: 84, unitWeight: 9.5, pallet: 'eur', dateKind: '15' },
-    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg × 6', 'Coffee case 6 × 1 kg'), gtin: demoGtin(12), unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
-    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L × 4', 'Detergent 4 × 3 L'), gtin: demoGtin(13), unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
+    { code: 'CAFE-1KG', label: T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), gtin: demoGtin(12), unitsPerPallet: 60, unitWeight: 6.2, pallet: 'eur', dateKind: '15' },
+    { code: 'LESS-3L', label: T(lang, 'Lessive 3 L', 'Detergent 3 L'), gtin: demoGtin(13), unitsPerPallet: 36, unitWeight: 12, pallet: 'eur', dateKind: null },
     { code: 'YAOURT-12', label: T(lang, 'Yaourts nature × 12', 'Plain yogurt × 12'), gtin: demoGtin(14), unitsPerPallet: 120, unitWeight: 1.6, pallet: 'eur', dateKind: '17' },
     { code: 'VERRES-12', label: T(lang, 'Verres × 12', 'Glasses × 12'), gtin: demoGtin(15), unitsPerPallet: 40, unitWeight: 7.5, pallet: 'eur3', dateKind: null },
+    { code: 'HUILE-6', label: T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), gtin: demoGtin(16), unitsPerPallet: 100, unitWeight: 6.4, pallet: 'eur', dateKind: '15' },
+    { code: 'PATES-12', label: T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), gtin: demoGtin(17), unitsPerPallet: 120, unitWeight: 6.3, pallet: 'eur', dateKind: '15' },
+    { code: 'CONS-24', label: T(lang, 'Carton conserves 24', 'Canned food case 24'), gtin: demoGtin(18), unitsPerPallet: 80, unitWeight: 10.2, pallet: 'eur', dateKind: '15' },
   ];
   const carriers = [
     {
@@ -151,6 +154,7 @@ export function demoPalletizations(lang = 'fr') {
   return [
     {
       label: T(lang, 'DÉMO · Préparation magasins : 5 articles pour 3 agences', 'DEMO · Store orders: 5 items for 3 branches'),
+      externalId: 'CDE-DEMO-0417',
       rows: [
         row('a1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 48, 30, 20, 33, 9.5, 'PAR', 1),
         row('a2', T(lang, 'Carton café 1 kg', 'Coffee case 1 kg'), 60, 40, 30, 20, 6.2, 'PAR', 1),
@@ -240,7 +244,7 @@ export async function seedDemoData(orgId, lang = 'fr') {
       fill: ps.length ? ps.reduce((s, x) => s + x.volumeFill, 0) / ps.length : 0,
     };
     const input = { rows: p.rows, supports, fullFirst: true, separateStops: true, formatMode: 'stop', forcedStops: {}, stacking: 'AUTO' };
-    const { error } = await sb.from('palletizations').insert({ org_id: orgId, label: p.label, source: 'web', input, result: { summary, plan: { base } } });
+    const { error } = await sb.from('palletizations').insert({ org_id: orgId, label: p.label, external_id: p.externalId ?? null, source: 'web', input, result: { summary, plan: { base } } });
     fail(error);
     n += 1;
   }
@@ -260,7 +264,8 @@ export async function demoStatus(orgId) {
   const present = (sh?.length ?? 0) > 0 || (refs?.length ?? 0) > 0;
   let ssccMissing = false;
   if (present) {
-    const { data: s } = await sb.from('reference_items').select('kind').eq('org_id', orgId).in('kind', ['site', 'article']).limit(1);
+    // Exemples SSCC absents ou incomplets (le dernier article d'exemple ajouté sert de repère).
+    const { data: s } = await sb.from('reference_items').select('code').eq('org_id', orgId).eq('kind', 'article').eq('code', 'HUILE-6').limit(1);
     ssccMissing = !(s?.length);
   }
   return { present, empty: !count, ssccMissing };
@@ -279,6 +284,18 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
   const add = demo.filter((i) => ['site', 'article', 'setting'].includes(i.kind) && !byKey.has(`${i.kind}:${i.code}`)).map((i) => ({ ...i, org_id: orgId }));
   if (add.length) { const { error: e } = await sb.from('reference_items').insert(add); fail(e); }
   let n = add.length;
+  // Articles d'exemple encore intacts (même GTIN de démonstration) : désignation alignée sur les palettisations.
+  for (const a of demo.filter((i) => i.kind === 'article')) {
+    const cur = byKey.get(`article:${a.code}`);
+    if (!cur || cur.data?.gtin !== a.data.gtin || cur.label === a.label) continue;
+    const { error: e } = await sb.from('reference_items').update({ label: a.label }).eq('id', cur.id);
+    fail(e); n += 1;
+  }
+  // Palettisation d'exemple sans n° de commande (exigé par l'agence de Paris sur l'étiquette).
+  for (const p of demoPalletizations(lang).filter((x) => x.externalId)) {
+    const { error: e } = await sb.from('palletizations').update({ external_id: p.externalId }).eq('org_id', orgId).eq('label', p.label).is('external_id', null);
+    fail(e);
+  }
   for (const a of demo.filter((i) => i.kind === 'agency')) {
     const cur = byKey.get(`agency:${a.code}`);
     if (!cur) continue;

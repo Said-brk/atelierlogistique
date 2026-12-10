@@ -4,12 +4,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, Copy, Trash2 } from 'lucide-react';
+import { Loader2, Copy, Trash2, Tag } from 'lucide-react';
 import Palletizer from '../../outils/palettisation/Palletizer.jsx';
 import { useEspace } from '../useEspace';
 import { getPalletization, createPalletization, updatePalletization, createShipmentForPalletization, linkPalletization, getShipment, palletRows, deletePalletization, duplicatePalletization, SOURCE } from '../data';
 import { tourWarning } from '../tourCheck';
 import LoadTruckDialog from '../LoadTruckDialog';
+import PalletLabelsDialog from '../sscc/PalletLabelsDialog';
 import { EditorHeader, DocChip, ConflictBanner, ReferencesError, DocMenu } from '../ui';
 import useDocEditor, { initialOf } from '../useDocEditor';
 import useReferences from '../useReferences';
@@ -39,6 +40,7 @@ export default function PalletizationEditor() {
   // « Charger le camion » : on enregistre, on choisit le chargement, puis ses palettes sont écrites dans ce
   // chargement en base (marquées du n° de la palettisation) avant de l'ouvrir. Annuler ne laisse rien en attente.
   const [choosing, setChoosing] = useState(null); // { pz : palettisation enregistrée, rows : ses palettes }
+  const [labelsOf, setLabelsOf] = useState(null); // palettisation enregistrée dont on imprime les étiquettes SSCC
   const destsOf = (doc) => (doc?.input?.rows ?? []).map((r) => r.destination);
   const loadTruck = async ({ records }) => {
     const saved = await ed.save();
@@ -64,6 +66,11 @@ export default function PalletizationEditor() {
   if (ed.doc === null) return <div className="p-10 text-center text-slate-500">{tr('Palettisation introuvable.')} <Link to="/app/palettisations" className="text-blue-700">{tr('Retour à la liste')}</Link></div>;
 
   const s = ed.summary;
+  // Étiquettes SSCC : sur le plan enregistré (on enregistre d'abord si besoin).
+  const openLabels = async () => {
+    const d = ed.dirty ? await ed.save() : ed.doc;
+    if (d) setLabelsOf(d);
+  };
   const duplicate = async () => {
     const d = ed.dirty ? await ed.save() : ed.doc;
     if (d) navigate(`/app/palettisations/${await duplicatePalletization(d)}`);
@@ -80,15 +87,18 @@ export default function PalletizationEditor() {
         meta={ed.meta} onMeta={ed.setMeta} dirty={ed.dirty} savedAt={ed.savedAt} saving={ed.saving} onSave={ed.save} canValidate={!!s}
         validateHint={tr('Lancez d’abord le calcul')} sourceLabel={SOURCE[ed.doc.source]} error={ed.error}
         menu={<DocMenu disabled={ed.saving} items={[
+          { label: tr('Étiquettes SSCC'), icon: Tag, onClick: openLabels },
           { label: tr('Dupliquer'), icon: Copy, onClick: duplicate },
           { label: tr('Supprimer…'), icon: Trash2, danger: true, onClick: remove },
         ]} />}
         links={<span className="flex items-center gap-1.5 text-slate-500 text-xs">{tr('Chargement')} {ed.doc.shipments?.code
           ? <DocChip kind="shipment" to={`/app/chargements/${ed.doc.shipments.code}`} code={ed.doc.shipments.code} title={ed.doc.shipments.label ?? ''} />
-          : <span className="text-slate-400">{tr('— choisi au clic sur « Charger le camion »')}</span>}</span>}
+          : <span className="text-slate-400">{tr('— choisi au clic sur « Charger le camion »')}</span>}
+          {s && <button type="button" onClick={openLabels} data-testid="open-sscc" className="ml-2 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-blue-400"><Tag size={12} />{tr('Étiquettes SSCC')}</button>}</span>}
         summary={s && `${tr('{n} palette(s) · {full} complète(s) · {mixed} mixte(s)', { n: s.pallets, full: s.full, mixed: s.mixed })} · ${fmtWeight(s.weight)}${s.unplaced ? ` · ${tr('{n} colis non palettisé(s)', { n: s.unplaced })}` : ''}`} />
       <ConflictBanner conflict={ed.conflict} saving={ed.saving} onReload={ed.reload} onOverwrite={ed.overwrite} />
       <Palletizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, onChange: ed.onChange, origin: ed.doc.code }} onLoadTruck={loadTruck} />
+      {labelsOf && <PalletLabelsDialog doc={labelsOf} items={refs.items ?? []} onClose={() => setLabelsOf(null)} />}
       {choosing && <LoadTruckDialog orgId={org.id} pz={choosing.pz} onNew={toNew} onExisting={toExisting} onClose={() => setChoosing(null)} />}
     </>
   );

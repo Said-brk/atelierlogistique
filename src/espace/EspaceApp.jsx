@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
-import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText, MessageSquareHeart } from 'lucide-react';
+import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText, MessageSquareHeart, Tag } from 'lucide-react';
 import { EspaceProvider, useEspace } from './useEspace';
 import { I18nProvider, useT } from '../shared/i18n/I18nProvider.jsx';
 import { N_ } from '../shared/i18n/core';
@@ -22,6 +22,7 @@ import Dashboard from './pages/Dashboard';
 import Shipments from './pages/Shipments';
 import ShipmentEditor, { NewShipment } from './pages/ShipmentEditor';
 import Palletizations from './pages/Palletizations';
+import SsccHistory from './sscc/SsccHistory';
 import PalletizationEditor, { NewPalletization } from './pages/PalletizationEditor';
 import SettingsPage from './pages/SettingsPage';
 import ConsolidationPage from './pages/ConsolidationPage';
@@ -40,6 +41,7 @@ const NAV = [
   { id: 'operations', label: N_('Opérations'), items: [
     { to: '/app/chargements', icon: Truck, label: N_('Chargements') },
     { to: '/app/palettisations', icon: Boxes, label: N_('Palettisations') },
+    { to: '/app/sscc', icon: Tag, label: N_('SSCC des palettes') },
     { to: '/app/regrouper', icon: Combine, label: N_('Regrouper') },
     { to: '/app/transport', end: true, icon: Receipt, label: N_('Contrôle transport') },
     { to: '/app/transport/factures', icon: FileText, label: N_('Factures transporteurs') },
@@ -395,6 +397,7 @@ function Shell() {
           <Route path="chargements/nouveau" element={<NewShipment />} />
           <Route path="chargements/:code" element={<ShipmentEditor />} />
           <Route path="palettisations" element={<Palletizations />} />
+          <Route path="sscc" element={<SsccHistory />} />
           <Route path="palettisations/nouveau" element={<NewPalletization />} />
           <Route path="palettisations/:code" element={<PalletizationEditor />} />
           <Route path="regrouper" element={<ConsolidationPage />} />
