@@ -59,6 +59,10 @@
       "destination": "/ressources/sscc-erp.html"
     },
     {
+      "source": "/ressources/palette-multi-lots",
+      "destination": "/ressources/palette-multi-lots.html"
+    },
+    {
       "source": "/ressources/arrimage-des-charges",
       "destination": "/ressources/arrimage-des-charges.html"
     },
