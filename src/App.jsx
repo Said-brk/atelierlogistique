@@ -177,6 +177,15 @@ const ARTICLES = [
     cta: 'etiquette-palette-sscc',
   },
   {
+    slug: 'palette-multi-lots',
+    tag: 'Guide',
+    title: 'Palette multi-lots : lot, DLC et étiquette SSCC sans erreur',
+    desc: 'Un lot par code-barres, palette homogène ou mixte, palettiser par lot ou regrouper les reliquats, DLC, DDM et FEFO : arbre de décision et exemple chiffré.',
+    icon: Tag,
+    color: '#0F766E', light: '#F0FDFA', border: '#99F6E4',
+    cta: 'etiquette-palette-sscc',
+  },
+  {
     slug: 'sscc-erp',
     tag: 'Analyse',
     title: 'SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes',

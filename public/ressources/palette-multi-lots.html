@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Palette multi-lots : lot, DLC et étiquette SSCC sans erreur · Atelier Logistique</title>
+  <meta name="description" content="Palette multi-lots, DLC, DDM : les règles GS1 pour l’étiquette SSCC (un lot par code-barres), palettiser par lot ou optimiser, FEFO, arbre de décision et exemple chiffré." />
+  <meta name="keywords" content="palette multi lots, étiquette palette lot DLC, traçabilité lot palette, étiquette SSCC lot, DLC DDM étiquette palette, FEFO palette, AI 10 lot, AI 17 DLC, AI 15 DDM, palette homogène mixte" />
+  <link rel="canonical" href="https://atelierlogistique.com/ressources/palette-multi-lots" />
+
+  <meta property="og:title" content="Lot, DLC et SSCC : étiqueter une palette multi-lots sans erreur" />
+  <meta property="og:description" content="Un lot par code-barres, palettiser par lot ou optimiser, FEFO : la méthode, avec un exemple chiffré." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://atelierlogistique.com/ressources/palette-multi-lots" />
+  <meta property="og:site_name" content="Atelier Logistique" />
+  <meta property="og:locale" content="fr_FR" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Palette multi-lots : la méthode" />
+  <meta name="twitter:description" content="Lot, DLC, DDM et étiquette SSCC : les règles GS1 et un exemple chiffré." />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon_atelierlogistique.png" />
+  <link rel="apple-touch-icon" href="/favicon_atelierlogistique.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: {
+      bricolage: ['Bricolage Grotesque', 'sans-serif'],
+      sans: ['DM Sans', 'sans-serif'],
+      jetbrains: ['JetBrains Mono', 'monospace'],
+    } } } };
+  </script>
+
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; }
+    .font-bricolage { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .font-jetbrains { font-family: 'JetBrains Mono', monospace; }
+    h1, h2, h3, h4 { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .prose-content p { margin-bottom: 1rem; line-height: 1.75; }
+    .prose-content ul, .prose-content ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+    .prose-content ul { list-style: disc; }
+    .prose-content ol { list-style: decimal; }
+    .prose-content li { margin-bottom: 0.5rem; line-height: 1.65; }
+    .prose-content a { color: #2563EB; text-decoration: underline; text-underline-offset: 2px; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "Article", "headline": "Lot, DLC et SSCC : comment étiqueter une palette multi-lots sans erreur", "description": "Règles GS1 pour le lot et la date sur l’étiquette palette SSCC, palette homogène, multi-lots ou mixte, palettiser par lot ou optimiser, FEFO, exemple chiffré.", "author": {"@type": "Person", "name": "Saïd BARKAM", "jobTitle": "Consultant ERP & Supply Chain"}, "publisher": {"@type": "Organization", "name": "Atelier Logistique"}, "datePublished": "2026-12-11", "dateModified": "2026-12-11", "mainEntityOfPage": "https://atelierlogistique.com/ressources/palette-multi-lots", "inLanguage": "fr-FR", "about": ["Palette multi-lots", "Traçabilité", "DLC", "DDM", "SSCC", "FEFO"]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Atelier Logistique", "item": "https://atelierlogistique.com/"}, {"@type": "ListItem", "position": 2, "name": "Ressources", "item": "https://atelierlogistique.com/ressources"}, {"@type": "ListItem", "position": 3, "name": "Palette multi-lots", "item": "https://atelierlogistique.com/ressources/palette-multi-lots"}]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Peut-on mettre plusieurs numéros de lot sur une étiquette palette ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Un code-barres GS1-128 ne porte qu’un lot (AI 10). Une palette qui contient plusieurs lots n’affiche aucun numéro de lot ; le détail par lot est transmis dans l’avis d’expédition (DESADV), rattaché au SSCC de la palette."}}, {"@type": "Question", "name": "Une palette d’un seul article avec plusieurs lots est-elle homogène ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui pour l’article : elle garde le GTIN des colis (AI 02) et le nombre total de colis (AI 37). Mais elle ne porte ni lot, ni date si les dates diffèrent."}}, {"@type": "Question", "name": "Faut-il faire une palette par lot ?", "acceptedAnswer": {"@type": "Answer", "text": "Ce n’est pas une obligation GS1, mais c’est la bonne pratique pour les produits frais, datés ou réglementés : l’étiquette porte le lot et la date, le client applique le FEFO sans dépalettiser et un rappel se cible palette par palette. Le prix à payer est parfois une ou deux palettes de plus sur les reliquats."}}, {"@type": "Question", "name": "Quelle différence entre DLC et DDM sur l’étiquette ?", "acceptedAnswer": {"@type": "Answer", "text": "La DLC (date limite de consommation) se code avec l’AI 17, la DDM (date de durabilité minimale) avec l’AI 15. Les deux s’écrivent au format AAMMJJ ; un produit porte l’une ou l’autre selon sa nature."}}, {"@type": "Question", "name": "Comment coder une date connue seulement au mois ?", "acceptedAnswer": {"@type": "Answer", "text": "En mettant le jour à 00 : (15)270600 pour une DDM de juin 2027. La date se lit alors comme le dernier jour du mois."}}, {"@type": "Question", "name": "Que met-on sur l’étiquette d’une palette mixte ?", "acceptedAnswer": {"@type": "Answer", "text": "Le SSCC, toujours, et éventuellement le poids brut. Pas de GTIN de contenu ni de lot : le contenu est écrit en clair pour les opérateurs et transmis en détail dans l’avis d’expédition."}}]}
+  </script>
+
+</head>
+
+<body class="bg-white text-slate-900">
+
+  <!-- HEADER -->
+  <nav class="border-b border-slate-200 sticky top-0 z-20 bg-white/90 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <svg viewBox="0 0 120 120" width="40" height="40" xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 shrink-0" role="img" aria-label="Atelier Logistique"><path d="M16 104 L60 16 L104 104" fill="none" stroke="#0F172A" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><line x1="38" y1="72" x2="82" y2="72" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 12"/><circle cx="16" cy="104" r="11" fill="#2563EB"/><circle cx="104" cy="104" r="11" fill="#2563EB"/><circle cx="60" cy="16" r="11" fill="#F59E0B"/></svg>
+        <div>
+          <div class="font-bricolage font-bold text-lg tracking-tight text-slate-900">ATELIER LOGISTIQUE</div>
+          <div class="font-jetbrains text-[10px] text-slate-500 -mt-1 tracking-wider">LA BOÎTE À OUTILS DES PROS DE LA SUPPLY CHAIN</div>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-5 font-jetbrains text-xs text-slate-500">
+        <a href="/#tools" class="hover:text-slate-900 transition-colors">Outils</a>
+        <a href="/#how" class="hover:text-slate-900 transition-colors">Comment ça marche</a>
+        <a href="/ressources" class="hover:text-slate-900 transition-colors">Ressources</a>
+        <span class="text-slate-300">|</span>
+        <span class="flex items-center gap-2" style="color: #2563EB;">
+          <span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background: #2563EB;"></span>
+          EN LIGNE
+        </span>
+      </div>
+    </div>
+  </nav>
+
+
+
+
+  <nav class="max-w-7xl mx-auto px-6 md:px-10 py-3 font-jetbrains text-[11px] text-slate-500" aria-label="Fil d'Ariane">
+    <a href="/" class="hover:text-slate-900 transition-colors">ATELIER</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <a href="/ressources" class="hover:text-slate-900 transition-colors">RESSOURCES</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <span class="text-slate-800">PALETTE MULTI-LOTS</span>
+  </nav>
+
+  <section class="relative max-w-7xl mx-auto px-6 md:px-10 pt-12 md:pt-16 pb-14 md:pb-20">
+    <div class="font-jetbrains text-xs mb-6 flex items-center gap-2 tracking-wider" style="color: #2563EB;">
+      <span>●</span>
+      <span>TRAÇABILITÉ — GUIDE PRATIQUE</span>
+    </div>
+    <h1 class="font-bricolage font-bold text-4xl md:text-6xl lg:text-7xl leading-[0.95] mb-6 tracking-tight max-w-4xl text-slate-900">
+      Palette multi-lots :
+      <br /><em class="italic font-normal text-slate-400">un lot de trop sur l’étiquette,</em>
+      <br /><span style="color: #2563EB;">et le rappel devient impossible.</span>
+    </h1>
+    <p class="text-slate-600 text-lg md:text-xl max-w-3xl leading-relaxed">
+      Cinq colis d’une même référence, trois numéros de lot, deux DLC : que met-on sur l’étiquette SSCC ? Les règles
+      GS1, un arbre de décision, le vrai arbitrage entre traçabilité et nombre de palettes, et la méthode pour
+      préparer sans erreur.
+    </p>
+    <div class="flex flex-wrap items-center gap-3 mt-10 font-jetbrains text-xs">
+      <a href="#decision" class="px-5 py-3 rounded-md font-medium transition-all hover:translate-y-[-1px] flex items-center gap-2 text-white" style="background: #2563EB;">
+        L’ARBRE DE DÉCISION
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#exemple" class="px-5 py-3 rounded-md font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all">
+        L’EXEMPLE CHIFFRÉ
+      </a>
+    </div>
+  </section>
+
+  <main class="max-w-3xl mx-auto px-6 md:px-10 py-12 prose-content text-slate-700 text-base">
+
+    <div class="mb-10 rounded-xl border border-blue-200 p-5" style="background: #EFF6FF;">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #1D4ED8;">EN BREF</div>
+      <ul class="mb-0 text-sm">
+        <li><strong>Un code-barres ne porte qu’un lot et qu’une date.</strong> Une palette qui en contient plusieurs n’affiche ni lot ni date.</li>
+        <li>Même multi-lots, une palette d’<strong>un seul article</strong> garde son <strong>GTIN (02)</strong> et son <strong>nombre de colis (37)</strong>.</li>
+        <li>Le détail des lots part dans l’<strong>avis d’expédition (DESADV)</strong>, rattaché au SSCC.</li>
+        <li><strong>Suivre les lots dès la préparation</strong> ; puis palettiser par lot sécurise la traçabilité et le FEFO, au prix parfois d’une palette de plus.</li>
+      </ul>
+    </div>
+
+    <nav class="mb-12 rounded-lg border border-slate-200 p-5" style="background: #F8FAFC;" aria-label="Sommaire">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">SOMMAIRE</div>
+      <ol class="text-sm space-y-1 mb-0">
+        <li><a href="#probleme">Une ligne, plusieurs lots : le cas de tous les jours</a></li>
+        <li><a href="#regles">Les règles GS1 pour le lot et la date</a></li>
+        <li><a href="#decision">L’arbre de décision de l’étiquette</a></li>
+        <li><a href="#exemple">Palettiser par lot ou optimiser ? Exemple chiffré</a></li>
+        <li><a href="#dates">DLC, DDM et FEFO : bien coder les dates</a></li>
+        <li><a href="#methode">La méthode de préparation en 6 étapes</a></li>
+        <li><a href="#outil">Dans Atelier Logistique</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ol>
+    </nav>
+
+    <section id="probleme" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">01 · LE PROBLÈME</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Une ligne, plusieurs lots : le cas de tous les jours</h2>
+      <p>
+        Le client commande 140 cartons de lessive. En stock, il y a 90 cartons du lot LS-A (DLC fin mai) et 50 du lot
+        LS-B (DLC fin juin). La commande est une seule ligne ; la préparation, elle, manipule deux lots. Et l’étiquette
+        palette doit dire la vérité sur ce que la palette contient — ni plus, ni moins.
+      </p>
+      <p>
+        Le piège classique : reprendre « le » lot de la ligne de commande et l’imprimer sur toutes les palettes. Le client
+        enregistre en stock 140 cartons du lot LS-A. Le jour où le fabricant rappelle le lot LS-B, personne ne sait où
+        sont ces 50 cartons.
+      </p>
+    </section>
+
+    <section id="regles" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">02 · LES RÈGLES</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Les règles GS1 pour le lot et la date</h2>
+      <div class="overflow-x-auto my-6 rounded-lg border border-slate-200">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="text-left font-medium px-3 py-2">La palette contient…</th><th class="text-left font-medium px-3 py-2">GTIN (02) + colis (37)</th><th class="text-left font-medium px-3 py-2">Lot (10)</th><th class="text-left font-medium px-3 py-2">Date (15 / 17)</th></tr></thead>
+          <tbody class="align-top">
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">1 article, 1 lot</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">1 article, plusieurs lots, même date</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">1 article, plusieurs lots et dates</td><td class="px-3 py-2 text-green-700 font-semibold">Oui</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">Plusieurs articles (mixte)</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td><td class="px-3 py-2 text-red-700 font-semibold">Non</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Dans tous les cas, le <strong>SSCC (00)</strong> est présent, et c’est lui qui relie la palette à son contenu
+        détaillé dans l’avis d’expédition. Le poids brut (3301) peut toujours figurer. Une palette mixte affiche
+        simplement son contenu en clair pour les opérateurs.
+      </p>
+    </section>
+
+    <section id="decision" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">03 · DÉCISION</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">L’arbre de décision de l’étiquette</h2>
+      <figure class="my-8 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-6 space-y-3" style="background:#F8FAFC;">
+          <div class="rounded-lg bg-white border-2 border-slate-800 p-3 text-center font-semibold text-slate-900">Combien d’articles sur la palette ?</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-3">
+              <div class="text-center font-jetbrains text-[11px] text-slate-500">↓ PLUSIEURS</div>
+              <div class="rounded-lg border border-slate-300 bg-white p-3">
+                <div class="font-jetbrains text-[10px] tracking-widest text-slate-500">PALETTE MIXTE</div>
+                <div class="font-jetbrains text-xs mt-1 text-slate-800">(00) SSCC · (3301) poids</div>
+                <div class="text-xs text-slate-500 mt-1">Contenu en clair, détail dans le DESADV.</div>
+              </div>
+            </div>
+            <div class="space-y-3">
+              <div class="text-center font-jetbrains text-[11px] text-slate-500">↓ UN SEUL</div>
+              <div class="rounded-lg bg-white border-2 border-slate-800 p-3 text-center font-semibold text-slate-900 text-sm">Un seul lot et une seule date ?</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="text-center font-jetbrains text-[11px] text-slate-500 mb-1">↓ OUI</div>
+                  <div class="rounded-lg border border-green-300 p-3" style="background:#F0FDF4;">
+                    <div class="font-jetbrains text-[10px] tracking-widest text-green-700">COMPLÈTE</div>
+                    <div class="font-jetbrains text-[11px] mt-1 text-slate-800 leading-relaxed">(00) (02) (37)<br />(10) (15/17) (3301)</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-center font-jetbrains text-[11px] text-slate-500 mb-1">↓ NON</div>
+                  <div class="rounded-lg border border-amber-300 p-3" style="background:#FFFBEB;">
+                    <div class="font-jetbrains text-[10px] tracking-widest text-amber-700">SANS LOT</div>
+                    <div class="font-jetbrains text-[11px] mt-1 text-slate-800 leading-relaxed">(00) (02) (37)<br />(3301) · date si unique</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">Ce que peut porter l’étiquette SSCC selon le contenu de la palette.</figcaption>
+      </figure>
+    </section>
+
+    <section id="exemple" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">04 · L’ARBITRAGE</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Palettiser par lot ou optimiser ? Exemple chiffré</h2>
+      <p>
+        Reprenons les 140 cartons de lessive : <strong>90 du lot LS-A</strong> et <strong>50 du lot LS-B</strong>, avec
+        <strong>80 cartons par palette</strong> complète.
+      </p>
+      <figure class="my-8 not-prose">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-blue-200 p-4" style="background:#EFF6FF;">
+            <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color:#1D4ED8;">UNE PALETTE = UN LOT (STRICT)</div>
+            <div class="font-bricolage font-bold text-2xl text-slate-900 mb-3">3 palettes</div>
+            <div class="space-y-2">
+              <div><div class="flex h-7 rounded overflow-hidden text-[10px] font-jetbrains text-white"><div class="flex items-center justify-center" style="width:100%;background:#2563EB;">LS-A × 80</div></div><div class="text-[11px] text-green-700 mt-0.5">✔ complète, lot + DLC sur l’étiquette</div></div>
+              <div><div class="flex h-7 rounded overflow-hidden text-[10px] font-jetbrains text-white"><div class="flex items-center justify-center" style="width:62.5%;background:#7C3AED;">LS-B × 50</div><div style="width:37.5%;background:#E2E8F0;"></div></div><div class="text-[11px] text-green-700 mt-0.5">✔ un seul lot : lot + DLC sur l’étiquette</div></div>
+              <div><div class="flex h-7 rounded overflow-hidden text-[10px] font-jetbrains text-white"><div class="flex items-center justify-center" style="width:12.5%;background:#2563EB;">10</div><div style="width:87.5%;background:#E2E8F0;"></div></div><div class="text-[11px] text-green-700 mt-0.5">✔ reliquat LS-A, un seul lot</div></div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4" style="background:#F8FAFC;">
+            <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-slate-500">PALETTES COMPLÈTES PAR LOT, RELIQUATS REGROUPÉS</div>
+            <div class="font-bricolage font-bold text-2xl text-slate-900 mb-3">2 palettes</div>
+            <div class="space-y-2">
+              <div><div class="flex h-7 rounded overflow-hidden text-[10px] font-jetbrains text-white"><div class="flex items-center justify-center" style="width:100%;background:#2563EB;">LS-A × 80</div></div><div class="text-[11px] text-green-700 mt-0.5">✔ complète, lot + DLC sur l’étiquette</div></div>
+              <div><div class="flex h-7 rounded overflow-hidden text-[10px] font-jetbrains text-white"><div class="flex items-center justify-center" style="width:12.5%;background:#2563EB;">10</div><div class="flex items-center justify-center" style="width:62.5%;background:#7C3AED;">LS-B × 50</div><div style="width:25%;background:#E2E8F0;"></div></div><div class="text-[11px] text-amber-700 mt-0.5">⚠ reliquats : 2 lots, 2 dates, ni lot ni date sur l’étiquette</div></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">Même commande, deux stratégies : une palette de plus contre un lot et une date sur chaque étiquette.</figcaption>
+      </figure>
+      <p>
+        Aucune stratégie n’est « la bonne » en absolu. Une palette par lot coûte ici <strong>une palette de plus</strong>
+        (support, film, mètre plancher dans le camion) ; regrouper les reliquats l’économise, au prix d’une palette dont
+        l’étiquette ne dit plus ni le lot ni la date. Les palettes complètes, elles, restent mono-lot dans les deux cas.
+      </p>
+      <p>
+        Le seul vrai mauvais choix : <strong>ne pas suivre les lots à la préparation</strong>. Si l’on palettise
+        140 cartons « en vrac », personne ne sait quel lot est sur quelle palette, et <em>aucune</em> étiquette ne peut
+        porter de lot, même les palettes complètes. Les critères pour trancher :
+      </p>
+      <ul>
+        <li><strong>Produits frais ou réglementés</strong> (alimentaire, santé, cosmétique) : palettes par lot, presque toujours. Un rappel ciblé vaut bien plus qu’une palette.</li>
+        <li><strong>Exigence du client</strong> : beaucoup de plates-formes refusent les palettes multi-lots ou les réceptionnent en manuel.</li>
+        <li><strong>Produits non datés, sans suivi de lot</strong> : optimisez sans hésiter.</li>
+        <li><strong>Gros volumes</strong> : l’écart se limite aux reliquats ; le surcoût d’une palette par lot devient marginal.</li>
+      </ul>
+    </section>
+
+    <section id="dates" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">05 · DATES</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">DLC, DDM et FEFO : bien coder les dates</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-6 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4"><div class="font-jetbrains text-[11px] font-semibold" style="color:#B91C1C;">(17) DLC</div><div class="font-semibold text-slate-900">À consommer jusqu’au</div><div class="text-sm text-slate-600 mt-1">Date limite de consommation : produits frais, viande, laitiers. Dépassée, le produit ne peut plus être vendu.</div></div>
+        <div class="rounded-xl border border-slate-200 p-4"><div class="font-jetbrains text-[11px] font-semibold" style="color:#B45309;">(15) DDM</div><div class="font-semibold text-slate-900">À consommer de préférence avant</div><div class="text-sm text-slate-600 mt-1">Date de durabilité minimale : épicerie, boissons, produits secs. Indicative pour la qualité.</div></div>
+      </div>
+      <ul>
+        <li><strong>Format AAMMJJ</strong> : le 30 juin 2027 s’écrit <span class="font-jetbrains text-sm">270630</span>, soit <span class="font-jetbrains text-sm">(17)270630</span> pour une DLC.</li>
+        <li><strong>Jour « 00 »</strong> : si seule une date au mois est connue (fréquent pour une DDM), on code le jour à 00 ; il se lit alors comme le dernier jour du mois.</li>
+        <li><strong>Une seule date par code-barres</strong>, comme pour le lot. Et pas de DLC et de DDM sur le même article : c’est l’une ou l’autre, selon la nature du produit.</li>
+        <li><strong>FEFO</strong> (premier périmé, premier sorti) : des palettes par lot permettent au client de servir les dates les plus courtes en premier sans ouvrir les palettes. Mélanger les lots l’oblige à dépalettiser.</li>
+      </ul>
+    </section>
+
+    <section id="methode" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">06 · LA MÉTHODE</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">La méthode de préparation en 6 étapes</h2>
+      <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-6 text-sm" style="list-style:none;padding-left:0;">
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">1</div><strong>Répartir chaque ligne par lot</strong> au moment de la préparation : quantité, n° de lot, date. 140 = 90 (LS-A) + 50 (LS-B).</li>
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">2</div><strong>Choisir la règle</strong> : une palette par lot (traçabilité maximale) ou palettes complètes par lot avec reliquats regroupés (le compromis), selon le produit et le client.</li>
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">3</div><strong>Calculer la palettisation</strong> et comparer : combien de palettes coûte la séparation des lots ?</li>
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">4</div><strong>Générer les étiquettes palette par palette</strong>, en appliquant l’arbre de décision : jamais de lot sur une palette multi-lots.</li>
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">5</div><strong>Enregistrer chaque SSCC</strong> avec son contenu réel (articles, quantités, lots, dates).</li>
+        <li class="rounded-xl border border-slate-200 p-4 m-0"><div class="font-bricolage font-bold text-xl text-blue-600">6</div><strong>Transmettre le détail</strong> dans l’avis d’expédition (DESADV) : c’est là que vivent les lots d’une palette multi-lots.</li>
+      </ol>
+    </section>
+
+    <section id="outil" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">07 · EN PRATIQUE</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Dans Atelier Logistique</h2>
+      <p>Les six étapes sont intégrées à la palettisation de l’espace (gratuit pendant la phase pilote) :</p>
+      <ul>
+        <li><strong>Lots par ligne</strong> : une icône sur chaque ligne de colis ouvre la répartition (quantité, lot, DLC ou DDM), avec un bilan « 140 / 140 colis répartis ». L’icône passe à l’orange si la fiche article exige un lot ou une date et qu’il manque.</li>
+        <li><strong>Règle « Palettes complètes par lot »</strong>, à cocher ou décocher pour chaque palettisation : chaque lot forme ses palettes complètes, seuls les reliquats se regroupent. Si la règle ajoute des palettes, un bandeau l’indique avec le nombre exact.</li>
+        <li><strong>Étiquettes SSCC automatiques</strong> : une par palette, lot et date en code-barres seulement quand la palette n’en porte qu’un, GTIN et total pour une palette multi-lots, contenu en clair pour une palette mixte.</li>
+        <li><strong>Historique des SSCC</strong> : chaque palette, son contenu et ses impressions, retrouvables en scannant le code.</li>
+      </ul>
+      <div class="rounded-xl border border-blue-200 p-5 my-6" style="background:#EFF6FF;">
+        <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color:#1D4ED8;">SANS COMPTE</div>
+        <p class="text-sm mb-3">Pour une étiquette ponctuelle, l’outil gratuit <a href="/outils/etiquette-palette-sscc">Étiquette palette SSCC</a> calcule le SSCC et ajoute lot, DLC ou DDM, en PDF ou en ZPL.</p>
+        <a href="/connexion" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md font-jetbrains text-xs font-medium text-white" style="background:#2563EB; text-decoration:none;">
+          CRÉER MON ESPACE GRATUIT
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section id="faq" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">FAQ</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-6 text-slate-900">Questions fréquentes</h2>
+      <div class="space-y-3">
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Peut-on mettre plusieurs numéros de lot sur une étiquette palette ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Non. Un code-barres GS1-128 ne porte qu’un lot (AI 10). Une palette qui contient plusieurs lots n’affiche aucun numéro de lot ; le détail par lot est transmis dans l’avis d’expédition (DESADV), rattaché au SSCC de la palette.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Une palette d’un seul article avec plusieurs lots est-elle homogène ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Oui pour l’article : elle garde le GTIN des colis (AI 02) et le nombre total de colis (AI 37). Mais elle ne porte ni lot, ni date si les dates diffèrent.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Faut-il faire une palette par lot ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Ce n’est pas une obligation GS1, mais c’est la bonne pratique pour les produits frais, datés ou réglementés : l’étiquette porte le lot et la date, le client applique le FEFO sans dépalettiser et un rappel se cible palette par palette. Le prix à payer est parfois une ou deux palettes de plus sur les reliquats.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Quelle différence entre DLC et DDM sur l’étiquette ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">La DLC (date limite de consommation) se code avec l’AI 17, la DDM (date de durabilité minimale) avec l’AI 15. Les deux s’écrivent au format AAMMJJ ; un produit porte l’une ou l’autre selon sa nature.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Comment coder une date connue seulement au mois ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">En mettant le jour à 00 : (15)270600 pour une DDM de juin 2027. La date se lit alors comme le dernier jour du mois.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Que met-on sur l’étiquette d’une palette mixte ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Le SSCC, toujours, et éventuellement le poids brut. Pas de GTIN de contenu ni de lot : le contenu est écrit en clair pour les opérateurs et transmis en détail dans l’avis d’expédition.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="mb-4">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">À LIRE ET À UTILISER AUSSI</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <a href="/ressources/etiquette-sscc" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #1D4ED8;">GUIDE</div>
+          <div class="font-bricolage font-semibold text-slate-900">Étiquette SSCC : le guide complet de l’étiquette palette GS1-128</div>
+        </a>
+        <a href="/ressources/sscc-erp" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #7C3AED;">ANALYSE</div>
+          <div class="font-bricolage font-semibold text-slate-900">SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes</div>
+        </a>
+        <a href="/outils/pallet" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Palettisation 3D : combien de cartons par palette</div>
+        </a>
+        <a href="/outils/etiquette-palette-sscc" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Générer une étiquette palette SSCC (PDF, ZPL)</div>
+        </a>
+      </div>
+    </section>
+    <div id="auteur"></div>
+  </main>
+
+  <section class="border-t border-slate-200" style="background: #F8FAFC;">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14 text-center">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3" style="color: #2563EB;">ESPACE ATELIER LOGISTIQUE · GRATUIT PENDANT LA PHASE PILOTE</div>
+      <h2 class="font-bricolage font-bold text-3xl md:text-4xl mb-4 text-slate-900 tracking-tight">Des lots justes sur chaque palette</h2>
+      <p class="text-slate-600 mb-8 max-w-xl mx-auto leading-relaxed">Lots et dates par ligne, palettes complètes par lot (ou optimisées), étiquettes SSCC conformes et historique de chaque palette. Créez votre espace en une minute, sans carte bancaire.</p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="/connexion" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium shadow-lg transition-transform hover:translate-y-[-1px] text-white" style="background: #2563EB;">
+          CRÉER MON ESPACE GRATUIT
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="/outils/etiquette-palette-sscc" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium border border-slate-300 text-slate-700 hover:bg-white">
+          GÉNÉRER UNE ÉTIQUETTE SANS COMPTE
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA AUDIT FLASH -->
+  <section class="text-white" style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 70%, #B45309 100%);">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="md:col-span-2">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #F59E0B;">AUDIT FLASH SUPPLY CHAIN</div>
+          <div class="font-bricolage font-bold text-2xl md:text-3xl mb-3 leading-tight tracking-tight">Auditez votre supply chain en 5 minutes</div>
+          <div class="text-slate-300 text-sm leading-relaxed">L'Audit Flash analyse vos ventes et votre stock pour identifier les chantiers prioritaires : stock dormant chiffré, OTIF achat et client, déséquilibres inter-magasins, articles à risque. Diagnostic gratuit avec rapport PDF.</div>
+        </div>
+        <div>
+          <a href="/outils/audit" class="inline-flex items-center justify-center gap-2 w-full px-5 py-3 rounded-md font-jetbrains text-xs font-bold shadow-lg" style="background: #F59E0B; color: #0F172A;">
+            LANCER L'AUDIT FLASH
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-3 font-jetbrains text-[11px] text-slate-500">
+      <div>ATELIER LOGISTIQUE © 2026 — La boîte à outils des pros de la supply chain</div>
+      <div class="flex items-center gap-5">
+        <a href="/" class="hover:text-slate-900">Tous les outils</a>
+        <a href="/outils/optimiseur-chargement" class="hover:text-slate-900">Optimiseur 3D</a>
+        <a href="/outils/audit" class="hover:text-slate-900">Audit Flash</a>
+        <a href="mailto:contact@atelierlogistique.com" class="hover:text-slate-900">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/ressources/auteur.js" defer></script>
+</body>
+</html>
+
