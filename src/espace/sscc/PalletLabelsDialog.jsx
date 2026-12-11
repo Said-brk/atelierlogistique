@@ -22,6 +22,8 @@ const WARN = {
   destUnknown: () => tr('destination absente des paramètres : adresse et GLN non repris'),
   batchMissing: (ref) => tr('n° de lot manquant : {r}', { r: ref }),
   dateMissing: (ref) => tr('DLC / DDM manquante : {r}', { r: ref }),
+  shipText: () => tr('place insuffisante : commande, GLN et code postal en clair'),
+  weightText: () => tr('place insuffisante : poids en clair'),
   severalLots: () => tr('plusieurs lots ou dates sur la palette : non imprimés en code-barres'),
   orderMissing: () => tr('n° de commande exigé par ce client : renseignez-le dans l’en-tête (Réf. WMS / ERP)'),
 };
@@ -41,11 +43,17 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
   const [busy, setBusy] = useState('');
   const [printed, setPrinted] = useState(false);
   const [overflow, setOverflow] = useState({});
+  // Étiquette trop pleine : livraison (1) puis poids (2) passent en clair avant toute alerte (priorités GS1).
+  const [levels, setLevels] = useState({});
+  const onOverflow = (id, over) => {
+    if (over && (levels[id] ?? 0) < 2) { setLevels((l) => ({ ...l, [id]: (l[id] ?? 0) + 1 })); return; }
+    setOverflow((o) => (!!o[id] === over ? o : { ...o, [id]: over }));
+  };
   const [opts, setOpts] = useState(() => ({
     site: (refs.sites.find((s) => s.isDefault) ?? refs.sites[0])?.code ?? '',
     format: refs.settings.format,
   }));
-  const set = (p) => setOpts((o) => ({ ...o, ...p }));
+  const set = (p) => { setOpts((o) => ({ ...o, ...p })); setLevels({}); setOverflow({}); };
 
   const load = async () => {
     try {
@@ -67,11 +75,14 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
       const sscc = s ? s.sscc : prefix && next != null ? makeSscc(ext, prefix, next + k++) : '';
       const { input, dest, warnings } = palletInput(p, sscc, refs, { base, order: doc.external_id ?? '', lines: doc.input?.rows ?? [], siteCountry: site?.country });
       if (dest?.orderRequired && !input.order.trim()) warnings.push('orderMissing');
+      input.compact = levels[p.id] ?? 0;
+      if (input.compact >= 1 && input.shipBarcodes) warnings.push('shipText');
+      if (input.compact >= 2) warnings.push('weightText');
       const built = sscc ? buildLabels(input) : { labels: [], errors: [] };
       const copies = dest?.copies ?? refs.settings.copies;
       return { p, stored: s ?? null, sscc, input, label: built.labels[0] ?? null, errors: built.errors, warnings, copies };
     });
-  }, [pallets, plan, prefix, next, ext, refs, base, doc.external_id, doc.input, site]);
+  }, [pallets, plan, prefix, next, ext, refs, base, doc.external_id, doc.input, site, levels]);
 
   const blocking = rows.filter((r) => r.errors.length || r.warnings.includes('orderMissing') || overflow[r.p.id]);
   const canPrint = !!prefix && pallets.length > 0 && stored != null && next != null && !blocking.length;
@@ -185,7 +196,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                           {r.input.gtin ? <span className="font-jetbrains">{r.input.gtin} × {r.input.units}{r.input.batch ? ` · ${tr('lot')} ${r.input.batch}` : ''}{r.input.date ? ` · ${r.input.dateKind === '15' ? tr('DDM') : tr('DLC')} ${r.input.date}` : ''}</span> : r.input.description}
                           {[...r.warnings, ...r.errors.map((e) => `err:${e}`), ...(overflow[r.p.id] ? ['tooTall'] : [])].map((w) => (
                             <div key={w} className={`flex items-center gap-1 ${w === 'orderMissing' || w.startsWith('err:') || w === 'tooTall' ? 'text-red-700' : 'text-amber-700'}`}><AlertTriangle size={11} />
-                              {w === 'tooTall' ? (opts.format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : retirez les codes-barres livraison de ce client (Paramètres › Agences)')) : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w.split(':')[0]]?.(w.split(':').slice(1).join(':')) ?? w}</div>
+                              {w === 'tooTall' ? (opts.format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : raccourcissez l’adresse du client')) : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w.split(':')[0]]?.(w.split(':').slice(1).join(':')) ?? w}</div>
                           ))}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">{r.input.weight} {r.input.weightUnit}</td>
@@ -199,7 +210,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
               <div className="flex flex-wrap gap-3">
                 {rows.filter((r) => r.label).slice(0, 60).map((r) => (
                   <div key={r.p.id} className="shadow-sm border border-slate-200" style={{ zoom: opts.format === 'A5' ? 0.42 : 0.55 }} title={r.p.id}>
-                    <LabelView label={r.label} input={r.input} onOverflow={(v) => setOverflow((o) => (!!o[r.p.id] === v ? o : { ...o, [r.p.id]: v }))} />
+                    <LabelView label={r.label} input={r.input} onOverflow={(v) => onOverflow(r.p.id, v)} />
                   </div>
                 ))}
               </div>

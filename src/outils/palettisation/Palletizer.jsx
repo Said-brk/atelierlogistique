@@ -23,6 +23,7 @@ import useLocalDraft from '../../shared/draft/useLocalDraft';
 import { COLIS_SCHEMA, STANDARD_HEADERS, STANDARD_SAMPLE, recordsToColisRows } from '../optimiseur-chargement/import/colisSchema';
 import { palletizeMulti } from './engine/palletize';
 import { withStops } from './engine/stops';
+import { splitByLot, baseRowId, lineLots } from './lots';
 import SupportsPanel from './SupportsPanel';
 import { loadSupports, saveSupports, matchSupport } from './supportsStore';
 import { palletsToLoadRecords, palletLabel, palletStackingLabel, HEAVY_PALLET_KG } from './engine/toLoad';
@@ -190,6 +191,9 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
     : refPallets?.length ? refPallets.map((p) => ({ ...p })) : loadSupports()));
   const [fullFirst, setFullFirst] = useState(init.fullFirst ?? true);
   const [separateStops, setSeparateStops] = useState(init.separateStops ?? true);
+  // Une palette = un seul lot (traçabilité, FEFO) : chaque lot d'une ligne est palettisé séparément.
+  const [splitLots, setSplitLots] = useState(init.splitLots ?? true);
+  const [lotHint, setLotHint] = useState(0); // palettes en plus dues à la séparation des lots
   const [formatMode, setFormatMode] = useState(init.formatMode ?? 'stop'); // 'stop' | 'shipment' | 'free'
   const [forcedStops, setForcedStops] = useState(init.forcedStops ?? {});
   const [stacking, setStacking] = useState(init.stacking ?? 'AUTO');
@@ -212,7 +216,11 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
 
   const updateRow = (id, field, value) => { setRows((rs) => rs.map((r) => (r.id === id ? { ...r, [field]: coerceField(field, value) } : r))); invalidate(); };
   // Lot / DLC-DDM : n'influe pas sur le plan, pas de recalcul.
-  const updateInfo = (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const updateInfo = (id, patch) => {
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    // Lots séparés : la répartition des lots change les palettes → nouveau calcul.
+    if (splitLots && 'lots' in patch) invalidate();
+  };
   const updateStacking = (id, value) => { setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...stackingFields(value) } : r))); invalidate(); };
   const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); invalidate(); };
   const addRow = () => setRows((rs) => [...rs, { ...emptyRow(), rotationMode: 'HORIZONTAL' }]);
@@ -232,7 +240,8 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
   }), [available]);
 
   const colorIndex = useMemo(() => Object.fromEntries(rows.map((r, i) => [r.id, i])), [rows]);
-  const colorOf = (item) => refColor(colorIndex[item.definitionId] ?? 0);
+  const colorOf = (item) => refColor(colorIndex[baseRowId(item.definitionId)] ?? 0);
+  const hasLots = useMemo(() => rows.some((r) => lineLots(r).length > 0), [rows]);
   const valid = rowsAreValid(rows) && available.length > 0;
   const specOf = (p) => result?.specs.find((s) => s.id === p.specId) ?? available[0];
 
@@ -243,14 +252,21 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
     setTimeout(() => {
       // Support imposé par ligne : saisi dans le tableau ou importé (EUR, EUR3, 120x100…).
       const forcedByDefinition = {};
-      for (const row of rows) {
+      const lotted = splitLots ? splitByLot(staged) : staged;
+      for (const row of lotted) {
         const sp = matchSupport(row.support, available);
         if (sp) forcedByDefinition[row.id] = sp.id;
       }
       const forcedByStop = Object.fromEntries(Object.entries(forcedStops).filter(([, v]) => available.some((s) => s.id === v)));
-      const r = palletizeMulti(rowsToDefinitions(staged), available, {
-        fullPalletsFirst: fullFirst, separateStops, oneFormatPerStop: formatMode !== 'free', oneFormatPerShipment: formatMode === 'shipment', forcedByDefinition, forcedByStop,
-      });
+      const opts = { fullPalletsFirst: fullFirst, separateStops, oneFormatPerStop: formatMode !== 'free', oneFormatPerShipment: formatMode === 'shipment', forcedByDefinition, forcedByStop };
+      const r = palletizeMulti(rowsToDefinitions(lotted), available, opts);
+      // Lots séparés : combien de palettes coûte la règle ? (calcul de comparaison sans séparation)
+      let extra = 0;
+      if (splitLots && lotted.length !== staged.length) {
+        const alt = palletizeMulti(rowsToDefinitions(staged), available, opts);
+        extra = Math.max(0, r.pallets.length - alt.pallets.length);
+      }
+      setLotHint(extra);
       setResult(r);
       setActive(0);
       setRunning(false);
@@ -323,14 +339,14 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
   const onWorkspaceChange = (workspace ?? draft)?.onChange;
   useEffect(() => {
     onWorkspaceChange?.({
-      rows, supports, fullFirst, separateStops, formatMode, forcedStops, stacking,
+      rows, supports, fullFirst, separateStops, splitLots, formatMode, forcedStops, stacking,
       summary: result && totals ? {
         pallets: result.pallets.length, full: totals.full, mixed: totals.mixed, weight: totals.weight,
         stops: totals.stops, unplaced: totals.unplaced, bySupport: totals.bySupport, fill: totals.fill,
       } : null,
       plan: result ? { base: result } : null,
     });
-  }, [rows, supports, fullFirst, separateStops, formatMode, forcedStops, stacking, result, totals, onWorkspaceChange]);
+  }, [rows, supports, fullFirst, separateStops, splitLots, formatMode, forcedStops, stacking, result, totals, onWorkspaceChange]);
 
   return (
     <div className={`${embedded ? '' : 'min-h-screen'} text-slate-900`} style={{ background: '#F8FAFC', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -399,6 +415,10 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
               help={t('Plan de couche optimisé et couches alternées ; seuls les reliquats partent en palettes mixtes.')} />
             <Toggle checked={separateStops} onChange={(v) => { setSeparateStops(v); invalidate(); }} label={t('Une palette = un seul arrêt')}
               help={t('Aucune palette ne mélange deux destinations (déchargement sans dépalettiser).')} />
+            {(workspace || hasLots) && (
+              <Toggle checked={splitLots} onChange={(v) => { setSplitLots(v); invalidate(); }} label={t('Palettes complètes par lot')}
+                help={t('Chaque lot (n° de lot, DLC / DDM) forme ses propres palettes complètes : traçabilité, rappels de lot, FEFO. Seuls les reliquats se mélangent.')} />
+            )}
             {available.length > 1 && (
               <label className="block text-xs text-slate-700">
                 <span className="block mb-1">{t('Format de palette')}</span>
@@ -441,6 +461,13 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
         </div>
 
         {/* Résultats */}
+        {result && totals && splitLots && lotHint > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center gap-2 print:hidden" data-testid="lot-hint">
+            <AlertCircle size={16} className="shrink-0" />
+            <span className="flex-1 min-w-[14rem]">{t('Séparer les lots ajoute {n} palette(s). Pour optimiser, décochez « Palettes complètes par lot » dans les règles et relancez le calcul.', { n: lotHint })}</span>
+            <button type="button" onClick={() => { setSplitLots(false); invalidate(); }} className="font-semibold underline">{t('Décocher la règle')}</button>
+          </div>
+        )}
         {result && totals && (
           <div id="pz-result" className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start scroll-mt-20">
             <div className="xl:col-span-3 rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -471,7 +498,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                     <div className="space-y-1">
                       {pallet.contents.map((c) => (
                         <div key={c.definitionId} className="flex items-center gap-2 text-xs">
-                          <span className="w-2.5 h-2.5 rounded-sm" style={{ background: refColor(colorIndex[c.definitionId] ?? 0).solid }} />
+                          <span className="w-2.5 h-2.5 rounded-sm" style={{ background: refColor(colorIndex[baseRowId(c.definitionId)] ?? 0).solid }} />
                           <span className="flex-1 truncate text-slate-700">{c.reference}</span>
                           <span className="font-jetbrains text-slate-900">×{c.quantity}</span>
                         </div>

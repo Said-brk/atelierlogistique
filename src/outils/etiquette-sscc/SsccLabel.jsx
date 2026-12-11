@@ -33,7 +33,7 @@ const ERRORS = {
   gln: () => t('GLN invalide : 13 chiffres avec une clé de contrôle correcte.'),
   post: () => t('Code postal : 20 caractères maximum, sans espace.'),
   orderRequired: () => t('Ce client exige son n° de commande sur l’étiquette.'),
-  tooTall: () => t('Trop d’informations pour ce format : le code-barres SSCC serait coupé. Passez en A5 ou retirez des informations.'),
+  tooTall: () => t('Trop d’informations pour ce format, même avec la livraison et le poids en clair : passez en A5 ou raccourcissez les adresses.'),
 };
 
 function Field({ label, hint, children, className = '' }) {
@@ -79,6 +79,10 @@ export default function SsccLabel({ onBack, workspace = null }) {
   const [committed, setCommitted] = useState(false);  // SSCC affichés = réservés (réimpression sans nouveau numéro)
   const [wsError, setWsError] = useState('');
   const [tooTall, setTooTall] = useState(false);
+  // Étiquette trop pleine : on passe d'abord livraison puis poids en clair (priorités GS1) avant toute alerte.
+  const [compact, setCompact] = useState(0);
+  useEffect(() => { setCompact(0); setTooTall(false); }, [input]);
+  const onOverflow = (over) => { if (over && compact < 2) setCompact(compact + 1); else setTooTall(over); };
   const seeded = useRef(!!draft?.initial?.input);
   const wsGs1 = !!(ws && refs?.settings.prefix && input.mode === 'gs1');
   const [dpi, setDpi] = useState(203);
@@ -149,7 +153,7 @@ export default function SsccLabel({ onBack, workspace = null }) {
   const nextKey = NEXT_KEY + input.prefix.trim();
   const storedNext = useMemo(() => { try { return Number(localStorage.getItem(nextKey)) || null; } catch { return null; } }, [nextKey, done]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const built = useMemo(() => buildLabels(input), [input]);
+  const built = useMemo(() => buildLabels({ ...input, compact }), [input, compact]);
   const { labels } = built;
   const blocking = ws ? missingForDestination(input, dest).map((k) => (k === 'order' ? 'orderRequired' : k)) : [];
   if (tooTall && labels.length) blocking.push('tooTall');
@@ -167,7 +171,7 @@ export default function SsccLabel({ onBack, workspace = null }) {
       const next = { ...input, serial: String(first) };
       setInput(next); setCommitted(true); setNextSerial(first + labels.length);
       setDone({ next: first + labels.length });
-      return buildLabels(next).labels;
+      return buildLabels({ ...next, compact }).labels;
     } catch (e) { setWsError(e.message); return null; }
   };
   const used = () => {
@@ -345,12 +349,17 @@ export default function SsccLabel({ onBack, workspace = null }) {
                 {tooTall && input.format === 'A6' && <li><button type="button" onClick={() => setLayout({ format: 'A5' })} className="text-xs font-medium underline" style={{ color: BLUE }} data-testid="to-a5">{t('Passer en A5')}</button></li>}
               </ul>
             )}
+            {compact > 0 && !tooTall && (input.shipBarcodes || compact > 1) && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5" data-testid="sscc-compact">
+                {compact > 1 ? t('Place insuffisante : livraison et poids imprimés en clair, sans code-barres (priorités GS1 : SSCC et contenu d’abord).') : t('Place insuffisante : commande, GLN et code postal imprimés en clair, sans code-barres.')}
+              </p>
+            )}
             {input.mode === 'gs1' && !input.prefix && <p className="text-xs text-slate-500">{t('Saisissez votre préfixe entreprise GS1 pour créer les SSCC.')}</p>}
 
             {ready && (
               <>
                 <div className="overflow-auto rounded-lg bg-slate-100 p-3 flex justify-center" data-testid="sscc-preview">
-                  <div className="shadow-md origin-top" style={{ zoom: input.format === 'A5' ? 0.7 : 0.9 }}><LabelView label={labels[0]} input={input} onOverflow={setTooTall} /></div>
+                  <div className="shadow-md origin-top" style={{ zoom: input.format === 'A5' ? 0.7 : 0.9 }}><LabelView label={labels[0]} input={input} onOverflow={onOverflow} /></div>
                 </div>
                 <div className="text-xs text-slate-500">{t('{n} étiquette(s) × {c} exemplaire(s). Aperçu de la première.', { n: labels.length, c: input.copies })}</div>
                 <div className="grid grid-cols-2 gap-2">

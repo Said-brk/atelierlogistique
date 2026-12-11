@@ -5,6 +5,7 @@
 import type { LabelInput } from './label';
 import type { SsccRefs, Article, Destination } from './workspace';
 import { applyDestination } from './workspace';
+import { baseRowId, lotsOfContent, type LotRow } from '../palettisation/lots';
 
 export interface PlanPallet {
   index: number; id: string; specId: string; destination: string; stop: number;
@@ -50,8 +51,8 @@ export function planAssignments(pallets: PlanPallet[], stored: StoredLabel[]) {
   return { reuse, fresh, cancel };
 }
 
-/** Ligne de colis de la palettisation (lot et date saisis par ligne). */
-export interface LineInfo { id: string; batch?: string; bestBefore?: string; dateKind?: '' | '15' | '17' }
+/** Ligne de colis de la palettisation (lots saisis par ligne : quantité, n° de lot, DLC / DDM). */
+export type LineInfo = LotRow;
 
 export interface PalletLabelOptions {
   base: LabelInput;        // réglages de l'entreprise, expéditeur, format
@@ -77,21 +78,25 @@ export function palletInput(p: PlanPallet, sscc: string, refs: SsccRefs, o: Pall
   else { input = { ...input, to: p.destination ?? '', shipToPost: '', shipToGln: '' }; if (p.destination) warnings.push('destUnknown'); }
 
   const lineOf = new Map((o.lines ?? []).map((l) => [l.id, l]));
-  const arts = p.contents.map((c) => findArticle(refs, c.reference));
+  // Article d'un contenu : d'après la ligne d'origine (le contenu d'un lot porte « désignation · lot »).
+  const rowOf = (c: PlanPallet['contents'][number]) => lineOf.get(baseRowId(c.definitionId)) ?? null;
+  const arts = p.contents.map((c) => findArticle(refs, rowOf(c)?.reference ?? c.reference));
+  const lots = p.contents.map((c) => lotsOfContent(c.definitionId, rowOf(c)));
   const total = p.contents.reduce((s, c) => s + c.quantity, 0);
   const sameArticle = arts.length > 0 && arts.every((a) => a && a.code === arts[0]!.code);
   const article = sameArticle ? arts[0] : null;
-  const lines = p.contents.map((c) => lineOf.get(c.definitionId) ?? null);
-  // Traçabilité exigée par la fiche article mais absente d'une ligne : alerte (non bloquante).
+  // Traçabilité exigée par la fiche article mais absente : alerte (non bloquante).
   p.contents.forEach((c, k) => {
-    const a = arts[k]; const l = lines[k];
-    if (a?.batch && !l?.batch?.trim()) warnings.push(`batchMissing:${c.reference}`);
-    if (a?.dateKind && !l?.bestBefore) warnings.push(`dateMissing:${c.reference}`);
+    const a = arts[k]; const ref = rowOf(c)?.reference ?? c.reference;
+    if (a?.batch && !lots[k].some((l) => l.batch)) warnings.push(`batchMissing:${ref}`);
+    if (a?.dateKind && !lots[k].some((l) => l.bestBefore)) warnings.push(`dateMissing:${ref}`);
   });
   if (article?.gtin) {
-    const batches = uniq(lines.map((l) => l?.batch?.trim() ?? ''));
-    const dates = uniq(lines.map((l) => l?.bestBefore ?? ''));
-    const kinds = uniq(lines.map((l) => l?.dateKind ?? '').filter(Boolean));
+    // Lot et date en code-barres seulement si toute la palette porte un seul lot (une seule valeur, sans reliquat sans lot).
+    const flat = lots.flatMap((ls) => (ls.length ? ls : [{ batch: '', bestBefore: '', dateKind: '' as const, qty: 0 }]));
+    const batches = uniq(flat.map((l) => l.batch));
+    const dates = uniq(flat.map((l) => l.bestBefore));
+    const kinds = uniq(flat.map((l) => l.dateKind).filter(Boolean));
     const one = (v: string[]) => (v.length === 1 ? v[0] : '');
     input = {
       ...input, homogeneous: true, gtin: article.gtin, units: String(total), description: article.label,

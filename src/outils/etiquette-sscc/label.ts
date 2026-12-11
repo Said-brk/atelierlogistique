@@ -17,6 +17,11 @@ export interface LabelInput {
   weight: string; weightUnit: 'kg' | 'lb'; order: string;
   /** Coder aussi commande, GLN et code postal de livraison (AI 400, 410, 420) : sinon en clair seulement. */
   shipBarcodes?: boolean;
+  /**
+   * Étiquette trop pleine (priorités de l'étiquette logistique GS1) : 1 = commande / GLN / code postal en clair
+   * seulement, 2 = + poids en clair. Le SSCC et le contenu (02, 37, 10, 15/17) restent toujours en code-barres.
+   */
+  compact?: number;
   format: Format; copies: number;
 }
 
@@ -55,6 +60,7 @@ export interface Built { labels: Label[]; errors: string[] }
 /** Construit toutes les étiquettes. errors : codes de champ (pour l'affichage), étiquettes vides si bloquant. */
 export function buildLabels(i: LabelInput): Built {
   const errors: string[] = [];
+  const shipCoded = !!i.shipBarcodes && (i.compact ?? 0) < 1;
   const n = Math.max(1, Math.min(500, Math.floor(Number(i.count) || 1)));
 
   // Identifiants
@@ -94,19 +100,19 @@ export function buildLabels(i: LabelInput): Built {
   if (i.weight.trim()) {
     const v = weightValue(Number(i.weight.replace(',', '.')));
     const ai = i.weightUnit === 'lb' ? '3401' : '3301';
-    if (!v) errors.push('weight'); else { els.push({ ai, value: v }); fields.push({ title: AI[ai].title, value: (Number(v) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 }) }); }
+    if (!v) errors.push('weight'); else { if ((i.compact ?? 0) < 2) els.push({ ai, value: v }); fields.push({ title: AI[ai].title, value: (Number(v) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1 }) }); }
   }
   if (i.order.trim()) {
     const e = { ai: '400', value: i.order.trim() };
-    if (checkElement(e)) errors.push('order'); else { if (i.shipBarcodes) els.push(e); fields.push({ title: AI['400'].title, value: e.value }); }
+    if (checkElement(e)) errors.push('order'); else { if (shipCoded) els.push(e); fields.push({ title: AI['400'].title, value: e.value }); }
   }
   if (i.shipToGln.trim()) {
     const e = { ai: '410', value: i.shipToGln.trim() };
-    if (checkElement(e)) errors.push('gln'); else if (i.shipBarcodes) els.push(e); else fields.push({ title: AI['410'].title, value: e.value });
+    if (checkElement(e)) errors.push('gln'); else if (shipCoded) els.push(e); else fields.push({ title: AI['410'].title, value: e.value });
   }
   if (i.shipToPost.trim()) {
     const e = { ai: '420', value: i.shipToPost.trim().toUpperCase() };
-    if (checkElement(e)) errors.push('post'); else if (i.shipBarcodes) els.push(e);
+    if (checkElement(e)) errors.push('post'); else if (shipCoded) els.push(e);
   }
   if (errors.length) return { labels: [], errors };
 

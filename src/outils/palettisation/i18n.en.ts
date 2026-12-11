@@ -116,6 +116,10 @@ const en: Record<string, string> = {
   "US GMA 48×40 in": "US GMA 48×40 in",
   "Asie 110×110": "Asia 110×110",
   "PAL mixte ({length} réf.)": "PAL mixed ({length} SKUs)",
+  "Chaque lot (n° de lot, DLC / DDM) forme ses propres palettes complètes : traçabilité, rappels de lot, FEFO. Seuls les reliquats se mélangent.": "Each batch (batch no., use-by / best-before) forms its own full pallets: traceability, batch recalls, FEFO. Only remainders are mixed.",
+  "Décocher la règle": "Turn off the rule",
+  "Séparer les lots ajoute {n} palette(s). Pour optimiser, décochez « Palettes complètes par lot » dans les règles et relancez le calcul.": "Separating batches adds {n} pallet(s). To optimize, uncheck “Full pallets per batch” in the rules and run the calculation again.",
+  "Palettes complètes par lot": "Full pallets per batch",
 };
 
 export default en;
