@@ -55,6 +55,10 @@
       "destination": "/ressources/etiquette-sscc.html"
     },
     {
+      "source": "/ressources/sscc-erp",
+      "destination": "/ressources/sscc-erp.html"
+    },
+    {
       "source": "/ressources/arrimage-des-charges",
       "destination": "/ressources/arrimage-des-charges.html"
     },

@@ -177,6 +177,15 @@ const ARTICLES = [
     cta: 'etiquette-palette-sscc',
   },
   {
+    slug: 'sscc-erp',
+    tag: 'Analyse',
+    title: 'SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes',
+    desc: 'Compteur SSCC, lots par palette, palettisation, GS1-128, ZPL, réimpression, DESADV : les 7 limites des ERP et les 3 façons de les combler.',
+    icon: Tag,
+    color: '#7C3AED', light: '#F5F3FF', border: '#DDD6FE',
+    cta: 'etiquette-palette-sscc',
+  },
+  {
     slug: 'controle-factures-transport',
     tag: 'Guide',
     title: 'Contrôle des factures transport : pourquoi vous payez plus que prévu',
