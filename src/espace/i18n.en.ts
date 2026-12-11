@@ -955,6 +955,9 @@ const en: Record<string, string> = {
   "lot": "batch",
   "n° de lot manquant : {r}": "missing batch number: {r}",
   "plusieurs lots ou dates sur la palette : non imprimés en code-barres": "several batches or dates on the pallet: not barcoded",
+  "place insuffisante : commande, GLN et code postal en clair": "not enough space: PO number, GLN and postal code as plain text",
+  "place insuffisante : poids en clair": "not enough space: weight as plain text",
+  "trop d’informations même en A5 : raccourcissez l’adresse du client": "too much information even on A5: shorten the customer address",
 };
 
 export default en;
