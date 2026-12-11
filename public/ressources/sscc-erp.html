@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes · Atelier Logistique</title>
+  <meta name="description" content="Compteur SSCC, lots par palette, étiquettes GS1-128, ZPL, DESADV : les 7 limites des ERP sur l’étiquetage palette, et les 3 façons de les combler (WMS, développement spécifique, outil connecté)." />
+  <meta name="keywords" content="SSCC ERP, générer SSCC, étiquette SSCC ERP, étiquette palette ERP, étiquette SSCC Business Central, SSCC Sage, SSCC Odoo, DESADV ERP, étiquette logistique ERP, WMS SSCC" />
+  <link rel="canonical" href="https://atelierlogistique.com/ressources/sscc-erp" />
+
+  <meta property="og:title" content="SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes" />
+  <meta property="og:description" content="Les 7 limites des ERP sur le SSCC et l’étiquetage palette, et comment les combler." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://atelierlogistique.com/ressources/sscc-erp" />
+  <meta property="og:site_name" content="Atelier Logistique" />
+  <meta property="og:locale" content="fr_FR" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SSCC et ERP : les 7 limites" />
+  <meta name="twitter:description" content="Compteur, lots, étiquettes, ZPL, DESADV : ce que l’ERP ne fait pas." />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon_atelierlogistique.png" />
+  <link rel="apple-touch-icon" href="/favicon_atelierlogistique.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: {
+      bricolage: ['Bricolage Grotesque', 'sans-serif'],
+      sans: ['DM Sans', 'sans-serif'],
+      jetbrains: ['JetBrains Mono', 'monospace'],
+    } } } };
+  </script>
+
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; }
+    .font-bricolage { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .font-jetbrains { font-family: 'JetBrains Mono', monospace; }
+    h1, h2, h3, h4 { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .prose-content p { margin-bottom: 1rem; line-height: 1.75; }
+    .prose-content ul, .prose-content ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+    .prose-content ul { list-style: disc; }
+    .prose-content ol { list-style: decimal; }
+    .prose-content li { margin-bottom: 0.5rem; line-height: 1.65; }
+    .prose-content a { color: #2563EB; text-decoration: underline; text-underline-offset: 2px; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "Article", "headline": "SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes", "description": "Les 7 limites des ERP sur le SSCC et l’étiquetage palette (compteur, lots, palettisation, étiquettes GS1-128, ZPL, réimpression, DESADV) et les 3 façons de les combler.", "author": {"@type": "Person", "name": "Saïd BARKAM", "jobTitle": "Consultant ERP & Supply Chain"}, "publisher": {"@type": "Organization", "name": "Atelier Logistique"}, "datePublished": "2026-12-11", "dateModified": "2026-12-11", "mainEntityOfPage": "https://atelierlogistique.com/ressources/sscc-erp", "inLanguage": "fr-FR", "about": ["SSCC", "ERP", "Étiquette palette", "DESADV", "WMS"]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Atelier Logistique", "item": "https://atelierlogistique.com/"}, {"@type": "ListItem", "position": 2, "name": "Ressources", "item": "https://atelierlogistique.com/ressources"}, {"@type": "ListItem", "position": 3, "name": "SSCC et ERP", "item": "https://atelierlogistique.com/ressources/sscc-erp"}]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Un ERP peut-il générer des SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Certains le font, souvent via un module d’entreposage, une extension ou un développement spécifique. En standard, beaucoup d’ERP de PME n’ont ni compteur intégrant le préfixe GS1 et la clé de contrôle, ni objet palette auquel rattacher le SSCC, ni état d’étiquette GS1-128 conforme."}}, {"@type": "Question", "name": "Pourquoi mes étiquettes SSCC sont-elles refusées par le client ?", "acceptedAnswer": {"@type": "Answer", "text": "Les causes les plus fréquentes : un Code 128 sans le caractère FNC1 (donc pas un vrai GS1-128), une clé de contrôle fausse, un SSCC en double, des barres trop basses, ou un SSCC absent de l’avis d’expédition (DESADV)."}}, {"@type": "Question", "name": "Faut-il un WMS pour faire des étiquettes SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Un WMS couvre tout l’entrepôt (emplacements, préparation, inventaires) ; si le besoin se limite aux palettes, aux étiquettes et à l’avis d’expédition, un outil spécialisé connecté à l’ERP suffit, pour beaucoup moins cher et plus vite."}}, {"@type": "Question", "name": "Comment éviter les doublons de SSCC entre plusieurs sites ?", "acceptedAnswer": {"@type": "Answer", "text": "Avec un compteur unique, partagé et atomique (deux impressions simultanées ne peuvent pas obtenir le même numéro), ou en attribuant un chiffre d’extension différent à chaque site. Un compteur par poste ou dans un tableur finit toujours par produire des doublons."}}, {"@type": "Question", "name": "Comment gérer plusieurs lots sur une même palette ?", "acceptedAnswer": {"@type": "Answer", "text": "GS1 n’autorise qu’un lot par code-barres : une palette multi-lots ne doit pas afficher de numéro de lot. Le détail par lot est transmis dans l’avis d’expédition. Pour garder l’étiquette complète, on constitue des palettes complètes par lot et on ne mélange que les reliquats."}}, {"@type": "Question", "name": "Qu’est-ce que le DESADV ?", "acceptedAnswer": {"@type": "Answer", "text": "Le DESADV (Despatch Advice) est l’avis d’expédition EDI : il annonce au client, avant l’arrivée du camion, le contenu de chaque palette identifiée par son SSCC. À quai, le client scanne le SSCC et réceptionne sans recompter."}}]}
+  </script>
+
+</head>
+
+<body class="bg-white text-slate-900">
+
+  <!-- HEADER -->
+  <nav class="border-b border-slate-200 sticky top-0 z-20 bg-white/90 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <svg viewBox="0 0 120 120" width="40" height="40" xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 shrink-0" role="img" aria-label="Atelier Logistique"><path d="M16 104 L60 16 L104 104" fill="none" stroke="#0F172A" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><line x1="38" y1="72" x2="82" y2="72" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 12"/><circle cx="16" cy="104" r="11" fill="#2563EB"/><circle cx="104" cy="104" r="11" fill="#2563EB"/><circle cx="60" cy="16" r="11" fill="#F59E0B"/></svg>
+        <div>
+          <div class="font-bricolage font-bold text-lg tracking-tight text-slate-900">ATELIER LOGISTIQUE</div>
+          <div class="font-jetbrains text-[10px] text-slate-500 -mt-1 tracking-wider">LA BOÎTE À OUTILS DES PROS DE LA SUPPLY CHAIN</div>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-5 font-jetbrains text-xs text-slate-500">
+        <a href="/#tools" class="hover:text-slate-900 transition-colors">Outils</a>
+        <a href="/#how" class="hover:text-slate-900 transition-colors">Comment ça marche</a>
+        <a href="/ressources" class="hover:text-slate-900 transition-colors">Ressources</a>
+        <span class="text-slate-300">|</span>
+        <span class="flex items-center gap-2" style="color: #2563EB;">
+          <span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background: #2563EB;"></span>
+          EN LIGNE
+        </span>
+      </div>
+    </div>
+  </nav>
+
+
+
+
+  <!-- BREADCRUMB -->
+  <nav class="max-w-7xl mx-auto px-6 md:px-10 py-3 font-jetbrains text-[11px] text-slate-500" aria-label="Fil d'Ariane">
+    <a href="/" class="hover:text-slate-900 transition-colors">ATELIER</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <a href="/ressources" class="hover:text-slate-900 transition-colors">RESSOURCES</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <span class="text-slate-800">SSCC ET ERP</span>
+  </nav>
+
+  <!-- HERO -->
+  <section class="relative max-w-7xl mx-auto px-6 md:px-10 pt-12 md:pt-16 pb-14 md:pb-20">
+    <div class="font-jetbrains text-xs mb-6 flex items-center gap-2 tracking-wider" style="color: #2563EB;">
+      <span>●</span>
+      <span>ERP & LOGISTIQUE — ANALYSE</span>
+    </div>
+    <h1 class="font-bricolage font-bold text-4xl md:text-6xl lg:text-7xl leading-[0.95] mb-6 tracking-tight max-w-4xl text-slate-900">
+      SSCC et ERP :
+      <br /><em class="italic font-normal text-slate-400">l’ERP connaît la commande,</em>
+      <br /><span style="color: #2563EB;">pas la palette.</span>
+    </h1>
+    <p class="text-slate-600 text-lg md:text-xl max-w-3xl leading-relaxed">
+      Votre client exige des étiquettes SSCC et un avis d’expédition, votre ERP « sait faire des codes-barres »… et
+      pourtant les palettes partent avec un tableur, un modèle Word et des numéros saisis à la main. Les 7 limites
+      qu’on retrouve dans presque tous les ERP, et les 3 façons sérieuses de les combler.
+    </p>
+    <div class="flex flex-wrap items-center gap-3 mt-10 font-jetbrains text-xs">
+      <a href="#limites" class="px-5 py-3 rounded-md font-medium transition-all hover:translate-y-[-1px] flex items-center gap-2 text-white" style="background: #2563EB;">
+        LES 7 LIMITES
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#solutions" class="px-5 py-3 rounded-md font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all">
+        LES 3 SOLUTIONS
+      </a>
+    </div>
+  </section>
+
+  <main class="max-w-3xl mx-auto px-6 md:px-10 py-12 prose-content text-slate-700 text-base">
+
+    <div class="mb-10 rounded-xl border border-blue-200 p-5" style="background: #EFF6FF;">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #1D4ED8;">EN BREF</div>
+      <ul class="mb-0 text-sm">
+        <li>Un ERP raisonne en <strong>lignes de commande et en stock</strong> ; le SSCC identifie une <strong>palette physique</strong>, qui n’existe souvent pas dans l’ERP.</li>
+        <li>Les manques typiques : <strong>compteur SSCC</strong> fiable, <strong>lots par palette</strong>, <strong>palettisation</strong>, étiquettes <strong>GS1-128</strong> conformes, <strong>ZPL</strong>, <strong>réimpression</strong> sans doublon, <strong>DESADV</strong>.</li>
+        <li>Trois réponses : un <strong>WMS</strong>, un <strong>développement spécifique</strong> dans l’ERP, ou un <strong>outil spécialisé connecté</strong> à l’ERP.</li>
+        <li>Le bon choix dépend du volume, des exigences clients et de qui maintiendra la solution dans 3 ans.</li>
+      </ul>
+    </div>
+
+    <nav class="mb-12 rounded-lg border border-slate-200 p-5" style="background: #F8FAFC;" aria-label="Sommaire">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">SOMMAIRE</div>
+      <ol class="text-sm space-y-1 mb-0">
+        <li><a href="#decalage">Le décalage : la commande d’un côté, la palette de l’autre</a></li>
+        <li><a href="#limites">Les 7 limites des ERP sur le SSCC</a></li>
+        <li><a href="#cout">Ce que coûtent les solutions de contournement</a></li>
+        <li><a href="#solutions">Les 3 façons de combler le manque</a></li>
+        <li><a href="#cahier">Le cahier des charges SSCC en 10 points</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ol>
+    </nav>
+
+    <!-- 1 -->
+    <section id="decalage" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">01 · LE PROBLÈME</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">La commande d’un côté, la palette de l’autre</h2>
+      <p>
+        Un ERP est construit autour de documents : la commande client, le bon de livraison, la facture. Il sait qu’il
+        faut livrer 120 cartons de café et 48 packs d’eau à la plate-forme de Lyon, et il décrémente le stock quand la
+        livraison est validée. Ce qu’il ignore le plus souvent, c’est <strong>comment ces cartons ont été mis sur
+        palettes</strong> : combien de palettes, lesquelles sont complètes ou mixtes, quel lot est sur quelle palette.
+      </p>
+      <p>
+        Or le <a href="/ressources/etiquette-sscc">SSCC</a> identifie justement cette palette physique. Le client le scanne
+        à quai et attend, dans l’avis d’expédition, le contenu exact de <em>cette</em> palette. Entre les deux, il manque un
+        maillon : la <strong>palettisation</strong>.
+      </p>
+
+      <figure class="my-8">
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-stretch">
+          <div class="rounded-xl border border-slate-200 p-4" style="background:#F8FAFC;">
+            <div class="font-jetbrains text-[10px] tracking-widest mb-2 text-slate-500">CE QUE VOIT L’ERP</div>
+            <div class="font-bricolage font-semibold text-slate-900 mb-2">Commande CDE-0417 · Lyon</div>
+            <div class="font-jetbrains text-xs space-y-1 text-slate-700">
+              <div class="flex justify-between border-b border-slate-200 pb-1"><span>Carton café 1 kg</span><span>120</span></div>
+              <div class="flex justify-between border-b border-slate-200 pb-1"><span>Pack eau 6 × 1,5 L</span><span>48</span></div>
+              <div class="flex justify-between"><span>Lessive 3 L</span><span>36</span></div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3 mb-0">Des lignes, des quantités, un stock.</p>
+          </div>
+          <div class="flex md:flex-col items-center justify-center gap-1 text-amber-600 font-jetbrains text-[10px] tracking-widest">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="rotate-90 md:rotate-0"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span class="text-center">CHAÎNON<br class="hidden md:block" /> MANQUANT</span>
+          </div>
+          <div class="rounded-xl border border-blue-200 p-4" style="background:#EFF6FF;">
+            <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color:#1D4ED8;">CE QUE SCANNE LE CLIENT</div>
+            <div class="space-y-2">
+              <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs"><span class="font-jetbrains font-semibold">SSCC …0012347</span> · 120 cafés · lot K0921</div>
+              <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs"><span class="font-jetbrains font-semibold">SSCC …0012354</span> · 48 eaux + 12 lessives</div>
+              <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs"><span class="font-jetbrains font-semibold">SSCC …0012361</span> · 24 lessives · lot LS-B</div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3 mb-0">Des palettes, chacune avec son numéro et son contenu.</p>
+          </div>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">Entre la commande et la palette scannée à quai : la palettisation, rarement modélisée dans l’ERP.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 2 -->
+    <section id="limites" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">02 · LES LIMITES</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Les 7 limites des ERP sur le SSCC</h2>
+      <p>
+        Selon l’éditeur, l’édition et les modules achetés, certains points sont couverts ; mais on retrouve ces manques
+        dans la grande majorité des ERP de PME et d’ETI, en standard.
+      </p>
+
+      <div class="space-y-3 my-6 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">1</div>
+          <div><div class="font-semibold text-slate-900">Pas de compteur SSCC fiable</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">Les souches de numérotation classiques ne calculent pas la clé de contrôle et n’intègrent pas le préfixe GS1. Résultat : un numéro « bricolé » par formule, ou un compteur par poste — et des doublons dès que deux sites ou deux préparateurs étiquettent en même temps.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">2</div>
+          <div><div class="font-semibold text-slate-900">Pas de palette dans le modèle de données</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">La livraison connaît des lignes, pas des unités logistiques. Sans objet « palette », impossible de dire quel SSCC contient quoi — donc impossible de produire un avis d’expédition détaillé par palette.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">3</div>
+          <div><div class="font-semibold text-slate-900">Les lots suivent la ligne, pas la palette</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">L’ERP sait que la ligne de 36 lessives est répartie en 3 lots ; il ne sait pas sur quelle palette se trouve chaque lot. Or la règle GS1 est stricte : <strong>un seul lot par code-barres</strong>, et pas de lot affiché sur une palette multi-lots.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">4</div>
+          <div><div class="font-semibold text-slate-900">Aucun calcul de palettisation</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">Combien de palettes ? Lesquelles complètes, lesquelles mixtes ? Quel poids brut ? L’ERP ne le calcule pas ; le nombre de palettes est souvent saisi à la main, et les étiquettes avec.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">5</div>
+          <div><div class="font-semibold text-slate-900">Des étiquettes non conformes GS1-128</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">Les états d’impression de l’ERP produisent un Code 128 « simple » sans le caractère FNC1, des barres trop basses, des identifiants d’application mal enchaînés (plus de 48 caractères dans un symbole, champ variable sans séparateur). L’étiquette a l’air juste, le scanner du client la refuse.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">6</div>
+          <div><div class="font-semibold text-slate-900">Imprimantes thermiques et réimpression</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">Les imprimantes Zebra parlent ZPL ; un état PDF imprimé en raster est lent et flou. Et quand une étiquette est abîmée, la réimpression génère souvent un <strong>nouveau</strong> SSCC : la palette en porte désormais deux, et l’avis d’expédition n’en connaît qu’un.</p></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5 flex gap-4">
+          <div class="font-bricolage font-bold text-2xl text-blue-600 shrink-0 w-8">7</div>
+          <div><div class="font-semibold text-slate-900">Le DESADV, un module à part</div>
+            <p class="text-sm text-slate-600 mt-1 mb-0">L’avis d’expédition électronique passe par un module EDI ou un prestataire, facturé à part et alimenté… par des données de palettes que l’ERP n’a pas (limites 2 à 4).</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section id="cout" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">03 · LE COÛT CACHÉ</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Ce que coûtent les solutions de contournement</h2>
+      <p>Faute de mieux, les équipes s’organisent. Les contournements les plus courants et leur prix réel :</p>
+      <div class="overflow-x-auto my-6 rounded-lg border border-slate-200">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="text-left font-medium px-3 py-2">Contournement</th><th class="text-left font-medium px-3 py-2">Ce qui finit par arriver</th></tr></thead>
+          <tbody class="align-top">
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">Tableur + compteur manuel</td><td class="px-3 py-2">Doublons de SSCC, clé fausse, fichier verrouillé par un collègue à l’heure du départ camion.</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">Modèle Word + police code-barres</td><td class="px-3 py-2">Code 128 non GS1, palettes refusées ou réceptionnées à la main chez le client.</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">Logiciel d’étiquetage isolé</td><td class="px-3 py-2">Double saisie (client, articles, lots), aucune trace du contenu de chaque palette pour le DESADV.</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-medium text-slate-900">Étiquettes du transporteur</td><td class="px-3 py-2">Un second SSCC par palette, qui ne correspond pas à celui attendu par le client.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Le coût direct est faible ; le coût réel se paie à quai : <strong>pénalités de non-conformité</strong> des
+        distributeurs, réceptions manuelles, litiges sur les quantités, et impossibilité de cibler un rappel de lot.
+      </p>
+    </section>
+
+    <!-- 4 -->
+    <section id="solutions" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">04 · LES SOLUTIONS</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Les 3 façons de combler le manque</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 my-6 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4 flex flex-col">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-slate-500">OPTION A</div>
+          <div class="font-bricolage font-semibold text-lg text-slate-900 mb-2">Un WMS</div>
+          <p class="text-sm text-slate-600 mb-3">Le WMS gère emplacements, préparation, palettes et SSCC nativement. C’est la réponse complète… et le projet le plus lourd.</p>
+          <ul class="text-xs space-y-1 mb-0 mt-auto" style="list-style:none;padding-left:0;">
+            <li><span class="text-green-700 font-semibold">+</span> Tout le flux entrepôt couvert</li>
+            <li><span class="text-red-700 font-semibold">−</span> Coût et délai d’un projet de plusieurs mois</li>
+            <li><span class="text-red-700 font-semibold">−</span> Surdimensionné si le besoin est l’étiquetage</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 flex flex-col">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-slate-500">OPTION B</div>
+          <div class="font-bricolage font-semibold text-lg text-slate-900 mb-2">Un développement dans l’ERP</div>
+          <p class="text-sm text-slate-600 mb-3">Une extension ajoute objet palette, compteur, état GS1-128 et sortie ZPL. Pertinent si le flux est simple et stable.</p>
+          <ul class="text-xs space-y-1 mb-0 mt-auto" style="list-style:none;padding-left:0;">
+            <li><span class="text-green-700 font-semibold">+</span> Données au même endroit</li>
+            <li><span class="text-red-700 font-semibold">−</span> Normes GS1 à recoder et à tester</li>
+            <li><span class="text-red-700 font-semibold">−</span> Maintenance à chaque montée de version</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-blue-200 p-4 flex flex-col" style="background:#EFF6FF;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color:#1D4ED8;">OPTION C</div>
+          <div class="font-bricolage font-semibold text-lg text-slate-900 mb-2">Un outil spécialisé connecté</div>
+          <p class="text-sm text-slate-600 mb-3">L’ERP envoie les lignes à préparer (import ou API) ; l’outil palettise, attribue les SSCC, imprime et renvoie le détail par palette.</p>
+          <ul class="text-xs space-y-1 mb-0 mt-auto" style="list-style:none;padding-left:0;">
+            <li><span class="text-green-700 font-semibold">+</span> Opérationnel en jours, pas en mois</li>
+            <li><span class="text-green-700 font-semibold">+</span> Règles GS1 tenues à jour par l’éditeur</li>
+            <li><span class="text-red-700 font-semibold">−</span> Une interface de plus à maintenir</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        Un repère simple : si vos difficultés touchent <strong>tout l’entrepôt</strong> (emplacements, inventaires,
+        préparation), pensez WMS. Si elles se concentrent sur <strong>la sortie</strong> — palettes, étiquettes, avis
+        d’expédition —, un outil spécialisé connecté à l’ERP couvre l’essentiel pour une fraction du coût, et un
+        développement spécifique se justifie surtout quand le flux est simple et que l’équipe ERP peut le maintenir.
+      </p>
+      <figure class="my-8">
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-5" style="background:#F8FAFC;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">LE FLUX CIBLE (OPTION C)</div>
+          <ol class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs" style="list-style:none;padding-left:0;margin:0;">
+            <li class="rounded-lg bg-white border border-slate-200 p-3"><div class="font-jetbrains text-[10px] text-slate-400">1 · ERP</div><div class="font-semibold text-slate-900">Lignes à préparer</div><div class="text-slate-500">commande, client, articles</div></li>
+            <li class="rounded-lg bg-white border border-slate-200 p-3"><div class="font-jetbrains text-[10px] text-slate-400">2 · PRÉPARATION</div><div class="font-semibold text-slate-900">Lots et dates</div><div class="text-slate-500">par ligne, à la préparation</div></li>
+            <li class="rounded-lg bg-white border border-blue-200 p-3"><div class="font-jetbrains text-[10px]" style="color:#1D4ED8;">3 · PALETTISATION</div><div class="font-semibold text-slate-900">Palettes calculées</div><div class="text-slate-500">complètes par lot, mixtes</div></li>
+            <li class="rounded-lg bg-white border border-blue-200 p-3"><div class="font-jetbrains text-[10px]" style="color:#1D4ED8;">4 · ÉTIQUETTES</div><div class="font-semibold text-slate-900">SSCC + GS1-128</div><div class="text-slate-500">PDF ou ZPL, réimpression</div></li>
+            <li class="rounded-lg bg-white border border-slate-200 p-3"><div class="font-jetbrains text-[10px] text-slate-400">5 · RETOUR</div><div class="font-semibold text-slate-900">Détail par palette</div><div class="text-slate-500">vers l’ERP et le DESADV</div></li>
+          </ol>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">L’ERP reste maître des commandes et du stock ; la palette et son SSCC sont gérés là où ils naissent.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 5 -->
+    <section id="cahier" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">05 · CAHIER DES CHARGES</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Le cahier des charges SSCC en 10 points</h2>
+      <p>Quelle que soit l’option retenue, vérifiez ces dix points avant de signer :</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 my-6 not-prose text-sm">
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Préfixe GS1</strong> et chiffre d’extension paramétrables.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Compteur unique</strong> partagé, atomique, qui ne recule jamais.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Clé de contrôle</strong> calculée automatiquement.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span>Objet <strong>palette</strong> avec son contenu, son poids et son SSCC.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Lots et DLC / DDM</strong> rattachés à la palette, pas seulement à la ligne.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span>Règles <strong>homogène / mixte / multi-lots</strong> appliquées automatiquement.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span>Vrai <strong>GS1-128</strong> (FNC1, 48 caractères, barres ≥ 32 mm), SSCC en bas.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span>Sorties <strong>PDF A6/A5</strong> et <strong>ZPL</strong> 203 / 300 dpi.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Réimpression</strong> à l’identique et <strong>historique</strong> de chaque SSCC.</span></div>
+        <div class="flex gap-2 rounded-lg border border-slate-200 p-3"><span class="text-green-600">✔</span><span><strong>Export</strong> du détail par palette pour l’ERP et le DESADV.</span></div>
+      </div>
+      <div class="rounded-xl border border-blue-200 p-5 my-6" style="background:#EFF6FF;">
+        <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color:#1D4ED8;">À ESSAYER</div>
+        <p class="text-sm mb-3">
+          Atelier Logistique coche ces points sans projet : <a href="/outils/etiquette-palette-sscc">l’outil Étiquette palette SSCC</a>
+          gratuit et sans compte pour une étiquette ponctuelle, et l’espace (gratuit pendant la phase pilote) pour relier
+          compteur partagé, clients avec GLN, articles avec GTIN, lots par ligne et <a href="/outils/pallet">palettisation</a>,
+          avec import de vos fichiers ERP ou WMS.
+        </p>
+        <a href="/connexion" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md font-jetbrains text-xs font-medium text-white" style="background:#2563EB; text-decoration:none;">
+          CRÉER MON ESPACE GRATUIT
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <section id="faq" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">FAQ</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-6 text-slate-900">Questions fréquentes</h2>
+      <div class="space-y-3">
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Un ERP peut-il générer des SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Certains le font, souvent via un module d’entreposage, une extension ou un développement spécifique. En standard, beaucoup d’ERP de PME n’ont ni compteur intégrant le préfixe GS1 et la clé de contrôle, ni objet palette auquel rattacher le SSCC, ni état d’étiquette GS1-128 conforme.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Pourquoi mes étiquettes SSCC sont-elles refusées par le client ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Les causes les plus fréquentes : un Code 128 sans le caractère FNC1 (donc pas un vrai GS1-128), une clé de contrôle fausse, un SSCC en double, des barres trop basses, ou un SSCC absent de l’avis d’expédition (DESADV).</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Faut-il un WMS pour faire des étiquettes SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Non. Un WMS couvre tout l’entrepôt (emplacements, préparation, inventaires) ; si le besoin se limite aux palettes, aux étiquettes et à l’avis d’expédition, un outil spécialisé connecté à l’ERP suffit, pour beaucoup moins cher et plus vite.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Comment éviter les doublons de SSCC entre plusieurs sites ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Avec un compteur unique, partagé et atomique (deux impressions simultanées ne peuvent pas obtenir le même numéro), ou en attribuant un chiffre d’extension différent à chaque site. Un compteur par poste ou dans un tableur finit toujours par produire des doublons.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Comment gérer plusieurs lots sur une même palette ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">GS1 n’autorise qu’un lot par code-barres : une palette multi-lots ne doit pas afficher de numéro de lot. Le détail par lot est transmis dans l’avis d’expédition. Pour garder l’étiquette complète, on constitue des palettes complètes par lot et on ne mélange que les reliquats.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Qu’est-ce que le DESADV ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Le DESADV (Despatch Advice) est l’avis d’expédition EDI : il annonce au client, avant l’arrivée du camion, le contenu de chaque palette identifiée par son SSCC. À quai, le client scanne le SSCC et réceptionne sans recompter.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="mb-4">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">À LIRE ET À UTILISER AUSSI</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <a href="/ressources/etiquette-sscc" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #1D4ED8;">GUIDE</div>
+          <div class="font-bricolage font-semibold text-slate-900">Étiquette SSCC : le guide complet de l’étiquette palette GS1-128</div>
+        </a>
+        <a href="/outils/etiquette-palette-sscc" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Générer une étiquette palette SSCC (PDF, ZPL)</div>
+        </a>
+        <a href="/outils/pallet" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Palettisation 3D : combien de cartons par palette</div>
+        </a>
+        <a href="/ressources/audit-supply-chain" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #B45309;">AUDIT</div>
+          <div class="font-bricolage font-semibold text-slate-900">Audit Supply Chain gratuit : diagnostic en 5 minutes</div>
+        </a>
+      </div>
+    </section>
+    <div id="auteur"></div>
+  </main>
+
+  <section class="border-t border-slate-200" style="background: #F8FAFC;">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14 text-center">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3" style="color: #2563EB;">ESPACE ATELIER LOGISTIQUE · GRATUIT PENDANT LA PHASE PILOTE</div>
+      <h2 class="font-bricolage font-bold text-3xl md:text-4xl mb-4 text-slate-900 tracking-tight">Votre ERP garde les commandes. Nous gérons les palettes.</h2>
+      <p class="text-slate-600 mb-8 max-w-xl mx-auto leading-relaxed">Import de vos lignes ERP ou WMS, palettisation, compteur SSCC partagé, étiquettes GS1-128 en PDF ou ZPL, historique et réimpression. Créez votre espace en une minute, sans carte bancaire.</p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="/connexion" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium shadow-lg transition-transform hover:translate-y-[-1px] text-white" style="background: #2563EB;">
+          CRÉER MON ESPACE GRATUIT
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="/outils/etiquette-palette-sscc" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium border border-slate-300 text-slate-700 hover:bg-white">
+          GÉNÉRER UNE ÉTIQUETTE SANS COMPTE
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA AUDIT FLASH -->
+  <section class="text-white" style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 70%, #B45309 100%);">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="md:col-span-2">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #F59E0B;">AUDIT FLASH SUPPLY CHAIN</div>
+          <div class="font-bricolage font-bold text-2xl md:text-3xl mb-3 leading-tight tracking-tight">Auditez votre supply chain en 5 minutes</div>
+          <div class="text-slate-300 text-sm leading-relaxed">L'Audit Flash analyse vos ventes et votre stock pour identifier les chantiers prioritaires : stock dormant chiffré, OTIF achat et client, déséquilibres inter-magasins, articles à risque. Diagnostic gratuit avec rapport PDF.</div>
+        </div>
+        <div>
+          <a href="/outils/audit" class="inline-flex items-center justify-center gap-2 w-full px-5 py-3 rounded-md font-jetbrains text-xs font-bold shadow-lg" style="background: #F59E0B; color: #0F172A;">
+            LANCER L'AUDIT FLASH
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-3 font-jetbrains text-[11px] text-slate-500">
+      <div>ATELIER LOGISTIQUE © 2026 — La boîte à outils des pros de la supply chain</div>
+      <div class="flex items-center gap-5">
+        <a href="/" class="hover:text-slate-900">Tous les outils</a>
+        <a href="/outils/optimiseur-chargement" class="hover:text-slate-900">Optimiseur 3D</a>
+        <a href="/outils/audit" class="hover:text-slate-900">Audit Flash</a>
+        <a href="mailto:contact@atelierlogistique.com" class="hover:text-slate-900">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/ressources/auteur.js" defer></script>
+</body>
+</html>
+

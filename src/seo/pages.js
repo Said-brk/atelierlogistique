@@ -185,7 +185,7 @@ export const TOOL_PAGES = [
     summary: 'Le SSCC est le numéro GS1 à 18 chiffres qui identifie une palette : chiffre d’extension + préfixe entreprise GS1 + numéro de série + clé de contrôle (modulo 10). Il est codé en GS1-128 derrière l’AI (00), toujours dans le code-barres du bas de l’étiquette logistique, au format A6 ou A5, posée sur deux côtés adjacents entre 400 et 800 mm du sol. Générateur gratuit (PDF et ZPL) sur Atelier Logistique.',
     updated: '2026-12-10',
     related: ['pallet', 'barcode', 'zpl'],
-    articles: ['etiquette-sscc'],
+    articles: ['etiquette-sscc', 'sscc-erp'],
   },
   {
     id: 'pallet',
@@ -320,6 +320,7 @@ export const ARTICLE_PAGES = [
   { slug: 'repartition-des-charges-camion', title: 'Répartition des charges d’un camion : charge à l’essieu et calcul' },
   { slug: 'controle-factures-transport', title: 'Contrôle des factures transport : méthode et outil' },
   { slug: 'etiquette-sscc', title: 'Étiquette SSCC : le guide complet de l’étiquette palette GS1-128' },
+  { slug: 'sscc-erp', title: 'SSCC et ERP : pourquoi votre ERP gère mal les étiquettes palettes' },
   { slug: 'arrimage-des-charges', title: 'Arrimage des charges : combien de sangles et qui est responsable' },
   { slug: 'ddmrp', title: 'DDMRP : méthode complète et calcul des buffers' },
   { slug: 'incoterms-2020', title: 'Incoterms 2020 : les 11 règles expliquées' },
