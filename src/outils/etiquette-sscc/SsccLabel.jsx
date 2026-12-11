@@ -54,7 +54,7 @@ function CheckDigitCalc() {
   if (d.length === 17) out = <span>{t('SSCC complet :')} <b className="font-jetbrains">{d}{gs1CheckDigit(d)}</b></span>;
   else if (d.length === 18) out = validKey(d, 18) ? <span className="text-green-700">{t('SSCC valide ✓')}</span> : <span className="text-red-600">{t('Clé incorrecte : la bonne est {c}.', { c: gs1CheckDigit(d.slice(0, 17)) })}</span>;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid="check-calc">
+    <div id="calcul-cle" className="rounded-xl border border-slate-200 bg-white p-4 scroll-mt-24" data-testid="check-calc">
       <div className="flex items-center gap-2 font-jetbrains text-xs tracking-wide text-slate-600 mb-2"><Calculator size={14} />{t('CLÉ DE CONTRÔLE SSCC')}</div>
       <input value={v} onChange={(e) => setV(e.target.value)} inputMode="numeric" placeholder={t('17 chiffres (calcul) ou 18 (vérification)')} className={inputCls} />
       <div className="text-sm mt-2 min-h-[1.25rem]">{out ?? <span className="text-slate-400">{d.length ? t('{n} chiffres saisis', { n: d.length }) : ''}</span>}</div>

@@ -51,6 +51,10 @@
       "destination": "/ressources/controle-factures-transport.html"
     },
     {
+      "source": "/ressources/etiquette-sscc",
+      "destination": "/ressources/etiquette-sscc.html"
+    },
+    {
       "source": "/ressources/arrimage-des-charges",
       "destination": "/ressources/arrimage-des-charges.html"
     },

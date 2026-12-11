@@ -168,6 +168,15 @@ const ARTICLES = [
     cta: 'optimiseur-chargement',
   },
   {
+    slug: 'etiquette-sscc',
+    tag: 'Guide',
+    title: 'Étiquette SSCC : le guide complet de l’étiquette palette GS1-128',
+    desc: 'Les 18 chiffres du SSCC, le calcul de la clé, le contenu de l’étiquette (GTIN, lot, DLC, poids), palette homogène ou mixte, format A6/A5, placement et erreurs à éviter.',
+    icon: Tag,
+    color: '#1D4ED8', light: '#EFF6FF', border: '#BFDBFE',
+    cta: 'etiquette-palette-sscc',
+  },
+  {
     slug: 'controle-factures-transport',
     tag: 'Guide',
     title: 'Contrôle des factures transport : pourquoi vous payez plus que prévu',

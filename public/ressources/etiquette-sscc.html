@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Étiquette SSCC : le guide complet de l’étiquette palette GS1-128 (2026) · Atelier Logistique</title>
+  <meta name="description" content="SSCC : structure des 18 chiffres, calcul de la clé, contenu obligatoire de l’étiquette palette GS1-128 (GTIN, lot, DLC, poids), format A6/A5, placement et erreurs à éviter. Générateur gratuit." />
+  <meta name="keywords" content="étiquette SSCC, SSCC, code SSCC, étiquette palette GS1, étiquette logistique GS1, GS1-128, calcul clé SSCC, numéro SSCC, étiquette palette, AI 00, DESADV" />
+  <link rel="canonical" href="https://atelierlogistique.com/ressources/etiquette-sscc" />
+
+  <meta property="og:title" content="Étiquette SSCC : le guide complet de l’étiquette palette GS1-128" />
+  <meta property="og:description" content="Les 18 chiffres du SSCC, la clé de contrôle, le contenu de l’étiquette, le format et le placement sur la palette." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://atelierlogistique.com/ressources/etiquette-sscc" />
+  <meta property="og:site_name" content="Atelier Logistique" />
+  <meta property="og:locale" content="fr_FR" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Étiquette SSCC : le guide complet" />
+  <meta name="twitter:description" content="SSCC, GS1-128, contenu, format et placement de l’étiquette palette." />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon_atelierlogistique.png" />
+  <link rel="apple-touch-icon" href="/favicon_atelierlogistique.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: {
+      bricolage: ['Bricolage Grotesque', 'sans-serif'],
+      sans: ['DM Sans', 'sans-serif'],
+      jetbrains: ['JetBrains Mono', 'monospace'],
+    } } } };
+  </script>
+
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; }
+    .font-bricolage { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .font-jetbrains { font-family: 'JetBrains Mono', monospace; }
+    h1, h2, h3, h4 { font-family: 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+    .prose-content p { margin-bottom: 1rem; line-height: 1.75; }
+    .prose-content ul, .prose-content ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+    .prose-content ul { list-style: disc; }
+    .prose-content ol { list-style: decimal; }
+    .prose-content li { margin-bottom: 0.5rem; line-height: 1.65; }
+    .prose-content a { color: #2563EB; text-decoration: underline; text-underline-offset: 2px; }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    details summary { list-style: none; }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "Article", "headline": "Étiquette SSCC : le guide complet de l’étiquette palette GS1-128", "description": "Structure des 18 chiffres du SSCC, calcul de la clé de contrôle, contenu de l’étiquette logistique GS1-128, palettes homogènes et mixtes, format A6/A5, placement et erreurs fréquentes.", "author": {"@type": "Person", "name": "Saïd BARKAM", "jobTitle": "Consultant ERP & Supply Chain"}, "publisher": {"@type": "Organization", "name": "Atelier Logistique"}, "datePublished": "2026-12-11", "dateModified": "2026-12-11", "mainEntityOfPage": "https://atelierlogistique.com/ressources/etiquette-sscc", "inLanguage": "fr-FR", "about": ["SSCC", "Étiquette logistique GS1", "GS1-128", "Étiquette palette"]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Atelier Logistique", "item": "https://atelierlogistique.com/"}, {"@type": "ListItem", "position": 2, "name": "Ressources", "item": "https://atelierlogistique.com/ressources"}, {"@type": "ListItem", "position": 3, "name": "Étiquette SSCC", "item": "https://atelierlogistique.com/ressources/etiquette-sscc"}]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "HowTo", "name": "Calculer la clé de contrôle d’un SSCC", "step": [{"@type": "HowToStep", "text": "Écrire les 17 premiers chiffres : extension, préfixe entreprise GS1 et référence de série."}, {"@type": "HowToStep", "text": "Multiplier chaque chiffre alternativement par 3 et par 1, en commençant par 3 sur le chiffre le plus à droite."}, {"@type": "HowToStep", "text": "Additionner tous les produits."}, {"@type": "HowToStep", "text": "La clé est la différence entre cette somme et le multiple de 10 supérieur (0 si la somme est déjà un multiple de 10)."}]}
+  </script>
+
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Qu’est-ce qu’un SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Le SSCC (Serial Shipping Container Code) est le numéro GS1 à 18 chiffres qui identifie de façon unique une unité logistique : une palette, un colis ou un conteneur. Il est encodé dans un code-barres GS1-128 avec l’identifiant d’application (00) et sert de clé pour suivre la palette, de l’expédition à la réception."}}, {"@type": "Question", "name": "Comment calculer la clé de contrôle d’un SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "On multiplie les 17 premiers chiffres alternativement par 3 et par 1 en partant de la droite (le chiffre le plus à droite est multiplié par 3), on additionne les produits, puis la clé est ce qu’il faut ajouter pour atteindre le multiple de 10 supérieur. Exemple : une somme de 83 donne une clé de 7."}}, {"@type": "Question", "name": "Faut-il un préfixe GS1 pour créer des SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Un SSCC contient obligatoirement le préfixe entreprise attribué par GS1 (GS1 France pour une entreprise française) : c’est ce qui garantit qu’aucune autre entreprise au monde ne produira le même numéro. Sans préfixe, on peut étiqueter ses palettes avec un identifiant interne, mais ce n’est pas un SSCC."}}, {"@type": "Question", "name": "Quelle est la taille d’une étiquette palette SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Les formats courants sont l’A6 (105 × 148 mm), suffisant pour une étiquette simple, et l’A5 (148 × 210 mm) quand l’étiquette porte aussi des informations de contenu et de livraison. Les codes-barres GS1-128 doivent mesurer au moins 32 mm de haut."}}, {"@type": "Question", "name": "Où coller l’étiquette SSCC sur une palette ?", "acceptedAnswer": {"@type": "Answer", "text": "GS1 recommande deux étiquettes identiques sur deux faces adjacentes (un petit côté et le grand côté à sa droite), avec les codes-barres entre 400 et 800 mm du sol pour une palette de plus d’un mètre, et à au moins 50 mm d’un bord vertical."}}, {"@type": "Question", "name": "Peut-on réutiliser un SSCC ?", "acceptedAnswer": {"@type": "Answer", "text": "Non, pas avant un an. Un SSCC identifie une seule unité logistique ; l’entreprise qui l’attribue doit garantir son unicité et ne peut le réattribuer qu’un an au moins après sa création et sa dernière utilisation dans les échanges."}}, {"@type": "Question", "name": "Que mettre sur l’étiquette d’une palette mixte ?", "acceptedAnswer": {"@type": "Answer", "text": "Le SSCC, toujours. Une palette qui contient plusieurs articles ne porte pas de GTIN de contenu (AI 02) ; son détail est transmis par l’avis d’expédition électronique (DESADV). De même, une palette qui contient plusieurs lots ne doit pas afficher de numéro de lot."}}, {"@type": "Question", "name": "Comment générer des étiquettes SSCC gratuitement ?", "acceptedAnswer": {"@type": "Answer", "text": "L’outil gratuit Étiquette palette SSCC d’Atelier Logistique calcule les SSCC à partir de votre préfixe GS1 (clé de contrôle comprise), ajoute GTIN, lot, DLC ou DDM et poids, et produit un PDF A6 ou A5 ou un fichier ZPL pour imprimante Zebra, sans compte."}}]}
+  </script>
+
+</head>
+
+<body class="bg-white text-slate-900">
+
+  <!-- HEADER -->
+  <nav class="border-b border-slate-200 sticky top-0 z-20 bg-white/90 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <svg viewBox="0 0 120 120" width="40" height="40" xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 shrink-0" role="img" aria-label="Atelier Logistique"><path d="M16 104 L60 16 L104 104" fill="none" stroke="#0F172A" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><line x1="38" y1="72" x2="82" y2="72" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 12"/><circle cx="16" cy="104" r="11" fill="#2563EB"/><circle cx="104" cy="104" r="11" fill="#2563EB"/><circle cx="60" cy="16" r="11" fill="#F59E0B"/></svg>
+        <div>
+          <div class="font-bricolage font-bold text-lg tracking-tight text-slate-900">ATELIER LOGISTIQUE</div>
+          <div class="font-jetbrains text-[10px] text-slate-500 -mt-1 tracking-wider">LA BOÎTE À OUTILS DES PROS DE LA SUPPLY CHAIN</div>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-5 font-jetbrains text-xs text-slate-500">
+        <a href="/#tools" class="hover:text-slate-900 transition-colors">Outils</a>
+        <a href="/#how" class="hover:text-slate-900 transition-colors">Comment ça marche</a>
+        <a href="/ressources" class="hover:text-slate-900 transition-colors">Ressources</a>
+        <span class="text-slate-300">|</span>
+        <span class="flex items-center gap-2" style="color: #2563EB;">
+          <span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background: #2563EB;"></span>
+          EN LIGNE
+        </span>
+      </div>
+    </div>
+  </nav>
+
+
+
+
+  <!-- BREADCRUMB -->
+  <nav class="max-w-7xl mx-auto px-6 md:px-10 py-3 font-jetbrains text-[11px] text-slate-500" aria-label="Fil d'Ariane">
+    <a href="/" class="hover:text-slate-900 transition-colors">ATELIER</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <a href="/ressources" class="hover:text-slate-900 transition-colors">RESSOURCES</a>
+    <span class="mx-2 text-slate-300">/</span>
+    <span class="text-slate-800">ÉTIQUETTE SSCC</span>
+  </nav>
+
+  <!-- HERO -->
+  <section class="relative max-w-7xl mx-auto px-6 md:px-10 pt-12 md:pt-16 pb-14 md:pb-20">
+    <div class="font-jetbrains text-xs mb-6 flex items-center gap-2 tracking-wider" style="color: #2563EB;">
+      <span>●</span>
+      <span>ÉTIQUETAGE & TRAÇABILITÉ — GUIDE COMPLET</span>
+    </div>
+    <h1 class="font-bricolage font-bold text-4xl md:text-6xl lg:text-7xl leading-[0.95] mb-6 tracking-tight max-w-4xl text-slate-900">
+      Étiquette SSCC :
+      <br /><em class="italic font-normal text-slate-400">18 chiffres sur une palette,</em>
+      <br /><span style="color: #2563EB;">et tout le reste en dépend.</span>
+    </h1>
+    <p class="text-slate-600 text-lg md:text-xl max-w-3xl leading-relaxed">
+      Ce qu’est un SSCC, comment se construisent ses 18 chiffres, comment calculer la clé de contrôle, ce qu’il faut
+      mettre sur l’étiquette palette GS1-128, quel format choisir, où la coller, et les erreurs qui font refuser une
+      livraison à quai.
+    </p>
+    <div class="flex flex-wrap items-center gap-3 mt-10 font-jetbrains text-xs">
+      <a href="/outils/etiquette-palette-sscc" class="px-5 py-3 rounded-md font-medium transition-all hover:translate-y-[-1px] flex items-center gap-2 text-white" style="background: #2563EB;">
+        GÉNÉRER MES ÉTIQUETTES SSCC GRATUITEMENT
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#structure" class="px-5 py-3 rounded-md font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition-all">
+        LES 18 CHIFFRES
+      </a>
+    </div>
+  </section>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="max-w-3xl mx-auto px-6 md:px-10 py-12 prose-content text-slate-700 text-base">
+
+    <!-- En bref -->
+    <div class="mb-10 rounded-xl border border-blue-200 p-5" style="background: #EFF6FF;">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #1D4ED8;">EN BREF</div>
+      <ul class="mb-0 text-sm">
+        <li>Le <strong>SSCC</strong> est le numéro unique à <strong>18 chiffres</strong> d’une unité logistique (palette, colis), encodé derrière l’identifiant <strong>(00)</strong> dans un code-barres <strong>GS1-128</strong>.</li>
+        <li>Il contient votre <strong>préfixe entreprise GS1</strong> : impossible de créer de « vrais » SSCC sans adhésion à GS1.</li>
+        <li>Le SSCC est la <strong>seule information obligatoire</strong> de l’étiquette ; GTIN, lot, DLC, poids et livraison s’ajoutent selon le besoin.</li>
+        <li>Le code-barres du SSCC est <strong>toujours en bas</strong> ; deux étiquettes identiques, sur deux faces adjacentes, <strong>entre 400 et 800 mm</strong> du sol.</li>
+      </ul>
+    </div>
+
+    <nav class="mb-12 rounded-lg border border-slate-200 p-5" style="background: #F8FAFC;" aria-label="Sommaire">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">SOMMAIRE</div>
+      <ol class="text-sm space-y-1 mb-0">
+        <li><a href="#definition">Qu’est-ce qu’un SSCC ?</a></li>
+        <li><a href="#structure">Les 18 chiffres du SSCC</a></li>
+        <li><a href="#cle">Calculer la clé de contrôle</a></li>
+        <li><a href="#contenu">Ce qu’on met sur l’étiquette palette</a></li>
+        <li><a href="#homogene">Palette homogène, palette mixte, plusieurs lots</a></li>
+        <li><a href="#format">Format, codes-barres et mise en page</a></li>
+        <li><a href="#placement">Où coller l’étiquette sur la palette</a></li>
+        <li><a href="#erreurs">Les 8 erreurs qui font refuser une palette</a></li>
+        <li><a href="#desadv">SSCC, réception et avis d’expédition (DESADV)</a></li>
+        <li><a href="#generer">Générer ses étiquettes SSCC</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ol>
+    </nav>
+
+    <!-- 1. DÉFINITION -->
+    <section id="definition" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">01 · DÉFINITION</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Qu’est-ce qu’un SSCC ?</h2>
+      <p>
+        Le <strong>SSCC</strong> (<em>Serial Shipping Container Code</em>, code sériel d’unité d’expédition) est
+        l’identifiant GS1 d’une <strong>unité logistique</strong> : une palette, un colis, un conteneur, tout ce qui
+        est constitué pour être transporté et stocké. Là où le GTIN (le code EAN) identifie un <em>produit</em> — tous
+        les cartons de café 1 kg portent le même — le SSCC identifie <em>une palette précise</em> : celle-ci, et aucune
+        autre au monde.
+      </p>
+      <p>
+        C’est ce numéro que le client scanne à quai pour réceptionner, que le transporteur suit de plate-forme en
+        plate-forme et que l’entrepôt utilise pour ranger la palette sans la dépalettiser. Il fait le lien entre l’objet
+        physique et les messages électroniques : la commande, l’avis d’expédition, la facture.
+      </p>
+      <p>
+        Le SSCC est encodé dans un code-barres <strong>GS1-128</strong> derrière l’identifiant d’application
+        <strong>(00)</strong>. Sur l’étiquette, on le lit en clair sous la forme <span class="font-jetbrains text-sm">(00) 376123450000012347</span>.
+      </p>
+    </section>
+
+    <!-- 2. STRUCTURE -->
+    <section id="structure" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">02 · STRUCTURE</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Les 18 chiffres du SSCC</h2>
+      <p>Un SSCC compte toujours 18 chiffres, en quatre parties :</p>
+
+      <figure class="my-8 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4 sm:p-6" style="background:#F8FAFC;">
+          <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2 font-jetbrains text-lg sm:text-2xl font-semibold">
+            <span class="px-2.5 sm:px-3 py-2 rounded-lg text-white" style="background:#F59E0B;">3</span>
+            <span class="px-2.5 sm:px-3 py-2 rounded-lg text-white" style="background:#2563EB;">7612345</span>
+            <span class="px-2.5 sm:px-3 py-2 rounded-lg text-white" style="background:#0F172A;">000001234</span>
+            <span class="px-2.5 sm:px-3 py-2 rounded-lg text-white" style="background:#16A34A;">7</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 text-xs sm:text-sm">
+            <div class="rounded-lg bg-white border border-slate-200 p-3"><div class="flex items-center gap-1.5 font-semibold text-slate-900"><span class="w-2.5 h-2.5 rounded-sm" style="background:#F59E0B;"></span>Extension</div><div class="text-slate-500 mt-1">1 chiffre (0 à 9), libre : sert à agrandir la capacité de numérotation.</div></div>
+            <div class="rounded-lg bg-white border border-slate-200 p-3"><div class="flex items-center gap-1.5 font-semibold text-slate-900"><span class="w-2.5 h-2.5 rounded-sm" style="background:#2563EB;"></span>Préfixe GS1</div><div class="text-slate-500 mt-1">7 à 10 chiffres, attribués par GS1 à votre entreprise.</div></div>
+            <div class="rounded-lg bg-white border border-slate-200 p-3"><div class="flex items-center gap-1.5 font-semibold text-slate-900"><span class="w-2.5 h-2.5 rounded-sm" style="background:#0F172A;"></span>Série</div><div class="text-slate-500 mt-1">Le complément jusqu’à 17 chiffres : votre compteur de palettes.</div></div>
+            <div class="rounded-lg bg-white border border-slate-200 p-3"><div class="flex items-center gap-1.5 font-semibold text-slate-900"><span class="w-2.5 h-2.5 rounded-sm" style="background:#16A34A;"></span>Clé</div><div class="text-slate-500 mt-1">1 chiffre de contrôle (modulo 10), calculé sur les 17 autres.</div></div>
+          </div>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">Exemple : extension 3, préfixe 7612345, palette n° 1 234, clé 7.</figcaption>
+      </figure>
+
+      <p>
+        Plus votre préfixe est court, plus la partie « série » est longue : avec un préfixe à 7 chiffres, il reste
+        9 chiffres de série, soit un milliard de palettes par chiffre d’extension. L’extension n’a pas de signification
+        imposée : beaucoup d’entreprises laissent 0, d’autres attribuent un chiffre par site ou par ligne de production
+        pour que deux entrepôts ne puisent jamais dans le même compteur.
+      </p>
+      <p>
+        <strong>Unicité :</strong> l’entreprise qui crée un SSCC est responsable de son unicité. Un numéro ne peut être
+        réattribué qu’<strong>un an au moins</strong> après sa création et sa dernière utilisation dans les échanges.
+        En pratique, on ne réutilise jamais : le compteur ne fait qu’avancer.
+      </p>
+      <div class="rounded-lg border-l-4 p-4 my-6 text-sm" style="border-color:#F59E0B; background:#FFFBEB;">
+        <strong>Pas de préfixe GS1 ?</strong> Vous pouvez identifier vos palettes avec un numéro interne (PAL-000123),
+        utile en interne, mais ce n’est pas un SSCC : un client de la grande distribution ou un entrepôt équipé le
+        refusera. Le préfixe s’obtient en adhérant à GS1 France (ou au GS1 de votre pays).
+      </div>
+    </section>
+
+    <!-- 3. CLÉ -->
+    <section id="cle" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">03 · CALCUL</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Calculer la clé de contrôle d’un SSCC</h2>
+      <p>
+        Le 18<sup>e</sup> chiffre détecte les erreurs de saisie et de lecture. C’est le même algorithme « modulo 10 »
+        que pour les codes EAN et GTIN :
+      </p>
+      <ol>
+        <li>Prendre les 17 premiers chiffres.</li>
+        <li>Les multiplier alternativement par <strong>3</strong> et par <strong>1</strong>, en commençant par 3 sur le chiffre <strong>le plus à droite</strong>.</li>
+        <li>Additionner les produits.</li>
+        <li>La clé est ce qu’il manque pour atteindre le multiple de 10 supérieur.</li>
+      </ol>
+      <div class="overflow-x-auto my-6 rounded-lg border border-slate-200">
+        <table class="min-w-full text-center font-jetbrains text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-500"><tr><th class="px-2 py-1 text-left font-medium">Position</th><th class="px-1.5 py-1 font-medium">1</th><th class="px-1.5 py-1 font-medium">2</th><th class="px-1.5 py-1 font-medium">3</th><th class="px-1.5 py-1 font-medium">4</th><th class="px-1.5 py-1 font-medium">5</th><th class="px-1.5 py-1 font-medium">6</th><th class="px-1.5 py-1 font-medium">7</th><th class="px-1.5 py-1 font-medium">8</th><th class="px-1.5 py-1 font-medium">9</th><th class="px-1.5 py-1 font-medium">10</th><th class="px-1.5 py-1 font-medium">11</th><th class="px-1.5 py-1 font-medium">12</th><th class="px-1.5 py-1 font-medium">13</th><th class="px-1.5 py-1 font-medium">14</th><th class="px-1.5 py-1 font-medium">15</th><th class="px-1.5 py-1 font-medium">16</th><th class="px-1.5 py-1 font-medium">17</th></tr></thead>
+          <tbody>
+            <tr class="border-t border-slate-100"><td class="px-2 py-1 text-left text-slate-500">Chiffre</td><td class="px-1.5 py-1">3</td><td class="px-1.5 py-1">7</td><td class="px-1.5 py-1">6</td><td class="px-1.5 py-1">1</td><td class="px-1.5 py-1">2</td><td class="px-1.5 py-1">3</td><td class="px-1.5 py-1">4</td><td class="px-1.5 py-1">5</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">1</td><td class="px-1.5 py-1">2</td><td class="px-1.5 py-1">3</td><td class="px-1.5 py-1">4</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-2 py-1 text-left text-slate-500">Poids</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td><td class="px-1.5 py-1 text-slate-500">×1</td><td class="px-1.5 py-1 text-blue-700 font-semibold">×3</td></tr>
+            <tr class="border-t border-slate-100 font-semibold"><td class="px-2 py-1 text-left text-slate-500 font-normal">Produit</td><td class="px-1.5 py-1">9</td><td class="px-1.5 py-1">7</td><td class="px-1.5 py-1">18</td><td class="px-1.5 py-1">1</td><td class="px-1.5 py-1">6</td><td class="px-1.5 py-1">3</td><td class="px-1.5 py-1">12</td><td class="px-1.5 py-1">5</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">0</td><td class="px-1.5 py-1">1</td><td class="px-1.5 py-1">6</td><td class="px-1.5 py-1">3</td><td class="px-1.5 py-1">12</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Somme des produits : <strong>83</strong>. Le multiple de 10 supérieur est 90, donc la clé vaut
+        <strong>90 − 83 = 7</strong>, et le SSCC complet est <span class="font-jetbrains text-sm">376123450000012347</span>.
+        Si la somme est déjà un multiple de 10, la clé est 0.
+      </p>
+      <p>
+        Pour vérifier un SSCC reçu ou calculer une clé sans tableur, utilisez le
+        <a href="/outils/etiquette-palette-sscc#calcul-cle">calculateur de clé intégré à l’outil Étiquette palette SSCC</a>.
+      </p>
+    </section>
+
+    <!-- 4. CONTENU -->
+    <section id="contenu" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">04 · CONTENU</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Ce qu’on met sur l’étiquette palette</h2>
+      <p>
+        L’étiquette logistique GS1 n’a qu’<strong>une seule information obligatoire : le SSCC</strong>. Tout le reste
+        dépend de ce que vos clients et transporteurs exploitent. Chaque donnée codée est précédée de son
+        <strong>identifiant d’application (AI)</strong>, le nombre entre parenthèses qui dit au scanner ce qu’il lit.
+      </p>
+      <div class="overflow-x-auto my-6 rounded-lg border border-slate-200">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="text-left font-medium px-3 py-2">AI</th><th class="text-left font-medium px-3 py-2">Donnée</th><th class="text-left font-medium px-3 py-2">Format</th><th class="text-left font-medium px-3 py-2">Quand</th></tr></thead>
+          <tbody class="align-top">
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold" style="color:#16A34A;">(00)</td><td class="px-3 py-2">SSCC</td><td class="px-3 py-2 font-jetbrains text-xs">18 chiffres</td><td class="px-3 py-2"><strong>Toujours</strong></td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(02)</td><td class="px-3 py-2">GTIN des colis contenus</td><td class="px-3 py-2 font-jetbrains text-xs">14 chiffres</td><td class="px-3 py-2">Palette d’un seul article</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(37)</td><td class="px-3 py-2">Nombre de colis</td><td class="px-3 py-2 font-jetbrains text-xs">jusqu’à 8 chiffres</td><td class="px-3 py-2">Toujours avec (02)</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(10)</td><td class="px-3 py-2">N° de lot</td><td class="px-3 py-2 font-jetbrains text-xs">jusqu’à 20 caractères</td><td class="px-3 py-2">Un seul lot sur la palette</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(15)</td><td class="px-3 py-2">DDM (à consommer de préférence avant)</td><td class="px-3 py-2 font-jetbrains text-xs">AAMMJJ</td><td class="px-3 py-2">Produits à date</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(17)</td><td class="px-3 py-2">DLC (à consommer jusqu’au)</td><td class="px-3 py-2 font-jetbrains text-xs">AAMMJJ</td><td class="px-3 py-2">Produits frais</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(3301)</td><td class="px-3 py-2">Poids brut, en kg (1 décimale)</td><td class="px-3 py-2 font-jetbrains text-xs">6 chiffres</td><td class="px-3 py-2">Transport, contrôle</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(400)</td><td class="px-3 py-2">N° de commande du client</td><td class="px-3 py-2 font-jetbrains text-xs">jusqu’à 30 caractères</td><td class="px-3 py-2">Si le client l’exige</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(410)</td><td class="px-3 py-2">GLN du lieu de livraison</td><td class="px-3 py-2 font-jetbrains text-xs">13 chiffres</td><td class="px-3 py-2">Plates-formes de distribution</td></tr>
+            <tr class="border-t border-slate-100"><td class="px-3 py-2 font-jetbrains font-semibold">(420)</td><td class="px-3 py-2">Code postal de livraison</td><td class="px-3 py-2 font-jetbrains text-xs">jusqu’à 20 caractères</td><td class="px-3 py-2">Tri transport</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        L’étiquette se lit de haut en bas en trois zones : <strong>expéditeur</strong> (qui envoie, et quoi),
+        <strong>client</strong> (commande, lieu de livraison) et <strong>transport</strong> (code postal, tri). Le
+        texte en clair est lisible par un humain ; les codes-barres répètent les données utiles au scanner.
+      </p>
+
+      <!-- Illustration : étiquette type -->
+      <figure class="my-8">
+        <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,17rem)_1fr] gap-5 items-start">
+          <div class="mx-auto w-full max-w-[17rem] rounded-md border-2 border-slate-800 bg-white p-3 shadow-sm font-sans text-black" style="aspect-ratio: 148 / 210;" role="img" aria-label="Exemple d’étiquette logistique GS1 au format A5">
+            <div class="flex flex-col h-full">
+              <div class="text-[8px] leading-tight"><b>FROM</b> · Biscuiterie Démo · 59000 Lille <span class="ml-1 inline-flex w-4 h-4 rounded-full bg-amber-500 text-white text-[8px] font-bold items-center justify-center align-middle">1</span></div>
+              <div class="text-[9px] leading-tight mt-1 pb-1 border-b border-black"><b class="text-[7px]">TO</b> Plateforme Client · Quai 12 · 69007 Lyon <span class="ml-1 inline-flex w-4 h-4 rounded-full bg-amber-500 text-white text-[8px] font-bold items-center justify-center align-middle">2</span></div>
+              <div class="mt-1 text-[6px] text-slate-600">SSCC</div>
+              <div class="font-bold text-[12px] tracking-wide leading-none">0 3012345 000001001 6 <span class="ml-1 inline-flex w-4 h-4 rounded-full bg-amber-500 text-white text-[8px] font-bold items-center justify-center align-middle">3</span></div>
+              <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-1.5 text-[8px] leading-tight">
+                <div><div class="text-[5.5px] text-slate-600">CONTENT</div>03012345678902</div>
+                <div><div class="text-[5.5px] text-slate-600">COUNT</div>48</div>
+                <div><div class="text-[5.5px] text-slate-600">BATCH/LOT</div>L270417</div>
+                <div><div class="text-[5.5px] text-slate-600">BEST BEFORE</div>30.06.27</div>
+              </div>
+              <div class="flex-1"></div>
+              <div class="relative mt-1"><svg viewBox="0 0 300 60" class="w-full h-8" preserveAspectRatio="none"><g fill="#0F172A"><rect x="0.0" y="0" width="1" height="60"/><rect x="2.5" y="0" width="1.5" height="60"/><rect x="6.5" y="0" width="3" height="60"/><rect x="10.5" y="0" width="2.5" height="60"/><rect x="14.0" y="0" width="2" height="60"/><rect x="18.0" y="0" width="2.5" height="60"/><rect x="22.0" y="0" width="1" height="60"/><rect x="25.5" y="0" width="2.5" height="60"/><rect x="30.5" y="0" width="2" height="60"/><rect x="34.0" y="0" width="1" height="60"/><rect x="36.5" y="0" width="2.5" height="60"/><rect x="41.5" y="0" width="3" height="60"/><rect x="45.5" y="0" width="3" height="60"/><rect x="49.5" y="0" width="1" height="60"/><rect x="51.5" y="0" width="1.5" height="60"/><rect x="54.0" y="0" width="1.5" height="60"/><rect x="58.0" y="0" width="2.5" height="60"/><rect x="63.0" y="0" width="3" height="60"/><rect x="68.5" y="0" width="2" height="60"/><rect x="73.0" y="0" width="1" height="60"/><rect x="76.0" y="0" width="1" height="60"/><rect x="78.0" y="0" width="1" height="60"/><rect x="81.5" y="0" width="1" height="60"/><rect x="84.5" y="0" width="3" height="60"/><rect x="90.0" y="0" width="3" height="60"/><rect x="95.0" y="0" width="2" height="60"/><rect x="99.5" y="0" width="2.5" height="60"/><rect x="104.0" y="0" width="2.5" height="60"/><rect x="109.0" y="0" width="2.5" height="60"/><rect x="113.0" y="0" width="1.5" height="60"/><rect x="115.5" y="0" width="1.5" height="60"/><rect x="118.5" y="0" width="3" height="60"/><rect x="123.5" y="0" width="2.5" height="60"/><rect x="127.0" y="0" width="3" height="60"/><rect x="131.5" y="0" width="3" height="60"/><rect x="136.5" y="0" width="1.5" height="60"/><rect x="139.0" y="0" width="1" height="60"/><rect x="142.5" y="0" width="3" height="60"/><rect x="148.0" y="0" width="1" height="60"/><rect x="151.0" y="0" width="1" height="60"/><rect x="154.5" y="0" width="1" height="60"/><rect x="156.5" y="0" width="1.5" height="60"/><rect x="160.5" y="0" width="2" height="60"/><rect x="163.5" y="0" width="1" height="60"/><rect x="165.5" y="0" width="2" height="60"/><rect x="169.5" y="0" width="2.5" height="60"/><rect x="174.0" y="0" width="2.5" height="60"/><rect x="178.0" y="0" width="1" height="60"/><rect x="181.0" y="0" width="1" height="60"/><rect x="183.0" y="0" width="1" height="60"/><rect x="185.0" y="0" width="1" height="60"/><rect x="188.5" y="0" width="1.5" height="60"/><rect x="192.0" y="0" width="1" height="60"/><rect x="194.0" y="0" width="1.5" height="60"/><rect x="197.5" y="0" width="1.5" height="60"/><rect x="200.5" y="0" width="2" height="60"/><rect x="205.0" y="0" width="2" height="60"/><rect x="209.5" y="0" width="3" height="60"/><rect x="213.5" y="0" width="2.5" height="60"/><rect x="218.0" y="0" width="2" height="60"/><rect x="221.5" y="0" width="1.5" height="60"/><rect x="225.5" y="0" width="1.5" height="60"/><rect x="229.0" y="0" width="2.5" height="60"/><rect x="233.5" y="0" width="1" height="60"/><rect x="237.0" y="0" width="2.5" height="60"/><rect x="241.5" y="0" width="1" height="60"/><rect x="245.0" y="0" width="2.5" height="60"/><rect x="249.0" y="0" width="1" height="60"/><rect x="252.0" y="0" width="2" height="60"/><rect x="256.0" y="0" width="3" height="60"/><rect x="261.0" y="0" width="2.5" height="60"/><rect x="265.5" y="0" width="3" height="60"/><rect x="271.0" y="0" width="1" height="60"/><rect x="273.0" y="0" width="3" height="60"/><rect x="277.0" y="0" width="1.5" height="60"/><rect x="280.5" y="0" width="3" height="60"/><rect x="286.0" y="0" width="1.5" height="60"/><rect x="289.5" y="0" width="1" height="60"/><rect x="292.5" y="0" width="1" height="60"/><rect x="295.5" y="0" width="1.5" height="60"/></g></svg><div class="text-[6.5px] text-center font-jetbrains">(02)03012345678902(37)48(15)270630</div><span class="absolute -right-1 top-1 inline-flex w-4 h-4 rounded-full bg-amber-500 text-white text-[8px] font-bold items-center justify-center">4</span></div>
+              <div class="relative mt-1.5"><svg viewBox="0 0 300 60" class="w-full h-9" preserveAspectRatio="none"><g fill="#0F172A"><rect x="0.0" y="0" width="2" height="60"/><rect x="4.5" y="0" width="2" height="60"/><rect x="8.0" y="0" width="1" height="60"/><rect x="11.5" y="0" width="3" height="60"/><rect x="16.0" y="0" width="1" height="60"/><rect x="19.5" y="0" width="1.5" height="60"/><rect x="22.5" y="0" width="1" height="60"/><rect x="24.5" y="0" width="2.5" height="60"/><rect x="29.5" y="0" width="2" height="60"/><rect x="33.0" y="0" width="2.5" height="60"/><rect x="36.5" y="0" width="2.5" height="60"/><rect x="40.0" y="0" width="1" height="60"/><rect x="42.0" y="0" width="1" height="60"/><rect x="44.5" y="0" width="2.5" height="60"/><rect x="48.0" y="0" width="2" height="60"/><rect x="52.0" y="0" width="2" height="60"/><rect x="55.5" y="0" width="2.5" height="60"/><rect x="59.5" y="0" width="3" height="60"/><rect x="64.5" y="0" width="2" height="60"/><rect x="67.5" y="0" width="3" height="60"/><rect x="71.5" y="0" width="2" height="60"/><rect x="75.5" y="0" width="2" height="60"/><rect x="78.5" y="0" width="3" height="60"/><rect x="83.5" y="0" width="1.5" height="60"/><rect x="86.5" y="0" width="2.5" height="60"/><rect x="91.0" y="0" width="1" height="60"/><rect x="93.0" y="0" width="2.5" height="60"/><rect x="96.5" y="0" width="2" height="60"/><rect x="99.5" y="0" width="1.5" height="60"/><rect x="103.5" y="0" width="1" height="60"/><rect x="105.5" y="0" width="3" height="60"/><rect x="109.5" y="0" width="1" height="60"/><rect x="112.0" y="0" width="1" height="60"/><rect x="115.5" y="0" width="2" height="60"/><rect x="120.0" y="0" width="2" height="60"/><rect x="123.0" y="0" width="2.5" height="60"/><rect x="127.0" y="0" width="3" height="60"/><rect x="132.0" y="0" width="1.5" height="60"/><rect x="134.5" y="0" width="1.5" height="60"/><rect x="138.0" y="0" width="1" height="60"/><rect x="141.5" y="0" width="1" height="60"/><rect x="144.0" y="0" width="1" height="60"/><rect x="146.0" y="0" width="1" height="60"/><rect x="148.0" y="0" width="2" height="60"/><rect x="152.5" y="0" width="1" height="60"/><rect x="155.0" y="0" width="2" height="60"/><rect x="158.5" y="0" width="3" height="60"/><rect x="163.0" y="0" width="2" height="60"/><rect x="167.5" y="0" width="1" height="60"/><rect x="171.0" y="0" width="2" height="60"/><rect x="174.5" y="0" width="1" height="60"/><rect x="177.5" y="0" width="2.5" height="60"/><rect x="182.0" y="0" width="1" height="60"/><rect x="184.5" y="0" width="1" height="60"/><rect x="188.0" y="0" width="2.5" height="60"/><rect x="191.5" y="0" width="1" height="60"/><rect x="194.0" y="0" width="1" height="60"/><rect x="197.5" y="0" width="1.5" height="60"/><rect x="200.0" y="0" width="2.5" height="60"/><rect x="204.5" y="0" width="1.5" height="60"/><rect x="208.5" y="0" width="1" height="60"/><rect x="210.5" y="0" width="1" height="60"/><rect x="213.0" y="0" width="2.5" height="60"/><rect x="217.0" y="0" width="1" height="60"/><rect x="220.0" y="0" width="1.5" height="60"/><rect x="224.0" y="0" width="1" height="60"/><rect x="227.5" y="0" width="2.5" height="60"/><rect x="231.5" y="0" width="2" height="60"/><rect x="235.0" y="0" width="3" height="60"/><rect x="239.5" y="0" width="1.5" height="60"/><rect x="242.5" y="0" width="2.5" height="60"/><rect x="246.5" y="0" width="3" height="60"/><rect x="251.0" y="0" width="1" height="60"/><rect x="253.5" y="0" width="3" height="60"/><rect x="259.0" y="0" width="2" height="60"/><rect x="262.0" y="0" width="2" height="60"/><rect x="265.0" y="0" width="1" height="60"/><rect x="267.0" y="0" width="1" height="60"/><rect x="270.0" y="0" width="1" height="60"/><rect x="273.5" y="0" width="1.5" height="60"/><rect x="277.5" y="0" width="2.5" height="60"/><rect x="282.5" y="0" width="1.5" height="60"/><rect x="285.5" y="0" width="3" height="60"/><rect x="289.5" y="0" width="1" height="60"/><rect x="292.0" y="0" width="2" height="60"/><rect x="295.0" y="0" width="1.5" height="60"/></g></svg><div class="text-[6.5px] text-center font-jetbrains">(00)030123450000010016</div><span class="absolute -right-1 top-1 inline-flex w-4 h-4 rounded-full bg-green-600 text-white text-[8px] font-bold items-center justify-center">5</span></div>
+            </div>
+          </div>
+          <ol class="text-sm space-y-2 mb-0">
+            <li><strong>Expéditeur</strong> : nom et adresse de qui expédie.</li>
+            <li><strong>Destinataire</strong> : lieu de livraison (et GLN, code postal pour les plates-formes).</li>
+            <li><strong>SSCC en clair</strong>, en gros caractères : c’est ce que l’opérateur lit quand le scanner échoue.</li>
+            <li><strong>Codes-barres de contenu</strong> : GTIN, nombre de colis, date, lot, poids — un code-barres GS1-128 contient au plus 48 caractères, on en enchaîne plusieurs si besoin.</li>
+            <li><strong>Code-barres SSCC</strong>, seul et <strong>toujours en bas</strong> de l’étiquette.</li>
+          </ol>
+        </div>
+        <figcaption class="text-xs text-slate-500 mt-3">Étiquette logistique type au format A5 (exemple illustratif, codes-barres simplifiés).</figcaption>
+      </figure>
+    </section>
+
+    <!-- 5. HOMOGÈNE / MIXTE -->
+    <section id="homogene" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">05 · RÈGLES</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Palette homogène, palette mixte, plusieurs lots</h2>
+      <p>Ce que l’étiquette peut annoncer dépend de ce que contient la palette :</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 my-6 not-prose">
+        <div class="rounded-xl border border-green-200 p-4" style="background:#F0FDF4;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-green-700">HOMOGÈNE · UN LOT</div>
+          <div class="font-bricolage font-semibold text-slate-900 mb-2">Un seul article, un seul lot</div>
+          <div class="font-jetbrains text-[11px] text-slate-700 leading-relaxed">(00) SSCC<br />(02) GTIN · (37) colis<br />(10) lot · (15/17) date<br />(3301) poids</div>
+          <p class="text-xs text-slate-600 mt-2 mb-0">L’étiquette la plus complète : le client réceptionne sans ouvrir la palette.</p>
+        </div>
+        <div class="rounded-xl border border-amber-200 p-4" style="background:#FFFBEB;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-amber-700">HOMOGÈNE · PLUSIEURS LOTS</div>
+          <div class="font-bricolage font-semibold text-slate-900 mb-2">Un article, plusieurs lots</div>
+          <div class="font-jetbrains text-[11px] text-slate-700 leading-relaxed">(00) SSCC<br />(02) GTIN · (37) total<br /><span class="line-through text-slate-400">(10) lot · date</span><br />(3301) poids</div>
+          <p class="text-xs text-slate-600 mt-2 mb-0">Pas de lot sur l’étiquette : le détail par lot part dans l’avis d’expédition.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4" style="background:#F8FAFC;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1 text-slate-600">MIXTE</div>
+          <div class="font-bricolage font-semibold text-slate-900 mb-2">Plusieurs articles</div>
+          <div class="font-jetbrains text-[11px] text-slate-700 leading-relaxed">(00) SSCC<br /><span class="line-through text-slate-400">(02) GTIN · (37)</span><br />contenu en clair<br />(3301) poids</div>
+          <p class="text-xs text-slate-600 mt-2 mb-0">Le SSCC suffit : il renvoie au contenu détaillé transmis par EDI.</p>
+        </div>
+      </div>
+      <p>
+        La règle clé : <strong>un code-barres ne porte qu’un lot</strong>. Une palette qui mélange deux lots ne doit
+        pas afficher de numéro de lot, sinon le client enregistre en stock un lot faux — et un rappel produit devient
+        impossible à cibler. D’où l’intérêt, à la préparation, de constituer des <strong>palettes complètes par lot</strong>
+        et de ne mélanger que les reliquats : c’est aussi ce qui permet le FEFO (premier périmé, premier sorti) chez le client.
+      </p>
+      <p>
+        Pour la même raison, le <strong>(02) GTIN</strong> ne s’utilise que si tous les colis sont du même article, et
+        toujours accompagné du <strong>(37) nombre de colis</strong>. Si la palette elle-même est un article commandable
+        (une palette standard qui a son propre GTIN), on utilise alors <strong>(01)</strong> à la place.
+      </p>
+    </section>
+
+    <!-- 6. FORMAT -->
+    <section id="format" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">06 · IMPRESSION</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Format, codes-barres et mise en page</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-6 not-prose">
+        <div class="rounded-xl border border-slate-200 p-4 flex gap-4 items-center">
+          <div class="shrink-0 rounded border-2 border-slate-700 bg-white flex items-center justify-center font-jetbrains text-[10px] text-slate-600" style="width:42px;height:59px;">A6</div>
+          <div><div class="font-semibold text-slate-900">A6 · 105 × 148 mm</div><div class="text-sm text-slate-600">SSCC + contenu court. Le format le plus répandu pour une étiquette « expéditeur ».</div></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-4 flex gap-4 items-center">
+          <div class="shrink-0 rounded border-2 border-slate-700 bg-white flex items-center justify-center font-jetbrains text-[10px] text-slate-600" style="width:59px;height:84px;">A5</div>
+          <div><div class="font-semibold text-slate-900">A5 · 148 × 210 mm</div><div class="text-sm text-slate-600">Contenu + lot + date + commande + livraison : dès qu’il faut 3 codes-barres ou plus.</div></div>
+        </div>
+      </div>
+      <ul>
+        <li><strong>Symbologie :</strong> GS1-128 (le Code 128 avec le caractère FNC1 qui annonce des données GS1). Un QR code ou un Code 128 simple ne remplace pas le GS1-128.</li>
+        <li><strong>Taille :</strong> dimension X (largeur de la barre la plus fine) entre 0,495 et 1,016 mm ; <strong>hauteur des barres d’au moins 32 mm</strong> pour une lecture à distance au chariot.</li>
+        <li><strong>Marges :</strong> une zone blanche de 10 fois la dimension X de chaque côté du code-barres (environ 5 mm), sinon le scanner ne trouve pas le début du symbole.</li>
+        <li><strong>48 caractères au plus par code-barres :</strong> au-delà, on répartit les données sur plusieurs codes-barres empilés, le SSCC seul dans le dernier.</li>
+        <li><strong>Trop d’informations pour le format :</strong> priorité au SSCC puis au contenu ; les données de livraison (commande, GLN, code postal) passent en clair, ou l’on passe en A5.</li>
+        <li><strong>Impression :</strong> transfert thermique ou thermique direct, à 203 ou 300 dpi ; les imprimantes Zebra se pilotent en ZPL. Évitez les impressions laser sur papier ordinaire pour un stockage au froid ou humide.</li>
+      </ul>
+    </section>
+
+    <!-- 7. PLACEMENT -->
+    <section id="placement" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">07 · PLACEMENT</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Où coller l’étiquette sur la palette</h2>
+      <figure class="my-8">
+        <svg viewBox="0 0 470 370" class="w-full h-auto max-w-xl mx-auto block" role="img" aria-label="Deux étiquettes identiques sur deux faces adjacentes de la palette, codes-barres entre 400 et 800 mm du sol, à au moins 50 mm du bord vertical.">
+          <!-- sol -->
+          <line x1="20" y1="350" x2="620" y2="350" stroke="#CBD5E1" stroke-width="2" />
+          <!-- palette bois -->
+          <rect x="90" y="318" width="250" height="32" fill="#D6B48A" />
+          <polygon points="340,318 440,268 440,300 340,350" fill="#C49A6C" />
+          <polygon points="90,318 190,268 440,268 340,318" fill="#E5CBA8" />
+          <!-- charge -->
+          <rect x="90" y="90" width="250" height="228" fill="#E2E8F0" stroke="#64748B" stroke-width="2" />
+          <polygon points="340,90 440,40 440,268 340,318" fill="#CBD5E1" stroke="#64748B" stroke-width="2" />
+          <polygon points="90,90 190,40 440,40 340,90" fill="#F1F5F9" stroke="#64748B" stroke-width="2" />
+          <!-- zone 400-800 -->
+          <rect x="90" y="150" width="250" height="88" fill="#2563EB" opacity="0.08" />
+          <!-- étiquette petit côté (face avant) : à droite, 50 mm du bord -->
+          <rect x="262" y="160" width="52" height="70" fill="#fff" stroke="#0F172A" stroke-width="2" />
+          <g transform="translate(268,192)"><g fill="#0F172A"><rect x="0.0" y="0" width="2.5" height="26"/><rect x="4.5" y="0" width="3" height="26"/><rect x="9.5" y="0" width="3" height="26"/><rect x="13.5" y="0" width="2" height="26"/><rect x="17.0" y="0" width="3" height="26"/><rect x="21.0" y="0" width="1" height="26"/><rect x="23.0" y="0" width="1.5" height="26"/><rect x="27.0" y="0" width="1" height="26"/><rect x="30.5" y="0" width="2.5" height="26"/><rect x="34.0" y="0" width="2.5" height="26"/><rect x="38.0" y="0" width="1" height="26"/><rect x="40.5" y="0" width="2" height="26"/><rect x="44.5" y="0" width="1" height="26"/><rect x="48.0" y="0" width="1" height="26"/><rect x="50.0" y="0" width="1" height="26"/><rect x="53.5" y="0" width="1" height="26"/><rect x="56.0" y="0" width="1" height="26"/><rect x="58.0" y="0" width="1" height="26"/><rect x="60.5" y="0" width="1" height="26"/></g></g>
+          <!-- étiquette grand côté (face droite), en perspective -->
+          <polygon points="398,128 430,112 430,180 398,196" fill="#fff" stroke="#0F172A" stroke-width="2" />
+          <g transform="matrix(0.5,-0.25,0,1,400,160)"><g fill="#0F172A"><rect x="0.0" y="0" width="2" height="26"/><rect x="4.0" y="0" width="1.5" height="26"/><rect x="7.0" y="0" width="1" height="26"/><rect x="9.0" y="0" width="1.5" height="26"/><rect x="13.0" y="0" width="2.5" height="26"/><rect x="16.5" y="0" width="1.5" height="26"/><rect x="19.0" y="0" width="3" height="26"/><rect x="24.5" y="0" width="1" height="26"/><rect x="28.0" y="0" width="3" height="26"/><rect x="33.5" y="0" width="1" height="26"/><rect x="36.0" y="0" width="1" height="26"/><rect x="38.0" y="0" width="1" height="26"/><rect x="40.5" y="0" width="2.5" height="26"/><rect x="44.0" y="0" width="3" height="26"/><rect x="49.5" y="0" width="3" height="26"/><rect x="53.5" y="0" width="1.5" height="26"/><rect x="56.5" y="0" width="3" height="26"/><rect x="61.0" y="0" width="3" height="26"/></g></g>
+          <!-- cotes -->
+          <line x1="60" y1="350" x2="60" y2="150" stroke="#2563EB" stroke-width="2" />
+          <line x1="52" y1="238" x2="68" y2="238" stroke="#2563EB" stroke-width="2" />
+          <line x1="52" y1="150" x2="68" y2="150" stroke="#2563EB" stroke-width="2" />
+          <text x="48" y="243" text-anchor="end" font-size="20" font-family="JetBrains Mono, monospace" fill="#1D4ED8">400</text>
+          <text x="48" y="155" text-anchor="end" font-size="20" font-family="JetBrains Mono, monospace" fill="#1D4ED8">800</text>
+          <text x="48" y="178" text-anchor="end" font-size="15" font-family="DM Sans, sans-serif" fill="#64748B">mm</text>
+          <line x1="314" y1="250" x2="340" y2="250" stroke="#F59E0B" stroke-width="2" />
+          <text x="327" y="272" text-anchor="middle" font-size="18" font-family="JetBrains Mono, monospace" fill="#B45309">≥ 50 mm</text>
+        </svg>
+        <figcaption class="text-xs text-slate-500 mt-2 text-center">Placement recommandé par GS1 : codes-barres entre 400 et 800 mm du sol, à au moins 50 mm d’un bord vertical.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Deux étiquettes identiques</strong> (même SSCC) sur deux faces <strong>adjacentes</strong> : l’une est toujours visible, quel que soit le sens de stockage dans le rack.</li>
+        <li><strong>Hauteur :</strong> codes-barres entre <strong>400 et 800 mm</strong> du sol pour une palette de plus d’un mètre ; pour une palette basse, le plus haut possible sans dépasser 800 mm.</li>
+        <li><strong>Bord :</strong> codes-barres (marges comprises) à <strong>50 mm au moins</strong> d’un bord vertical, pour échapper aux fourches et aux chocs.</li>
+        <li><strong>Jamais sous le film</strong> étirable ni recouverte par une autre étiquette : le film brillant fait échouer la lecture.</li>
+        <li><strong>Un seul SSCC par palette :</strong> si le transporteur ajoute son étiquette, il reprend le SSCC existant au lieu d’en créer un nouveau.</li>
+      </ul>
+    </section>
+
+    <!-- 8. ERREURS -->
+    <section id="erreurs" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">08 · ERREURS</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Les 8 erreurs qui font refuser une palette</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-6 not-prose">
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">1. SSCC en double</div><div class="text-sm text-slate-600">Deux postes qui numérotent chacun de leur côté, ou une réimpression qui consomme un nouveau numéro pour une palette déjà annoncée.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">2. Clé de contrôle fausse</div><div class="text-sm text-slate-600">SSCC calculé à la main ou dans un tableur mal paramétré : le scanner le rejette.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">3. Code 128 au lieu de GS1-128</div><div class="text-sm text-slate-600">Sans le caractère FNC1 initial, le scanner lit une suite de chiffres, pas un SSCC.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">4. Code-barres trop petit</div><div class="text-sm text-slate-600">Barres de moins de 32 mm ou trop serrées : illisible au chariot à 1 ou 2 mètres.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">5. Un lot sur une palette multi-lots</div><div class="text-sm text-slate-600">Le client enregistre un lot faux : traçabilité et rappels compromis.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">6. GTIN sur une palette mixte</div><div class="text-sm text-slate-600">Le (02) n’a de sens que si tous les colis sont du même article.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">7. Étiquette mal placée</div><div class="text-sm text-slate-600">Sous le film, au ras du sol, sur un coin, ou une seule étiquette côté mur.</div></div>
+        <div class="rounded-lg border border-slate-200 p-4"><div class="font-semibold text-slate-900 mb-1">8. SSCC absent de l’avis d’expédition</div><div class="text-sm text-slate-600">La palette est lisible, mais le client ne sait pas à quoi la rattacher : réception manuelle, voire refus.</div></div>
+      </div>
+    </section>
+
+    <!-- 9. DESADV -->
+    <section id="desadv" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">09 · EDI</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">SSCC, réception et avis d’expédition (DESADV)</h2>
+      <p>
+        L’étiquette ne dit pas tout, et ce n’est pas son rôle. Le SSCC est une <strong>clé</strong> : chez les clients
+        équipés, la réception consiste à scanner le SSCC et à retrouver, dans l’avis d’expédition reçu par EDI
+        (le message <strong>DESADV</strong>), le détail exact de la palette — articles, quantités, lots, dates.
+      </p>
+      <p>
+        C’est ce qui rend possibles les réceptions « à l’aveugle » en quelques secondes par palette, et c’est pourquoi
+        les grands distributeurs exigent à la fois l’étiquette SSCC <em>et</em> un DESADV qui reprend les mêmes SSCC.
+        Une palette mixte, ou multi-lots, s’étiquette donc simplement : son contenu voyage dans le message, pas sur
+        l’étiquette.
+      </p>
+    </section>
+
+    <!-- 10. GÉNÉRER -->
+    <section id="generer" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">10 · EN PRATIQUE</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-4 text-slate-900">Générer ses étiquettes SSCC</h2>
+      <p>
+        Beaucoup d’entreprises bricolent encore leurs étiquettes : un tableur pour le compteur, un modèle Word, une
+        police de code-barres. Ça fonctionne jusqu’au premier doublon ou à la première clé fausse. Ce qu’il faut au minimum :
+      </p>
+      <ul>
+        <li>un <strong>compteur unique</strong> et partagé, qui ne recule jamais ;</li>
+        <li>le <strong>calcul automatique de la clé</strong> ;</li>
+        <li>un vrai code-barres <strong>GS1-128</strong>, aux bonnes dimensions ;</li>
+        <li>une sortie adaptée à vos imprimantes : <strong>PDF</strong> pour une imprimante bureautique, <strong>ZPL</strong> pour une Zebra ;</li>
+        <li>la <strong>réimpression à l’identique</strong> d’une étiquette abîmée, sans nouveau numéro.</li>
+      </ul>
+      <div class="rounded-xl border border-blue-200 p-5 my-6" style="background:#EFF6FF;">
+        <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color:#1D4ED8;">OUTIL GRATUIT · SANS COMPTE</div>
+        <div class="font-bricolage font-semibold text-xl text-slate-900 mb-2">Étiquette palette SSCC</div>
+        <p class="text-sm mb-3">
+          Saisissez votre préfixe GS1 : l’outil calcule les SSCC (clé comprise), ajoute GTIN, nombre de colis, lot,
+          DLC ou DDM, poids et données de livraison, et produit un PDF A6 ou A5 ou un fichier ZPL pour imprimante Zebra.
+          Un calculateur de clé et un exemple complet sont intégrés.
+        </p>
+        <a href="/outils/etiquette-palette-sscc" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md font-jetbrains text-xs font-medium text-white" style="background:#2563EB; text-decoration:none;">
+          OUVRIR L’OUTIL
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+      <p>
+        Pour aller plus loin, l’<strong>espace Atelier Logistique</strong> (gratuit pendant la phase pilote) relie les
+        étiquettes à vos données : préfixe et compteur partagés par toute l’équipe, sites d’expédition, clients avec leur
+        GLN et leurs exigences, articles avec leur GTIN, saisie des lots et dates par ligne de préparation, puis
+        <strong>une étiquette par palette directement depuis la <a href="/outils/pallet">palettisation</a></strong>,
+        avec l’historique de chaque SSCC et la réimpression sans nouveau numéro.
+      </p>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="mb-12 scroll-mt-24">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #2563EB;">FAQ</div>
+      <h2 class="font-bricolage font-bold text-3xl mb-6 text-slate-900">Questions fréquentes</h2>
+      <div class="space-y-3">
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Qu’est-ce qu’un SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Le SSCC (Serial Shipping Container Code) est le numéro GS1 à 18 chiffres qui identifie de façon unique une unité logistique : une palette, un colis ou un conteneur. Il est encodé dans un code-barres GS1-128 avec l’identifiant d’application (00) et sert de clé pour suivre la palette, de l’expédition à la réception.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Comment calculer la clé de contrôle d’un SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">On multiplie les 17 premiers chiffres alternativement par 3 et par 1 en partant de la droite (le chiffre le plus à droite est multiplié par 3), on additionne les produits, puis la clé est ce qu’il faut ajouter pour atteindre le multiple de 10 supérieur. Exemple : une somme de 83 donne une clé de 7.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Faut-il un préfixe GS1 pour créer des SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Oui. Un SSCC contient obligatoirement le préfixe entreprise attribué par GS1 (GS1 France pour une entreprise française) : c’est ce qui garantit qu’aucune autre entreprise au monde ne produira le même numéro. Sans préfixe, on peut étiqueter ses palettes avec un identifiant interne, mais ce n’est pas un SSCC.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Quelle est la taille d’une étiquette palette SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Les formats courants sont l’A6 (105 × 148 mm), suffisant pour une étiquette simple, et l’A5 (148 × 210 mm) quand l’étiquette porte aussi des informations de contenu et de livraison. Les codes-barres GS1-128 doivent mesurer au moins 32 mm de haut.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Où coller l’étiquette SSCC sur une palette ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">GS1 recommande deux étiquettes identiques sur deux faces adjacentes (un petit côté et le grand côté à sa droite), avec les codes-barres entre 400 et 800 mm du sol pour une palette de plus d’un mètre, et à au moins 50 mm d’un bord vertical.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Peut-on réutiliser un SSCC ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Non, pas avant un an. Un SSCC identifie une seule unité logistique ; l’entreprise qui l’attribue doit garantir son unicité et ne peut le réattribuer qu’un an au moins après sa création et sa dernière utilisation dans les échanges.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Que mettre sur l’étiquette d’une palette mixte ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">Le SSCC, toujours. Une palette qui contient plusieurs articles ne porte pas de GTIN de contenu (AI 02) ; son détail est transmis par l’avis d’expédition électronique (DESADV). De même, une palette qui contient plusieurs lots ne doit pas afficher de numéro de lot.</p>
+        </details>
+        <details class="rounded-lg border border-slate-200 p-4 group">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold text-slate-900">
+            <span>Comment générer des étiquettes SSCC gratuitement ?</span>
+            <svg class="w-4 h-4 transition-transform group-open:rotate-180 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </summary>
+          <p class="mt-3 mb-0 text-slate-600">L’outil gratuit Étiquette palette SSCC d’Atelier Logistique calcule les SSCC à partir de votre préfixe GS1 (clé de contrôle comprise), ajoute GTIN, lot, DLC ou DDM et poids, et produit un PDF A6 ou A5 ou un fichier ZPL pour imprimante Zebra, sans compte.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- À LIRE AUSSI -->
+    <section class="mb-4">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3 text-slate-500">À LIRE ET À UTILISER AUSSI</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <a href="/outils/pallet" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Palettisation 3D : combien de cartons par palette</div>
+        </a>
+        <a href="/outils/barcode" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">Codes-barres GS1 : EAN-13, GTIN-14, GS1-128, Data Matrix</div>
+        </a>
+        <a href="/outils/zpl" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #2563EB;">OUTIL</div>
+          <div class="font-bricolage font-semibold text-slate-900">ZPL Viewer : visualiser une étiquette Zebra</div>
+        </a>
+        <a href="/ressources/plan-de-chargement-camion" class="block rounded-lg border border-slate-200 p-4 hover:bg-slate-50 transition-colors" style="text-decoration: none;">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-1" style="color: #0369A1;">GUIDE</div>
+          <div class="font-bricolage font-semibold text-slate-900">Plan de chargement camion : méthode et tournées multi-arrêts</div>
+        </a>
+      </div>
+    </section>
+    <!-- À PROPOS DE L'AUTEUR (bloc commun : /ressources/auteur.js) -->
+    <div id="auteur"></div>
+  </main>
+
+  <!-- CTA ESPACE (CONNEXION) -->
+  <section class="border-t border-slate-200" style="background: #F8FAFC;">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14 text-center">
+      <div class="font-jetbrains text-[10px] tracking-widest mb-3" style="color: #2563EB;">ESPACE ATELIER LOGISTIQUE · GRATUIT PENDANT LA PHASE PILOTE</div>
+      <h2 class="font-bricolage font-bold text-3xl md:text-4xl mb-4 text-slate-900 tracking-tight">De la palettisation à l’étiquette SSCC, sans ressaisie</h2>
+      <p class="text-slate-600 mb-8 max-w-xl mx-auto leading-relaxed">Compteur SSCC partagé, clients avec GLN, articles avec GTIN, lots et dates par ligne, une étiquette par palette et l’historique de chaque SSCC. Créez votre espace en une minute, sans carte bancaire.</p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="/connexion" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium shadow-lg transition-transform hover:translate-y-[-1px] text-white" style="background: #2563EB;">
+          CRÉER MON ESPACE GRATUIT
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+        <a href="/outils/etiquette-palette-sscc" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-md font-jetbrains text-xs font-medium border border-slate-300 text-slate-700 hover:bg-white">
+          GÉNÉRER UNE ÉTIQUETTE SANS COMPTE
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA AUDIT FLASH -->
+  <section class="text-white" style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 70%, #B45309 100%);">
+    <div class="max-w-3xl mx-auto px-6 md:px-10 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="md:col-span-2">
+          <div class="font-jetbrains text-[10px] tracking-widest mb-2" style="color: #F59E0B;">AUDIT FLASH SUPPLY CHAIN</div>
+          <div class="font-bricolage font-bold text-2xl md:text-3xl mb-3 leading-tight tracking-tight">Auditez votre supply chain en 5 minutes</div>
+          <div class="text-slate-300 text-sm leading-relaxed">L'Audit Flash analyse vos ventes et votre stock pour identifier les chantiers prioritaires : stock dormant chiffré, OTIF achat et client, déséquilibres inter-magasins, articles à risque. Diagnostic gratuit avec rapport PDF.</div>
+        </div>
+        <div>
+          <a href="/outils/audit" class="inline-flex items-center justify-center gap-2 w-full px-5 py-3 rounded-md font-jetbrains text-xs font-bold shadow-lg" style="background: #F59E0B; color: #0F172A;">
+            LANCER L'AUDIT FLASH
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-6 md:px-10 py-8 flex flex-col md:flex-row md:items-center md:justify-between gap-3 font-jetbrains text-[11px] text-slate-500">
+      <div>ATELIER LOGISTIQUE © 2026 — La boîte à outils des pros de la supply chain</div>
+      <div class="flex items-center gap-5">
+        <a href="/" class="hover:text-slate-900">Tous les outils</a>
+        <a href="/outils/optimiseur-chargement" class="hover:text-slate-900">Optimiseur 3D</a>
+        <a href="/outils/audit" class="hover:text-slate-900">Audit Flash</a>
+        <a href="mailto:contact@atelierlogistique.com" class="hover:text-slate-900">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/ressources/auteur.js" defer></script>
+</body>
+</html>
+
