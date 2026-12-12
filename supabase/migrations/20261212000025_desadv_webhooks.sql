@@ -1,12 +1,15 @@
 -- =============================================================================================
 -- Atelier Logistique — SSCC des palettes dans les notifications (webhooks) des chargements
 -- À exécuter une fois dans Supabase : SQL Editor → coller → Run. Ré-exécutable sans danger.
--- Prérequis : 20261124000005_webhooks.sql et 20261211000023_sscc_palettes.sql.
+-- Prérequis : 20261211000023_sscc_palettes.sql (les notifications elles-mêmes : 20261124000005_webhooks.sql).
 --
 -- Chaque notification (validé, envoyé au quai, chargé…) contient « pallets » : les palettes étiquetées des
 -- palettisations reliées au chargement (et aux chargements regroupés dedans) avec SSCC, destination,
 -- poids brut et contenu. Le WMS / ERP peut ainsi produire son propre avis d'expédition.
 -- =============================================================================================
+
+-- Adresse du site (déjà créée par le script des webhooks ; recréée ici pour que ce script passe seul).
+create or replace function public.site_url() returns text language sql immutable as $$ select 'https://atelierlogistique.com' $$;
 
 create or replace function public.webhook_shipment_data(s public.shipments)
 returns jsonb language sql stable as $$
