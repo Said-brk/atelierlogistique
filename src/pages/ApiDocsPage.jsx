@@ -109,6 +109,11 @@ X-AL-Signature: t=1764000000,v1=9f3a…
     "status": "validated", "version": 4, "validated_at": "2026-11-24T14:02:11Z",
     "summary": { "vehicles": 1, "vehicle": "Semi-remorque standard", "units_loaded": 46,
                  "units_not_loaded": 0, "fill_rate_pct": 13.9, "weight_kg": 3180 },
+    "pallets": [
+      { "sscc": "330123450000000017", "pallet": "PAL-001", "palletization": "PZ-7HK2QD",
+        "order": "CDE-0417", "destination": "LYO", "gross_weight_kg": 612.3,
+        "contents": [{ "reference": "Pack eau 6 × 1,5 L · E1204", "quantity": 60 }] }
+    ],
     "links": {
       "app":  "https://atelierlogistique.com/app/chargements/PL-K4G86R",
       "api":  "https://atelierlogistique.com/api/v1/shipments/PL-K4G86R",
@@ -276,6 +281,7 @@ export default function ApiDocsPage() {
             <li>Répondez <b>2xx en moins de 10 secondes</b> (traitez ensuite, en arrière-plan). Sinon : nouvel essai après 1 min, 5 min, 30 min, 2 h et 6 h.</li>
             <li>Un même évènement peut arriver deux fois : dédoublonnez avec <code>id</code> (ou l’en-tête <code>X-AL-Delivery</code>).</li>
             <li>Le plan détaillé n’est pas dans la notification : appelez <code>links.api</code> avec votre clé.</li>
+            <li><code>pallets</code> : palettes étiquetées (SSCC) des palettisations du chargement, avec commande, destination, poids brut et contenu — de quoi produire votre propre avis d’expédition (DESADV). Vide si aucune palette n’est étiquetée.</li>
             <li><b>Vérifiez la signature</b> : <code>X-AL-Signature: t=&lt;horodatage&gt;,v1=&lt;HMAC-SHA256(secret, "horodatage.corps")&gt;</code>, calculée sur le corps brut reçu.</li>
           </ul>
           <ExampleTabs examples={VERIFY} />

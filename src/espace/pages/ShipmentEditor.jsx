@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, QrCode, PackageCheck, X, Copy, Trash2, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Loader2, QrCode, PackageCheck, X, Copy, Trash2, CheckCircle2, RotateCcw, ClipboardList } from 'lucide-react';
 import LoadOptimizer from '../../outils/optimiseur-chargement/LoadOptimizer.jsx';
 import { useEspace } from '../useEspace';
 import { getShipment, createShipment, updateShipment, palletizationsOfShipment, shareUrlOf, shipmentStatus, markShipmentLoaded, deleteShipment, duplicateShipment, mergedCount, DOCK_STATUSES, SOURCE } from '../data';
@@ -15,6 +15,7 @@ import useReferences from '../useReferences';
 import { tourTitle, isAutoTitle } from '../tourCheck';
 import { quote, factsOf, routeOf, rankCarriers, vehicleSizesOf, ftlPrices } from '../../shared/carriers/pricing';
 import CarrierCompare from '../CarrierCompare';
+import DispatchDialog from '../sscc/DispatchDialog';
 import { tolerance } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, fmtWeight, parseNumber } from '../../shared/units/units';
@@ -81,6 +82,7 @@ export default function ShipmentEditor() {
   const onToolChange = useCallback((snap) => { if (snap?.rows !== liveRows.current) { liveRows.current = snap?.rows ?? null; bump((x) => x + 1); } ed.onChange(snap); }, [ed.onChange]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pzs, setPzs] = useState([]);
   const [quaiOpen, setQuaiOpen] = useState(false);
+  const [dispatchOf, setDispatchOf] = useState(null); // chargement enregistré : liste de colisage et DESADV
   const [proofOf, setProofOf] = useState(undefined); // undefined = fermé ; null = toutes ; n = camion n
   // Arrivée depuis « Charger le camion » d'une palettisation : palettes déjà écrites dans ce chargement.
   const location = useLocation();
@@ -186,6 +188,11 @@ export default function ShipmentEditor() {
       <PackageCheck size={15} /> {tr('Marquer chargé')}</Btn>,
     reopen: <Btn variant="ghost" onClick={doReopen} disabled={ed.saving}><RotateCcw size={15} /> {tr('Rouvrir')}</Btn>,
   }[step];
+  // Liste de colisage / DESADV : à partir de la version enregistrée (enregistrée d'abord si besoin).
+  const openDispatch = async () => {
+    const d = ed.dirty ? await ed.save() : ed.doc;
+    if (d) setDispatchOf(d);
+  };
   const duplicate = async () => {
     const d = ed.dirty ? await ed.save() : ed.doc;
     if (d) navigate(`/app/chargements/${await duplicateShipment(d)}`);
@@ -215,6 +222,7 @@ export default function ShipmentEditor() {
           step !== 'dock' && { label: quaiLabel, icon: QrCode, color: '#D97706', onClick: sendToDock, disabled: !s, hint: s ? '' : noPlan },
           step !== 'loaded' && st !== 'loaded' && { label: tr('Marquer chargé (sans QR code)'), icon: PackageCheck, color: '#6D28D9', onClick: markLoaded, disabled: !s, hint: s ? '' : noPlan },
           step !== 'reopen' && reopenable && { label: tr('Rouvrir'), icon: RotateCcw, onClick: doReopen },
+          { label: tr('Liste de colisage et DESADV'), icon: ClipboardList, onClick: openDispatch },
           { divider: true },
           { label: tr('Dupliquer'), icon: Copy, onClick: duplicate },
           { label: tr('Supprimer…'), icon: Trash2, danger: true, onClick: remove },
@@ -279,7 +287,10 @@ export default function ShipmentEditor() {
         </>}
         links={<>
           {pzs.length > 0 && <span className="flex flex-wrap items-center gap-1.5 text-slate-500 text-xs">{tr('Palettes issues de')}
-            {pzs.map((p) => <DocChip key={p.code} kind="pallet" to={`/app/palettisations/${p.code}`} code={p.code} title={p.label ?? ''} />)}</span>}
+            {pzs.map((p) => <DocChip key={p.code} kind="pallet" to={`/app/palettisations/${p.code}`} code={p.code} title={p.label ?? ''} />)}
+            <button type="button" onClick={openDispatch} disabled={ed.saving} data-testid="open-dispatch"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-blue-300 hover:text-blue-700">
+              <ClipboardList size={13} /> {tr('Liste de colisage')}</button></span>}
           {proofs.length > 0 && <ProofButton count={proofs.reduce((n, p) => n + p.urls.length, 0)} onClick={() => setProofOf(null)} />}
         </>}
         summary={s && `${s.fleet ? tr('Flotte') : tr('Plan')} : ${s.vehicle} · ${tr('{n} colis', { n: s.packed })} · ${s.fleet ? tr('moy.') + ' ' : ''}${pct(s.fill)}${s.unpacked ? ` · ${tr('{n} non chargé(s)', { n: s.unpacked })}` : ''}${s.edited ? ` · ${tr('modifié à la main')}` : ''}`} />
@@ -295,6 +306,7 @@ export default function ShipmentEditor() {
         <CarrierCompare ranking={allRanking} current={carrier} zones={zones} locked={!!locked} onChoose={(code) => ed.setMeta({ ...ed.meta, carrier: code })} />
       )}
       <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan', vehicleCosts, carrierQuote }} />
+      {dispatchOf && <DispatchDialog doc={dispatchOf} items={refs.items} carrierLabel={carriers.find((c) => c.code === dispatchOf.carrier)?.label ?? ''} onClose={() => setDispatchOf(null)} />}
       {proofOf !== undefined && <ProofViewer proofs={proofs} truck={proofOf} onClose={() => setProofOf(undefined)} />}
       {quaiOpen && <GuideQrModal url={shareUrlOf(ed.doc)} onClose={() => setQuaiOpen(false)} title={`${ed.doc.code} · ${tr('plan pas à pas pour le cariste')}`}
         note={tr('Lien permanent : il affiche toujours la dernière version enregistrée. Si vous modifiez le plan, enregistrez : le cariste voit la nouvelle version.')} />}
