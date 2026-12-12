@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense, Component } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
+import { printOnly, printCss } from '../../shared/print/printOnly';
 import {
   ArrowLeft, Truck, Box, Loader2, AlertCircle,
   RotateCcw, Check, ArrowRight, Boxes, Upload, Download,
@@ -252,13 +253,13 @@ function Schematic2D({ container, placed, colorOf, isDimmed, blockedIds }) {
 
 // ---- Fiche de chargement imprimable (bon de quai, arrêt par arrêt) ----
 const PRINT_CSS = `
+${printCss('load', 'lo-print-root', true)}
 .lo-print-sheet { display: none; }
 @media print {
   @page { size: A4; margin: 14mm; }
   html, body { background: #fff !important; height: auto !important; min-height: 0 !important; }
   /* On retire réellement la page du flux (display:none) : avec visibility:hidden,
      sa hauteur restait imprimée et produisait des pages blanches. */
-  body > *:not(.lo-print-root) { display: none !important; }
   .lo-print-root { display: block !important; }
   .lo-print-sheet {
     display: block !important;
@@ -1044,7 +1045,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     XLSX.writeFile(wb, tr('atelier-chargement-reliquats.xlsx'));
   };
 
-  const printSheet = () => { track('load_optimizer_print_sheet'); window.print(); };
+  const printSheet = () => { track('load_optimizer_print_sheet'); printOnly('load'); };
 
   // Flotte (espace) : plan pas à pas de chaque véhicule, pour le lien quai permanent (un QR, choix du camion).
   const [fleetGuideList, setFleetGuideList] = useState(null);

@@ -5,6 +5,7 @@ import SeoFold from '../../shared/ui/SeoFold';
 import { useState, useMemo, useEffect, lazy, Suspense, Component } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { printOnly, printCss } from '../../shared/print/printOnly';
 import {
   ArrowLeft, Upload, Download, Boxes, Loader2, Truck, Printer, AlertCircle, Check, ArrowRight, Layers,
 } from 'lucide-react';
@@ -121,11 +122,11 @@ function TopView({ pallet, spec, colorOf, size = 220 }) {
 }
 
 const PRINT_CSS = `
+${printCss('pallets', 'pz-print-root', true)}
 .pz-print-sheet { display: none; }
 @media print {
   @page { size: A4; margin: 12mm; }
   html, body { background: #fff !important; height: auto !important; min-height: 0 !important; }
-  body > *:not(.pz-print-root) { display: none !important; }
   .pz-print-root, .pz-print-sheet { display: block !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .pz-pallet { break-inside: avoid; page-break-inside: avoid; }
 }
@@ -543,7 +544,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                   <div className="font-jetbrains text-[10px] text-slate-500">{t('Les palettes (dimensions, poids, gerbage, arrêt, n° PAL) sont envoyées à l’optimiseur de chargement.')}</div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => { track('pallet_print'); window.print(); }} className="flex items-center justify-center gap-1.5 py-2 rounded-lg font-jetbrains text-xs" style={{ background: BLUE_LIGHT, color: BLUE }}><Printer size={13} />{' '}{t('Fiche PDF')}</button>
+                  <button onClick={() => { track('pallet_print'); printOnly('pallets'); }} className="flex items-center justify-center gap-1.5 py-2 rounded-lg font-jetbrains text-xs" style={{ background: BLUE_LIGHT, color: BLUE }}><Printer size={13} />{' '}{t('Fiche PDF')}</button>
                   <button onClick={exportCsv} className="flex items-center justify-center gap-1.5 py-2 rounded-lg font-jetbrains text-xs" style={{ background: BLUE_LIGHT, color: BLUE }}><Download size={13} /> CSV</button>
                 </div>
               </div>
