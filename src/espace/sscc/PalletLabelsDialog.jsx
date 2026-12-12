@@ -13,6 +13,7 @@ import { Btn } from '../ui';
 import { ssccRefs, workspaceInput, addressBlock } from '../../outils/etiquette-sscc/workspace';
 import { palletInput, planAssignments, palletSignature } from '../../outils/etiquette-sscc/pallets';
 import { buildLabels, toZpl, MAX_COMPACT } from '../../outils/etiquette-sscc/label';
+import { printOnly } from '../../shared/print/printOnly';
 import { makeSscc, formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { LabelView, PrintSheet } from '../../outils/etiquette-sscc/LabelView';
 import { imperial } from '../../shared/units/units';
@@ -132,7 +133,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
       if (kind === 'print') {
         setPrinted(true);
         await new Promise((res) => setTimeout(res, 500)); // codes-barres de la feuille d'impression
-        window.print();
+        printOnly('sscc');
       } else {
         const dpi = kind === 'zpl300' ? 300 : 203;
         const zpl = final.map((r) => toZpl([r.label], { ...r.input, copies: r.copies }, dpi)).join('\n');

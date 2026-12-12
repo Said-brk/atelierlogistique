@@ -14,6 +14,7 @@ import { buildDispatch, dispatchCsv, desadvEdifact, latin1Bytes } from '../../ou
 import { formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { kgToW, weightUnit, imperial } from '../../shared/units/units';
 import { t as tr, getCurrentLang } from '../../shared/i18n/core';
+import { printOnly, printCss } from '../../shared/print/printOnly';
 
 const WARN = {
   unlabeled: (pz) => tr('{pz} : palettes sans SSCC — imprimez leurs étiquettes depuis la palettisation.', { pz }),
@@ -80,7 +81,7 @@ function PackingListPrint({ d, carrierLabel, vehicle }) {
   const country = d.site?.country ?? '';
   return createPortal(
     <div className="pl-print" aria-hidden="true">
-      <style>{'@media screen{.pl-print{display:none}}@media print{@page{size:A4;margin:12mm}body>*:not(.pl-print){display:none!important}.pl-print .pl-page{padding-right:1.5mm;break-after:page;page-break-after:always;font-family:Arial,sans-serif;color:#000}.pl-print .pl-page:last-child{break-after:auto}}'}</style>
+      <style>{`${printCss('packing', 'pl-print')}@media screen{.pl-print{display:none}}@media print{@page{size:A4;margin:12mm}.pl-print .pl-page{padding-right:1.5mm;break-after:page;page-break-after:always;font-family:Arial,sans-serif;color:#000}.pl-print .pl-page:last-child{break-after:auto}}`}</style>
       {d.groups.map((g) => (
         <div key={g.key} className="pl-page">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8mm' }}>
@@ -136,7 +137,7 @@ export default function DispatchDialog({ doc, items, carrierLabel, onClose }) {
   const edi = useMemo(() => (d ? desadvEdifact(d) : null), [d]);
   const vehicle = doc.result?.summary?.vehicle ?? '';
 
-  const print = async () => { setPrinting(true); await new Promise((r) => setTimeout(r, 150)); window.print(); setPrinting(false); };
+  const print = async () => { setPrinting(true); await new Promise((r) => setTimeout(r, 150)); printOnly('packing'); setPrinting(false); };
   const csv = () => download(`colisage-${doc.code}.csv`, dispatchCsv(d, getCurrentLang() === 'en' ? 'en' : 'fr'), 'text/csv;charset=utf-8');
   const desadv = () => edi.files.forEach((f, i) => download(`desadv-${doc.code}${edi.files.length > 1 ? `-${i + 1}` : ''}.edi`, latin1Bytes(f.edi), 'application/edifact'));
   const goSettings = (page) => { onClose(); navigate(`/app/parametres/references/${page}`); };

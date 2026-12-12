@@ -14,6 +14,7 @@ import { gs1CheckDigit, maxSerial, validKey } from './gs1';
 import { ssccRefs, workspaceInput, applyDestination, applyArticle, addressBlock, missingForDestination } from './workspace';
 import WorkspacePicker from './WorkspacePicker';
 import { LabelView, PrintSheet } from './LabelView';
+import { printOnly } from '../../shared/print/printOnly';
 
 const BLUE = '#2563EB';
 const NEXT_KEY = 'al.sscc.next.';
@@ -181,7 +182,7 @@ export default function SsccLabel({ onBack, workspace = null }) {
     setDone({ next });
   };
 
-  const printLabels = async () => { if (await ensure()) setTimeout(() => window.print(), 150); };
+  const printLabels = async () => { if (await ensure()) setTimeout(() => printOnly('sscc'), 150); };
   const zpl = (ls = labels) => toZpl(ls, input, dpi);
   const zplFile = async () => { const ls = await ensure(); if (ls) download(zpl(ls), `etiquettes-sscc-${stamp}.zpl`, 'text/plain'); };
   const zplCopy = async () => { const ls = await ensure(); if (!ls) return; navigator.clipboard?.writeText(zpl(ls)); setCopied(true); setTimeout(() => setCopied(false), 1500); };

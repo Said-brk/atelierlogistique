@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FORMATS, X_MM } from './label';
 import { t } from '../../shared/i18n/core';
+import { printCss } from '../../shared/print/printOnly';
 
 // Encodeur de codes-barres (bwip-js), chargé à la demande : il ne pèse que sur cette page.
 let bwipPromise = null;
@@ -86,7 +87,7 @@ export function PrintSheet({ format, pages }) {
   const { w, h } = FORMATS[format];
   return createPortal(
     <div className="sscc-print" aria-hidden="true">
-      <style>{`@media screen{.sscc-print{display:none}}@media print{@page{size:${w}mm ${h}mm;margin:0}body>*:not(.sscc-print){display:none!important}.sscc-print .sscc-page{break-after:page;page-break-after:always}}`}</style>
+      <style>{`@media screen{.sscc-print{display:none}}${printCss('sscc', 'sscc-print')}@media print{@page{size:${w}mm ${h}mm;margin:0}.sscc-print .sscc-page{break-after:page;page-break-after:always}}`}</style>
       {pages.map((p) => <div key={p.key} className="sscc-page"><LabelView label={p.label} input={{ ...p.input, format }} /></div>)}
     </div>, document.body);
 }
