@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Loader2, Tag } from 'lucide-react';
 import { useEspace } from '../useEspace';
-import { searchPalletLabels } from '../data';
+import { searchPalletLabels, PAGE_SIZE } from '../data';
+import Pager from '../Pager';
 import { PageHeader, fmtDateTime } from '../ui';
 import { formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { t as tr, numLocale } from '../../shared/i18n/core';
@@ -13,16 +14,19 @@ import { t as tr, numLocale } from '../../shared/i18n/core';
 export default function SsccHistory() {
   const { org } = useEspace();
   const [q, setQ] = useState('');
-  const [list, setList] = useState(null);
+  const [page, setPage] = useState(0);
+  const [res, setRes] = useState(null);
   const [error, setError] = useState('');
+  const list = res?.rows ?? null;
 
+  useEffect(() => { setPage(0); }, [q]);
   useEffect(() => {
     let alive = true;
     const id = setTimeout(() => {
-      searchPalletLabels(org.id, q).then((l) => alive && (setList(l), setError(''))).catch((e) => alive && (setError(e.message), setList([])));
+      searchPalletLabels(org.id, q, { page }).then((r) => alive && (setRes(r), setError(''))).catch((e) => alive && (setError(e.message), setRes({ rows: [], total: 0 })));
     }, 250);
     return () => { alive = false; clearTimeout(id); };
-  }, [org.id, q]);
+  }, [org.id, q, page]);
 
   return (
     <>
@@ -63,6 +67,7 @@ export default function SsccHistory() {
                   ))}
                 </tbody>
               </table>
+              <Pager page={page} pageSize={PAGE_SIZE} total={res?.total ?? 0} onPage={setPage} />
             </div>
           )}
       </div>
