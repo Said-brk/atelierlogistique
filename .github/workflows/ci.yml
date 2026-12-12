@@ -1,0 +1,37 @@
+# Contrôle de chaque PR et de main : typage, tests, build complet (API + site + pré-rendu).
+# Une PR rouge ne doit pas être fusionnée. Les clés ci-dessous sont publiques (clé « publishable » Supabase),
+# aucune clé secrète n'est nécessaire ici.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    name: Typage, tests et build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: https://cwyvxvrtbiguyiafemwf.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_CHv3mK_uqfEeaKB-WnKGvQ_UWy0tm3k
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typage
+        run: npx tsc --noEmit -p .
+      - name: Tests
+        run: npx vitest run
+      - name: Build
+        run: npm run -s build
+      - name: Dépendances (production)
+        run: npm audit --omit=dev --audit-level=critical

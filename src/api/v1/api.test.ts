@@ -1,7 +1,7 @@
 // API v1 : parcours complet sur une base en mémoire (même contrat que Supabase).
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
-import { handle, type Db, type ApiRequest } from './handler';
+import { handle, RATE_LIMIT, type Db, type ApiRequest } from './handler';
 import type { ShipmentRow } from './present';
 
 const KEY = 'al_live_test0123456789';
@@ -33,6 +33,29 @@ const LINES = [
 ];
 
 describe('API v1', () => {
+  it('quota : 429 + Retry-After au-delà de la limite par minute ; compteur en panne = laisse passer', async () => {
+    const { db } = memoryDb();
+    let calls = RATE_LIMIT;
+    db.recentCalls = async () => calls;
+    const r = await handle(req('GET', '/shipments'), db);
+    expect(r.status).toBe(429);
+    expect(r.headers).toEqual({ 'Retry-After': '60' });
+    calls = RATE_LIMIT - 1;
+    expect((await handle(req('GET', '/shipments'), db)).status).toBe(200);
+    db.recentCalls = async () => { throw new Error('panne'); };
+    expect((await handle(req('GET', '/shipments'), db)).status).toBe(200);
+  });
+
+  it('erreur interne : message générique, sans le détail technique', async () => {
+    const { db } = memoryDb();
+    db.listShipments = async () => { throw new Error('relation "public.shipments" does not exist'); };
+    const err = console.error; console.error = () => {};
+    const r = await handle(req('GET', '/shipments'), db);
+    console.error = err;
+    expect(r.status).toBe(500);
+    expect(JSON.stringify(r.body)).not.toContain('relation');
+  });
+
   it('santé sans clé ; refus sans clé ou avec une clé révoquée', async () => {
     const { db, keys } = memoryDb();
     expect((await handle(req('GET', '/health', undefined, null), db)).status).toBe(200);
