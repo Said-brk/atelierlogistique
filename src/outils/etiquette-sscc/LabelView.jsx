@@ -35,6 +35,11 @@ export function LabelView({ label, input, onOverflow }) {
   const { w, h } = FORMATS[input.format];
   const k = input.format === 'A5' ? 1.15 : 1;
   const pt = (v) => `${v * k}pt`;
+  // Resserrement (niveaux 3 et 4, voir label.ts) : adresses sur une ligne, données sur 3 colonnes, expéditeur retiré.
+  const c = input.compact ?? 0;
+  const tight = c >= 3;
+  const from = c >= 4 ? '' : input.from;
+  const to = tight ? (input.to ?? '').split('\n').filter(Boolean).join(' · ') : input.to;
   // Contenu plus haut que l'étiquette : le code-barres SSCC (en bas) serait coupé à l'impression.
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -48,25 +53,25 @@ export function LabelView({ label, input, onOverflow }) {
   });
   return (
     <div ref={ref} className="sscc-label bg-white text-black flex flex-col" style={{ width: `${w}mm`, height: `${h}mm`, padding: '4mm 5mm', fontFamily: 'Arial, Helvetica, sans-serif', boxSizing: 'border-box', overflow: 'hidden' }}>
-      {(input.from || input.to) && (
-        <div style={{ borderBottom: '0.4mm solid #000', paddingBottom: '2mm', marginBottom: '2mm' }}>
-          {input.from && <div style={{ fontSize: pt(7), lineHeight: 1.15 }}><b>FROM</b> · {input.from.split('\n').join(' · ')}</div>}
-          {input.to && <div style={{ fontSize: pt(9), marginTop: '1mm', whiteSpace: 'pre-line', lineHeight: 1.1 }}><b style={{ fontSize: pt(7) }}>TO </b>{input.to}</div>}
+      {(from || to) && (
+        <div style={{ borderBottom: '0.4mm solid #000', paddingBottom: tight ? '1mm' : '2mm', marginBottom: tight ? '1mm' : '2mm' }}>
+          {from && <div style={{ fontSize: pt(tight ? 6 : 7), lineHeight: 1.15 }}><b>FROM</b> · {from.split('\n').join(' · ')}</div>}
+          {to && <div style={{ fontSize: pt(tight ? 8 : 9), marginTop: from ? '1mm' : 0, whiteSpace: 'pre-line', lineHeight: 1.1 }}><b style={{ fontSize: pt(7) }}>TO </b>{to}</div>}
         </div>
       )}
       <div style={{ fontSize: pt(7) }}>{label.gs1 ? 'SSCC' : t('ID INTERNE (non GS1)')}</div>
-      <div style={{ fontSize: pt(14), fontWeight: 700, letterSpacing: '0.3pt' }}>{label.idText}</div>
+      <div style={{ fontSize: pt(tight ? 12 : 14), fontWeight: 700, letterSpacing: '0.3pt' }}>{label.idText}</div>
       {label.fields.length > 0 && (
-        <div className="grid grid-cols-2" style={{ columnGap: '3mm', rowGap: '1mm', marginTop: '2mm' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${tight ? 3 : 2}, minmax(0, 1fr))`, columnGap: '3mm', rowGap: tight ? '0.5mm' : '1mm', marginTop: tight ? '1mm' : '2mm' }}>
           {label.fields.map((f) => (
-            <div key={f.title}><div style={{ fontSize: pt(6) }}>{f.title}</div><div style={{ fontSize: pt(10), fontWeight: 700 }}>{f.value}</div></div>
+            <div key={f.title} style={{ minWidth: 0 }}><div style={{ fontSize: pt(6) }}>{f.title}</div><div style={{ fontSize: pt(tight ? 9 : 10), fontWeight: 700, overflowWrap: 'anywhere' }}>{f.value}</div></div>
           ))}
         </div>
       )}
-      {input.description && <div style={{ fontSize: pt(8), marginTop: '1.5mm' }}>{input.description}</div>}
+      {input.description && c < 4 && <div style={{ fontSize: pt(8), marginTop: '1.5mm' }}>{input.description}</div>}
       <div className="flex-1" />
       {label.bars.map((b) => (
-        <div key={b.encode} style={{ marginTop: '2mm', textAlign: 'center' }}>
+        <div key={b.encode} style={{ marginTop: tight ? '1mm' : '2mm', textAlign: 'center' }}>
           <Barcode bcid={b.bcid} text={b.encode} />
           <div style={{ fontSize: pt(8), fontFamily: '"OCR-B", "Courier New", monospace', marginTop: '0.8mm' }}>{b.hri}</div>
         </div>

@@ -5,6 +5,8 @@ export type Mode = 'gs1' | 'existing' | 'internal';
 export type Format = 'A6' | 'A5';
 export const FORMATS: Record<Format, { w: number; h: number }> = { A6: { w: 105, h: 148 }, A5: { w: 148, h: 210 } };
 export const X_MM = 0.5; // dimension X : 0,495 à 1,016 mm pour l'étiquette logistique
+/** Dernier niveau de resserrement (voir LabelInput.compact) avant de déclarer l'étiquette trop pleine. */
+export const MAX_COMPACT = 4;
 
 export interface LabelInput {
   mode: Mode;
@@ -19,7 +21,8 @@ export interface LabelInput {
   shipBarcodes?: boolean;
   /**
    * Étiquette trop pleine (priorités de l'étiquette logistique GS1) : 1 = commande / GLN / code postal en clair
-   * seulement, 2 = + poids en clair. Le SSCC et le contenu (02, 37, 10, 15/17) restent toujours en code-barres.
+   * seulement, 2 = + poids en clair, 3 = texte resserré (adresses sur une ligne, données sur 3 colonnes),
+   * 4 = + expéditeur et désignation retirés. Le SSCC et le contenu (02, 37, 10, 15/17) restent toujours en code-barres.
    */
   compact?: number;
   format: Format; copies: number;
@@ -149,12 +152,13 @@ export function toZpl(labels: Label[], input: LabelInput, dpi: 203 | 300): strin
     const z: string[] = ['^XA', '^CI28', `^PW${mm(w)}`, `^LL${mm(h)}`, '^LH0,0'];
     let y = mm(5);
     const text = (s: string, size: number, x = mm(5)) => { z.push(`^FO${x},${y}^A0N,${mm(size * big)},${mm(size * big)}^FB${mm(w - 10)},3,0,L^FD${zplText(s)}^FS`); };
-    if (input.from) { text(`FROM: ${input.from.replace(/\n/g, ', ')}`, 2.6); y += mm(7 * big); }
+    const c = input.compact ?? 0;
+    if (input.from && c < 4) { text(`FROM: ${input.from.replace(/\n/g, ', ')}`, 2.6); y += mm(7 * big); }
     if (input.to) { text(`TO: ${input.to.replace(/\n/g, ', ')}`, 3.4); y += mm(10 * big); }
     z.push(`^FO${mm(5)},${y}^GB${mm(w - 10)},2,2^FS`); y += mm(3);
     text(`${l.gs1 ? 'SSCC' : 'ID'}: ${l.idText}`, 4); y += mm(6.5 * big);
     for (const f of l.fields) { text(`${f.title}: ${f.value}`, 3); y += mm(4.6 * big); }
-    if (input.description) { text(input.description, 3); y += mm(4.6 * big); }
+    if (input.description && c < 4) { text(input.description, 3); y += mm(4.6 * big); }
     // Codes-barres en partant du bas : le dernier (SSCC) tout en bas.
     let yb = mm(h - 5);
     for (const b of [...l.bars].reverse()) {

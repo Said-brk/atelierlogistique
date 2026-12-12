@@ -12,7 +12,7 @@ import { palletLabelsOf, assignPalletLabels, markPalletLabelsPrinted, getSsccCou
 import { Btn } from '../ui';
 import { ssccRefs, workspaceInput, addressBlock } from '../../outils/etiquette-sscc/workspace';
 import { palletInput, planAssignments, palletSignature } from '../../outils/etiquette-sscc/pallets';
-import { buildLabels, toZpl } from '../../outils/etiquette-sscc/label';
+import { buildLabels, toZpl, MAX_COMPACT } from '../../outils/etiquette-sscc/label';
 import { makeSscc, formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { LabelView, PrintSheet } from '../../outils/etiquette-sscc/LabelView';
 import { imperial } from '../../shared/units/units';
@@ -22,11 +22,26 @@ const WARN = {
   destUnknown: () => tr('destination absente des paramètres : adresse et GLN non repris'),
   batchMissing: (ref) => tr('n° de lot manquant : {r}', { r: ref }),
   dateMissing: (ref) => tr('DLC / DDM manquante : {r}', { r: ref }),
-  shipText: () => tr('place insuffisante : commande, GLN et code postal en clair'),
-  weightText: () => tr('place insuffisante : poids en clair'),
+  compact: () => tr('mise en page resserrée pour tenir sur l’étiquette (SSCC et contenu toujours en code-barres)'),
   severalLots: () => tr('plusieurs lots ou dates sur la palette : non imprimés en code-barres'),
   orderMissing: () => tr('n° de commande exigé par ce client : renseignez-le dans l’en-tête (Réf. WMS / ERP)'),
 };
+const StateBadge = ({ stored }) => (
+  <span className={`ml-1.5 text-[10px] rounded px-1 py-0.5 font-sans ${stored ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>{stored ? tr('attribué') : tr('nouveau')}</span>
+);
+const RowContent = ({ r }) => (r.input.gtin
+  ? <span className="font-jetbrains break-words">{r.input.gtin} × {r.input.units}{r.input.batch ? ` · ${tr('lot')} ${r.input.batch}` : ''}{r.input.date ? ` · ${r.input.dateKind === '15' ? tr('DDM') : tr('DLC')} ${r.input.date}` : ''}</span>
+  : <span>{r.input.description}</span>);
+/** Alertes d'une palette : bloquantes en rouge, mises en page dégradées en orange. */
+function RowNotes({ r, tooTall, format }) {
+  const list = [...r.warnings, ...r.errors.map((e) => `err:${e}`), ...(tooTall ? ['tooTall'] : [])];
+  return list.map((w) => {
+    const red = w === 'orderMissing' || w.startsWith('err:') || w === 'tooTall';
+    const text = w === 'tooTall' ? (format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : raccourcissez l’adresse du client ou la désignation'))
+      : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w.split(':')[0]]?.(w.split(':').slice(1).join(':')) ?? w;
+    return <div key={w} className={`flex items-start gap-1 mt-0.5 ${red ? 'text-red-700' : 'text-amber-700'}`}><AlertTriangle size={11} className="mt-0.5 shrink-0" /><span>{text}</span></div>;
+  });
+}
 const inputCls = 'w-full px-2.5 py-2 bg-white border border-slate-200 rounded-md text-sm outline-none focus:border-blue-400';
 
 export default function PalletLabelsDialog({ doc, items, onClose }) {
@@ -43,10 +58,10 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
   const [busy, setBusy] = useState('');
   const [printed, setPrinted] = useState(false);
   const [overflow, setOverflow] = useState({});
-  // Étiquette trop pleine : livraison (1) puis poids (2) passent en clair avant toute alerte (priorités GS1).
+  // Étiquette trop pleine : livraison (1), poids (2) en clair, puis texte resserré (3, 4) avant toute alerte (priorités GS1).
   const [levels, setLevels] = useState({});
   const onOverflow = (id, over) => {
-    if (over && (levels[id] ?? 0) < 2) { setLevels((l) => ({ ...l, [id]: (l[id] ?? 0) + 1 })); return; }
+    if (over && (levels[id] ?? 0) < MAX_COMPACT) { setLevels((l) => ({ ...l, [id]: (l[id] ?? 0) + 1 })); return; }
     setOverflow((o) => (!!o[id] === over ? o : { ...o, [id]: over }));
   };
   const [opts, setOpts] = useState(() => ({
@@ -76,8 +91,8 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
       const { input, dest, warnings } = palletInput(p, sscc, refs, { base, order: doc.external_id ?? '', lines: doc.input?.rows ?? [], siteCountry: site?.country });
       if (dest?.orderRequired && !input.order.trim()) warnings.push('orderMissing');
       input.compact = levels[p.id] ?? 0;
-      if (input.compact >= 1 && input.shipBarcodes) warnings.push('shipText');
-      if (input.compact >= 2) warnings.push('weightText');
+      // Une seule mention, quel que soit le niveau de resserrement (détail dans l'aperçu).
+      if (input.compact >= 2 || (input.compact >= 1 && input.shipBarcodes)) warnings.push('compact');
       const built = sscc ? buildLabels(input) : { labels: [], errors: [] };
       const copies = dest?.copies ?? refs.settings.copies;
       return { p, stored: s ?? null, sscc, input, label: built.labels[0] ?? null, errors: built.errors, warnings, copies };
@@ -178,7 +193,8 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                   {tr('Le plan a changé depuis la dernière impression : {n} SSCC seront annulés et remplacés. Retirez les anciennes étiquettes des palettes concernées.', { n: plan.cancel.length })}
                 </div>
               )}
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
+              {/* Écran large : tableau ; mobile : une carte par palette. */}
+              <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-xs text-slate-500"><tr>
                     <th className="text-left font-medium px-3 py-2">{tr('Palette')}</th><th className="text-left font-medium px-3 py-2">SSCC</th>
@@ -188,17 +204,10 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.p.id} className="border-t border-slate-100 align-top" data-testid="pl-row">
-                        <td className="px-3 py-2 font-jetbrains text-xs">{r.p.id}</td>
-                        <td className="px-3 py-2 font-jetbrains text-xs whitespace-nowrap">{r.sscc ? formatSscc(r.sscc, prefix.length || 7) : '—'}
-                          <span className={`ml-1.5 text-[10px] rounded px-1 py-0.5 ${r.stored ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>{r.stored ? tr('attribué') : tr('nouveau')}</span></td>
+                        <td className="px-3 py-2 font-jetbrains text-xs whitespace-nowrap">{r.p.id}</td>
+                        <td className="px-3 py-2 font-jetbrains text-xs whitespace-nowrap">{r.sscc ? formatSscc(r.sscc, prefix.length || 7) : '—'}<StateBadge stored={r.stored} /></td>
                         <td className="px-3 py-2">{r.p.destination || '—'}</td>
-                        <td className="px-3 py-2 text-xs text-slate-600">
-                          {r.input.gtin ? <span className="font-jetbrains">{r.input.gtin} × {r.input.units}{r.input.batch ? ` · ${tr('lot')} ${r.input.batch}` : ''}{r.input.date ? ` · ${r.input.dateKind === '15' ? tr('DDM') : tr('DLC')} ${r.input.date}` : ''}</span> : r.input.description}
-                          {[...r.warnings, ...r.errors.map((e) => `err:${e}`), ...(overflow[r.p.id] ? ['tooTall'] : [])].map((w) => (
-                            <div key={w} className={`flex items-center gap-1 ${w === 'orderMissing' || w.startsWith('err:') || w === 'tooTall' ? 'text-red-700' : 'text-amber-700'}`}><AlertTriangle size={11} />
-                              {w === 'tooTall' ? (opts.format === 'A6' ? tr('trop d’informations pour ce format : choisissez A5') : tr('trop d’informations même en A5 : raccourcissez l’adresse du client')) : w.startsWith('err:') ? tr('donnée invalide : {f}', { f: w.slice(4) }) : WARN[w.split(':')[0]]?.(w.split(':').slice(1).join(':')) ?? w}</div>
-                          ))}
-                        </td>
+                        <td className="px-3 py-2 text-xs text-slate-600"><RowContent r={r} /><RowNotes r={r} tooTall={overflow[r.p.id]} format={opts.format} /></td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">{r.input.weight} {r.input.weightUnit}</td>
                         <td className="px-3 py-2 text-right">{r.copies}</td>
                       </tr>
@@ -206,6 +215,18 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                   </tbody>
                 </table>
               </div>
+              <ul className="sm:hidden space-y-2" data-testid="pl-cards">
+                {rows.map((r) => (
+                  <li key={r.p.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-jetbrains text-xs text-slate-700">{r.p.id}</span>
+                      <span className="text-xs text-slate-500">{r.p.destination || '—'} · {r.input.weight} {r.input.weightUnit} · {tr('{n} ex.', { n: r.copies })}</span>
+                    </div>
+                    <div className="mt-1 font-jetbrains text-xs">{r.sscc ? formatSscc(r.sscc, prefix.length || 7) : '—'}<StateBadge stored={r.stored} /></div>
+                    <div className="mt-1 text-xs text-slate-600"><RowContent r={r} /><RowNotes r={r} tooTall={overflow[r.p.id]} format={opts.format} /></div>
+                  </li>
+                ))}
+              </ul>
               {/* Aperçu de toutes les étiquettes (et contrôle : rien ne dépasse du format). */}
               <div className="flex flex-wrap gap-3">
                 {rows.filter((r) => r.label).slice(0, 60).map((r) => (
