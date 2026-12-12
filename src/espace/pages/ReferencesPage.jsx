@@ -188,6 +188,9 @@ const AGENCY_FIELDS = [
   { key: 'dateKind', label: N_('Date imposée'), type: 'select', optional: true, options: DATE_OPTIONS },
   { key: 'orderRequired', label: N_('N° de commande obligatoire sur l’étiquette (AI 400)'), type: 'bool' },
   { key: 'shipBarcodes', label: N_('Exige commande, GLN et code postal en codes-barres (AI 400, 410, 420)'), type: 'bool' },
+  { key: 'desadv', label: N_('Avis d’expédition (DESADV)'), type: 'heading' },
+  { key: 'buyerGln', label: N_('GLN du commandeur'), type: 'text', optional: true, digits: 13, check: glnCheck, hint: N_('Centrale ou enseigne qui passe la commande (NAD+BY). Vide = GLN du lieu de livraison.') },
+  { key: 'ediGln', label: N_('GLN destinataire du message EDI'), type: 'text', optional: true, digits: 13, check: glnCheck, hint: N_('Adresse EDI qui reçoit le DESADV (UNB), si différente du commandeur.') },
   { key: 'active', label: N_('Proposée dans les listes de destinations'), type: 'bool' },
 ];
 

@@ -569,6 +569,31 @@ export async function searchPalletLabels(orgId, query = '', limit = 200) {
   return data ?? [];
 }
 
+/**
+ * Expédition d'un chargement (liste de colisage, DESADV) : palettisations reliées au chargement et aux
+ * chargements regroupés dedans, avec leurs palettes calculées, et les SSCC actifs de ces palettes.
+ */
+export async function shipmentDispatchData(shipment) {
+  const sb = await getSupabase();
+  const { data: merged, error: e0 } = await sb.from('shipments').select('id').eq('org_id', shipment.org_id).eq('merged_into', shipment.code);
+  if (e0 && !/merged_into/.test(e0.message)) fail(e0);
+  const ids = [shipment.id, ...(merged ?? []).map((m) => m.id)];
+  const { data: pzs, error } = await sb.from('palletizations').select('id, code, label, external_id, input, result').in('shipment_id', ids).order('created_at');
+  fail(error);
+  const palletizations = (pzs ?? []).map((p) => ({
+    id: p.id, code: p.code, label: p.label, external_id: p.external_id, rows: p.input?.rows ?? [], pallets: p.result?.plan?.base?.pallets ?? [],
+    specs: (p.result?.plan?.base?.specs ?? []).map((x) => ({ id: x.id, label: x.label })),
+  }));
+  let labels = [];
+  if (palletizations.length) {
+    const { data, error: e1 } = await sb.from('pallet_labels').select('palletization_id, pallet_ref, sscc, status, gross_weight')
+      .in('palletization_id', palletizations.map((p) => p.id)).eq('status', 'active');
+    if (!missingLabels(e1)) fail(e1);
+    labels = data ?? [];
+  }
+  return { palletizations, labels };
+}
+
 // ---------------------------------------------------------------- Regroupement de chargements
 /** Statuts regroupables : pas encore au quai ni annulés. */
 export const CONSOLIDABLE = ['new', 'in_progress', 'validated'];

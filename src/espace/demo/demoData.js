@@ -1,7 +1,8 @@
 // Données de démonstration d'une nouvelle entreprise (choix « Avec données de démonstration » à la création).
 // Ajoute aux tables standard (véhicules, palettes, arrimage, créées par la base) :
 //   zones, tournées, agences (adresse, GLN), sites d’expédition, articles (GTIN), réglage SSCC, 2 transporteurs (messagerie avec grille zones × tranches, affrètement au forfait),
-//   2 chargements calculés (tournée multi-arrêts, flotte) et 2 palettisations calculées.
+//   2 chargements calculés (tournée multi-arrêts, flotte), 2 palettisations calculées, et une expédition prête :
+//   palettes de la 1re palettisation dans un chargement, étiquetées SSCC (liste de colisage et DESADV).
 // Les plans sont calculés ici avec les mêmes moteurs que l'écran et l'API : ils s'ouvrent prêts à l'emploi.
 // Chargé à la demande (import dynamique) : rien dans le paquet principal.
 
@@ -12,7 +13,9 @@ import { computePlan } from '../../api/v1/compute';
 import { quote, factsOf, routeOf, vehicleSizesOf } from '../../shared/carriers/pricing';
 import { palletizeMulti } from '../../outils/palettisation/engine/palletize';
 import { rowsToDefinitions } from '../../outils/optimiseur-chargement/uiHelpers';
-import { gs1CheckDigit } from '../../outils/etiquette-sscc/gs1';
+import { gs1CheckDigit, makeSscc } from '../../outils/etiquette-sscc/gs1';
+import { palletsToLoadRecords } from '../../outils/palettisation/engine/toLoad';
+import { palletSignature } from '../../outils/etiquette-sscc/pallets';
 
 /** Préfixe GS1 de démonstration (exemple officiel GS1 France) : à remplacer par le vrai avant d'imprimer. */
 export const DEMO_GS1_PREFIX = '3012345';
@@ -251,7 +254,48 @@ export async function seedDemoData(orgId, lang = 'fr') {
     fail(error);
     n += 1;
   }
+  n += await seedDemoDispatch(orgId, lang).catch(() => 0);
   return n;
+}
+
+/** Libellé du chargement d'exemple « expédition » (liste de colisage, DESADV). */
+export const demoDispatchLabel = (lang = 'fr') => T(lang, 'DÉMO · Livraison magasins : palettes SSCC, liste de colisage', 'DEMO · Store delivery: SSCC pallets, packing list');
+
+/**
+ * Expédition d'exemple : les palettes de la palettisation « Préparation magasins » sont mises dans un chargement
+ * et reçoivent leurs SSCC (préfixe de démonstration). Ne fait rien si elle existe déjà ou si les tables SSCC
+ * manquent (le chargement est alors créé sans SSCC). Renvoie le nombre d'éléments créés.
+ */
+export async function seedDemoDispatch(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const label = demoDispatchLabel(lang);
+  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).in('label', [demoDispatchLabel('fr'), demoDispatchLabel('en')]).limit(1);
+  if (done?.length) return 0;
+  const src = demoPalletizations(lang).find((x) => x.externalId);
+  const { data: pz } = await sb.from('palletizations').select('id, code, shipment_id, result').eq('org_id', orgId).eq('label', src.label).maybeSingle();
+  const base = pz?.result?.plan?.base;
+  if (!pz || pz.shipment_id || !base?.pallets?.length) return 0;
+  const { palletRows } = await import('../data');
+  const rows = palletRows(pz.code, palletsToLoadRecords(base.pallets, base.specs, 'AUTO'));
+  const { data: ship, error } = await sb.from('shipments')
+    .insert({ org_id: orgId, label, source: 'web', status: 'new', input: { rows }, departure_at: dayPlus(1), tour: 'NORD', carrier: 'DEMO-MESS' })
+    .select('id').single();
+  fail(error);
+  const { error: e1 } = await sb.from('palletizations').update({ shipment_id: ship.id }).eq('id', pz.id);
+  fail(e1);
+  // SSCC des palettes (compteur partagé, préfixe de démonstration) : au mieux.
+  try {
+    const { data: first, error: e2 } = await sb.rpc('reserve_sscc_serials', { p_org: orgId, p_prefix: DEMO_GS1_PREFIX, p_count: base.pallets.length, p_min: 1 });
+    fail(e2);
+    const labels = base.pallets.map((p, i) => ({
+      org_id: orgId, status: 'active', print_count: 0, sscc: makeSscc(0, DEMO_GS1_PREFIX, Number(first) + i),
+      palletization_id: pz.id, palletization_code: pz.code, pallet_ref: p.id, signature: palletSignature(p), destination: p.destination ?? null,
+      contents: p.contents.map((c) => ({ reference: c.reference, quantity: c.quantity })), gross_weight: Math.round(p.totalWeight * 10) / 10,
+    }));
+    const { error: e3 } = await sb.from('pallet_labels').insert(labels);
+    fail(e3);
+  } catch { /* tables SSCC absentes : expédition sans SSCC */ }
+  return 1;
 }
 
 const DEMO_LABEL = /^(DÉMO|DEMO) · /;
@@ -270,6 +314,14 @@ export async function demoStatus(orgId) {
     // Exemples SSCC absents ou incomplets (le dernier article d'exemple ajouté sert de repère).
     const { data: s } = await sb.from('reference_items').select('code, data').eq('org_id', orgId).eq('kind', 'article').eq('code', 'HUILE-6').limit(1);
     ssccMissing = !(s?.length) || s[0].data?.length == null;
+    // Expédition d'exemple (liste de colisage, DESADV) absente : seulement si la palettisation source existe encore.
+    if (!ssccMissing) {
+      const [{ data: d }, { data: src }] = await Promise.all([
+        sb.from('shipments').select('id').eq('org_id', orgId).in('label', [demoDispatchLabel('fr'), demoDispatchLabel('en')]).limit(1),
+        sb.from('palletizations').select('id').eq('org_id', orgId).is('shipment_id', null).in('label', demoPalletizations('fr').concat(demoPalletizations('en')).filter((x) => x.externalId).map((x) => x.label)).limit(1),
+      ]);
+      ssccMissing = !(d?.length) && !!src?.length;
+    }
   }
   return { present, empty: !count, ssccMissing };
 }
@@ -310,6 +362,7 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
     const { error: e } = await sb.from('reference_items').update({ data }).eq('id', cur.id);
     fail(e); n += 1;
   }
+  n += await seedDemoDispatch(orgId, lang).catch(() => 0);
   return n;
 }
 

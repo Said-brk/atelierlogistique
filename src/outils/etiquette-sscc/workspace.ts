@@ -15,7 +15,11 @@ export interface SsccSettings {
   format: Format; copies: number; dateKind: '15' | '17'; shipBarcodes: boolean;
 }
 export interface Party { code: string; label: string; address: string; postalCode: string; city: string; country: string; gln: string }
-export interface Destination extends Party { format: Format | ''; copies: number | null; dateKind: '15' | '17' | ''; orderRequired: boolean; shipBarcodes: boolean }
+export interface Destination extends Party {
+  format: Format | ''; copies: number | null; dateKind: '15' | '17' | ''; orderRequired: boolean; shipBarcodes: boolean;
+  buyerGln?: string;  // DESADV : commandeur (NAD+BY) ; vide = GLN du lieu de livraison
+  ediGln?: string;    // DESADV : destinataire du message EDI (UNB) ; vide = commandeur
+}
 /** Fiche article : ce qui ne change pas d'une palette à l'autre. Lot et date sont saisis par ligne de colis. */
 export interface Article { code: string; label: string; gtin: string; unitWeight: number | null; dateKind: '15' | '17' | ''; batch: boolean }
 export interface Site extends Party { isDefault: boolean }
@@ -53,6 +57,7 @@ export function ssccRefs(items: Item[] | null | undefined): SsccRefs {
   const sites = by('site').map((i) => ({ ...party(i), isDefault: !!i.data?.isDefault }));
   const destinations = by('agency').map((i) => ({
     ...party(i), format: fmt(i.data?.format), copies: num(i.data?.copies), dateKind: dk(i.data?.dateKind), orderRequired: !!i.data?.orderRequired, shipBarcodes: !!i.data?.shipBarcodes,
+    buyerGln: s(i.data?.buyerGln), ediGln: s(i.data?.ediGln),
   }));
   const articles = by('article').map((i) => ({
     code: i.code, label: i.label, gtin: s(i.data?.gtin).replace(/\s/g, ''),
