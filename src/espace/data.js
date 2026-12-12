@@ -710,6 +710,28 @@ export async function mergedCount(orgId, code) {
   return count ?? 0;
 }
 
+// ---------------------------------------------------------------- Tableau de bord
+/**
+ * Données des indicateurs depuis le 1er jour du mois `fromMonth` (AAAA-MM) : chargements (résumé du plan, coûts,
+ * regroupements), palettisations (palettes préparées) et étiquettes SSCC. Tables absentes : listes vides.
+ */
+export async function dashboardData(orgId, fromMonth) {
+  const sb = await getSupabase();
+  const from = `${fromMonth}-01T00:00:00Z`;
+  const base = `id, code, status, departure_at, created_at, carrier_cost, invoiced_amount, ${SUMMARY}`;
+  const ships = (fields) => sb.from('shipments').select(fields).eq('org_id', orgId)
+    .or(`departure_at.gte.${from},and(departure_at.is.null,created_at.gte.${from})`).limit(3000);
+  let r = await ships(`${base}, merged_into`);
+  if (r.error && /merged_into|invoiced_amount/.test(r.error.message)) r = await ships(`id, code, status, departure_at, created_at, carrier_cost, ${SUMMARY}`);
+  fail(r.error);
+  const [pz, labels] = await Promise.all([
+    sb.from('palletizations').select(`created_at, ${SUMMARY}`).eq('org_id', orgId).gte('created_at', from).limit(3000),
+    sb.from('pallet_labels').select('created_at, status').eq('org_id', orgId).gte('created_at', from).limit(10000),
+  ]);
+  fail(pz.error);
+  return { shipments: r.data ?? [], palletizations: pz.data ?? [], labels: missingLabels(labels.error) ? [] : (fail(labels.error), labels.data ?? []) };
+}
+
 // ---------------------------------------------------------------- Contrôle transport
 const CONTROL_FIELDS = `id, code, label, external_id, status, departure_at, created_at, tour, carrier, carrier_cost, carrier_quote,
   invoiced_amount, invoiced_qty, invoice_ref, invoiced_on, ${SUMMARY}`;

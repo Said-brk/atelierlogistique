@@ -53,8 +53,8 @@ function DemoDataCard({ org }) {
             {busy ? <Loader2 size={15} className="animate-spin" /> : null} {t('Retirer les données de démonstration')}</Btn>
           {st.ssccMissing && (
             <div className="pt-2 border-t border-slate-100 space-y-1.5">
-              <p className="text-sm text-slate-600">{t('Nouveau : sites d’expédition, articles (GTIN) et adresses / GLN des agences d’exemple pour les étiquettes SSCC.')}</p>
-              <Btn variant="ghost" disabled={busy} onClick={() => run((m) => m.completeDemoSscc(org.id, t.lang), t('Exemples SSCC ajoutés.'))}>{t('Ajouter les exemples SSCC')}</Btn>
+              <p className="text-sm text-slate-600">{t('Nouveaux exemples : historique de 6 mois pour le tableau de bord, sites, articles (GTIN) et GLN pour les étiquettes SSCC, expédition avec liste de colisage.')}</p>
+              <Btn variant="ghost" disabled={busy} onClick={() => run((m) => m.completeDemoSscc(org.id, t.lang), t('Exemples ajoutés.'))}>{t('Ajouter les nouveaux exemples')}</Btn>
             </div>
           )}
         </>
