@@ -989,6 +989,9 @@ const en: Record<string, string> = {
   "{r} : plusieurs lots sur la ligne, répartition par palette inconnue (cochez « Palettes complètes par lot » dans la palettisation).": "{r}: several lots on the line, split per pallet unknown (tick “Full pallets per lot” in the palletization).",
   "à étiqueter": "to be labeled",
   "— aucun site": "— no site",
+  "mise en page resserrée pour tenir sur l’étiquette (SSCC et contenu toujours en code-barres)": "condensed layout to fit the label (SSCC and contents still barcoded)",
+  "trop d’informations même en A5 : raccourcissez l’adresse du client ou la désignation": "too much information even on A5: shorten the customer address or the description",
+  "{n} ex.": "{n} copies",
 };
 
 export default en;
