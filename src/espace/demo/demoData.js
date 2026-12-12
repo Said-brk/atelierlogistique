@@ -255,7 +255,68 @@ export async function seedDemoData(orgId, lang = 'fr') {
     n += 1;
   }
   n += await seedDemoDispatch(orgId, lang).catch(() => 0);
+  n += await seedDemoHistory(orgId, lang).catch(() => 0);
   return n;
+}
+
+/** Préfixe des chargements d'historique d'exemple (tableau de bord). */
+export const demoHistoryTag = (lang = 'fr') => T(lang, 'DÉMO · Historique', 'DEMO · History');
+
+/**
+ * Historique d'exemple pour le tableau de bord : 5 mois passés de chargements partis (copies des chargements
+ * d'exemple, coûts et remplissages variés, la plupart facturés, quelques surfacturations) et un regroupement
+ * le mois dernier (2 chargements d'origine regroupés, économie visible). Ne fait rien s'il existe déjà.
+ */
+export async function seedDemoHistory(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const tags = [demoHistoryTag('fr'), demoHistoryTag('en')];
+  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).or(tags.map((x) => `label.like.${x}*`).join(',')).limit(1);
+  if (done?.length) return 0;
+  const labels = demoShipments('fr').concat(demoShipments('en')).map((x) => x.label);
+  const { data: src } = await sb.from('shipments').select('input, result, carrier, carrier_cost, carrier_quote, tour').eq('org_id', orgId).in('label', labels).not('result', 'is', null).limit(2);
+  if (!src?.length) return 0;
+  const now = new Date();
+  const dayOf = (monthsAgo, d) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, d, 6)).toISOString();
+  const tag = demoHistoryTag(lang);
+  const rows = [];
+  [3, 2, 4, 3, 2].forEach((perMonth, i) => {
+    const k = i + 1;
+    for (let j = 0; j < perMonth; j++) {
+      const b = src[j % src.length];
+      const factor = 0.85 + ((k * 7 + j * 3) % 10) / 30;
+      const cost = b.carrier_cost != null ? Math.round(Number(b.carrier_cost) * factor * 100) / 100 : null;
+      const fill = Math.min(0.97, (b.result.summary?.fill ?? 0.6) * (0.88 + ((k + j) % 5) / 20));
+      const over = (k + j) % 4 === 0 ? 1.07 : 1 + ((k + j) % 3) / 100;
+      const departure = dayOf(k, 3 + j * 6);
+      rows.push({
+        org_id: orgId, label: `${tag} ${String(k)}.${j + 1}`, source: 'web', status: 'loaded', input: b.input,
+        result: { ...b.result, summary: { ...b.result.summary, fill } }, departure_at: departure, created_at: departure, updated_at: departure,
+        tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
+        ...(cost != null && !(k === 1 && j === perMonth - 1) ? { invoiced_amount: Math.round(cost * over * 100) / 100, invoice_ref: `FAC-DEMO-${k}${j + 1}` } : {}),
+      });
+    }
+  });
+  const { error } = await sb.from('shipments').insert(rows);
+  fail(error);
+  // Regroupement du mois dernier : 2 chargements d'origine → 1 (au mieux : colonne merged_into requise).
+  try {
+    const b = src[0];
+    const cost = b.carrier_cost != null ? Number(b.carrier_cost) : null;
+    const departure = dayOf(1, 20);
+    const { data: target, error: e1 } = await sb.from('shipments').insert({
+      org_id: orgId, label: `${tag} · ${T(lang, 'regroupement', 'consolidation')}`, source: 'web', status: 'loaded', input: b.input, result: b.result,
+      departure_at: departure, created_at: departure, updated_at: departure, tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
+    }).select('code').single();
+    fail(e1);
+    const part = (x, f) => ({
+      org_id: orgId, label: `${tag} · ${T(lang, 'regroupé', 'consolidated')} ${x}`, source: 'web', status: 'cancelled', input: b.input,
+      result: { ...b.result, summary: { ...b.result.summary, fill: (b.result.summary?.fill ?? 0.6) * f } }, departure_at: departure, created_at: departure, updated_at: departure,
+      tour: b.tour, carrier: b.carrier, carrier_cost: cost != null ? Math.round(cost * (0.55 + f / 4) * 100) / 100 : null, merged_into: target.code,
+    });
+    const { error: e2 } = await sb.from('shipments').insert([part('A', 0.5), part('B', 0.45)]);
+    fail(e2);
+  } catch { /* regroupement indisponible sur cette base */ }
+  return rows.length;
 }
 
 /** Libellé du chargement d'exemple « expédition » (liste de colisage, DESADV). */
@@ -322,6 +383,12 @@ export async function demoStatus(orgId) {
       ]);
       ssccMissing = !(d?.length) && !!src?.length;
     }
+    // Historique du tableau de bord absent.
+    if (!ssccMissing) {
+      const { data: h } = await sb.from('shipments').select('id').eq('org_id', orgId)
+        .or([demoHistoryTag('fr'), demoHistoryTag('en')].map((x) => `label.like.${x}*`).join(',')).limit(1);
+      ssccMissing = !(h?.length);
+    }
   }
   return { present, empty: !count, ssccMissing };
 }
@@ -363,6 +430,7 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
     fail(e); n += 1;
   }
   n += await seedDemoDispatch(orgId, lang).catch(() => 0);
+  n += await seedDemoHistory(orgId, lang).catch(() => 0);
   return n;
 }
 
