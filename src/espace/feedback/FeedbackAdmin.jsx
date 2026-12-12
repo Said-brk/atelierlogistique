@@ -7,6 +7,7 @@ import { useT, useLang } from '../../shared/i18n/I18nProvider.jsx';
 import { PageHeader, Btn, fmtDate } from '../ui';
 import { QUESTIONS, QUESTION, optionLabel, npsScore } from './questions';
 import { adminUsersOverview } from './feedbackData';
+import ClientErrors from './ClientErrors';
 
 const BLUE = '#2563EB';
 const isActive = (r) => Number(r.computed) > 0 || Number(r.palletizations) > 0 || Number(r.invoices) > 0;
@@ -148,6 +149,8 @@ export default function FeedbackAdmin({ allowed }) {
           </table>
         </div>
       </div>
+
+      <ClientErrors />
     </div>
   );
 }

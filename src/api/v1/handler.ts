@@ -20,6 +20,8 @@ export interface Db {
   keyByHash(hash: string): Promise<ApiKey | null>;
   touchKey(id: string): Promise<void>;
   logUsage(e: { org_id: string; api_key_id: string; endpoint: string; http_status: number; items: number; duration_ms: number }): Promise<void>;
+  /** Appels de la clé depuis une date (quota) ; facultatif : sans, pas de quota. */
+  recentCalls?(keyId: string, sinceIso: string): Promise<number>;
   findShipment(orgId: string, ref: string): Promise<ShipmentRow | null>;
   insertShipment(row: Record<string, unknown>): Promise<ShipmentRow>;
   updateShipment(id: string, patch: Record<string, unknown>): Promise<ShipmentRow>;
@@ -54,7 +56,10 @@ async function carrierCostOf(db: Db, org: string, carrier: string | null | undef
 }
 
 export interface ApiRequest { method: string; path: string; query: URLSearchParams; headers: Record<string, string | undefined>; body: unknown }
-export interface ApiResponse { status: number; body: unknown }
+export interface ApiResponse { status: number; body: unknown; headers?: Record<string, string> }
+
+/** Quota par clé d'API : appels par minute glissante. */
+export const RATE_LIMIT = 120;
 
 const STATUSES = ['new', 'in_progress', 'validated', 'sent', 'partially_loaded', 'loaded', 'cancelled'];
 const err = (status: number, code: string, message: string, details?: unknown): ApiResponse => ({ status, body: { error: { code, message, ...(details ? { details } : {}) } } });
@@ -83,6 +88,14 @@ export async function handle(req: ApiRequest, db: Db, site = 'https://atelierlog
   const k = await db.keyByHash(await sha256Hex(key));
   if (!k || k.revoked_at) return err(401, 'unauthorized', 'Clé d’API invalide ou révoquée.');
   const org = k.org_id;
+
+  // Quota par clé (minute glissante). Compteur indisponible : on laisse passer plutôt que bloquer un client.
+  if (db.recentCalls) {
+    const n = await db.recentCalls(k.id, new Date(t0 - 60_000).toISOString()).catch(() => 0);
+    if (n >= RATE_LIMIT) {
+      return { ...err(429, 'rate_limited', `Quota dépassé : ${RATE_LIMIT} appels par minute et par clé. Réessayez dans une minute.`), headers: { 'Retry-After': '60' } };
+    }
+  }
 
   let res: ApiResponse;
   let items = 0;
@@ -140,7 +153,9 @@ export async function handle(req: ApiRequest, db: Db, site = 'https://atelierlog
       } else res = err(405, 'method_not_allowed', `${req.method} non pris en charge sur cette route.`);
     } else res = err(405, 'method_not_allowed', `${req.method} non pris en charge sur cette route.`);
   } catch (e) {
-    res = err(500, 'server_error', 'Erreur interne. Réessayez ; si elle persiste : contact@atelierlogistique.com.', { message: (e as Error).message });
+    // Le détail reste dans les journaux du serveur : il peut révéler la structure de la base.
+    console.error('[api v1]', req.method, path, (e as Error)?.message);
+    res = err(500, 'server_error', 'Erreur interne. Réessayez ; si elle persiste : contact@atelierlogistique.com.');
   }
 
   // Suivi de consommation (n'empêche jamais la réponse).

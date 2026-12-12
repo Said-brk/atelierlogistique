@@ -154,6 +154,15 @@
   "functions": {
     "api/v1.js": {
       "maxDuration": 60
+    },
+    "api/cron.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "45 3 * * *"
+    }
+  ]
 }

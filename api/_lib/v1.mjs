@@ -2235,6 +2235,7 @@ async function carrierCostOf(db, org, carrier, tour, result, rows, departure) {
   const q = { carrier: c.code, label: c.label, ...quote(f, c.data) };
   return { carrier_cost: "error" in q ? null : q.amount, carrier_quote: q };
 }
+var RATE_LIMIT = 120;
 var STATUSES = ["new", "in_progress", "validated", "sent", "partially_loaded", "loaded", "cancelled"];
 var err = (status, code, message, details) => ({ status, body: { error: { code, message, ...details ? { details } : {} } } });
 async function sha256Hex(s) {
@@ -2256,6 +2257,12 @@ async function handle(req, db, site = "https://atelierlogistique.com") {
   const k = await db.keyByHash(await sha256Hex(key));
   if (!k || k.revoked_at) return err(401, "unauthorized", "Cl\xE9 d\u2019API invalide ou r\xE9voqu\xE9e.");
   const org = k.org_id;
+  if (db.recentCalls) {
+    const n2 = await db.recentCalls(k.id, new Date(t0 - 6e4).toISOString()).catch(() => 0);
+    if (n2 >= RATE_LIMIT) {
+      return { ...err(429, "rate_limited", `Quota d\xE9pass\xE9 : ${RATE_LIMIT} appels par minute et par cl\xE9. R\xE9essayez dans une minute.`), headers: { "Retry-After": "60" } };
+    }
+  }
   let res;
   let items = 0;
   try {
@@ -2317,7 +2324,8 @@ async function handle(req, db, site = "https://atelierlogistique.com") {
       } else res = err(405, "method_not_allowed", `${req.method} non pris en charge sur cette route.`);
     } else res = err(405, "method_not_allowed", `${req.method} non pris en charge sur cette route.`);
   } catch (e) {
-    res = err(500, "server_error", "Erreur interne. R\xE9essayez ; si elle persiste : contact@atelierlogistique.com.", { message: e.message });
+    console.error("[api v1]", req.method, path, e?.message);
+    res = err(500, "server_error", "Erreur interne. R\xE9essayez ; si elle persiste : contact@atelierlogistique.com.");
   }
   await Promise.allSettled([
     db.touchKey(k.id),
@@ -2348,6 +2356,11 @@ var supabaseDb = {
   },
   logUsage: async (e) => {
     await sb().from("usage_events").insert(e);
+  },
+  recentCalls: async (keyId, since) => {
+    const { count, error } = await sb().from("usage_events").select("id", { count: "exact", head: true }).eq("api_key_id", keyId).gte("created_at", since);
+    if (error) throw new Error(error.message);
+    return count ?? 0;
   },
   findShipment: async (org, ref) => {
     const q = sb().from("shipments").select(SHIPMENT_FIELDS).eq("org_id", org);
@@ -2386,9 +2399,11 @@ async function handler(req, res) {
   const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0] : v]));
   try {
     const r = await handle({ method: req.method ?? "GET", path: `/${route}`, query: url.searchParams, headers, body }, supabaseDb, process.env.SITE_URL ?? "https://atelierlogistique.com");
+    for (const [k, v] of Object.entries(r.headers ?? {})) res.setHeader(k, v);
     res.status(r.status).json(r.body);
   } catch (e) {
-    res.status(500).json({ error: { code: "server_error", message: e.message } });
+    console.error("[api v1]", e?.message);
+    res.status(500).json({ error: { code: "server_error", message: "Erreur interne. R\xE9essayez ; si elle persiste : contact@atelierlogistique.com." } });
   }
 }
 export {

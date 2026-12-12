@@ -68,5 +68,13 @@ const en: Record<string, string> = {
   "Recommanderiez-vous Atelier Logistique à un collègue ?": "How likely are you to recommend Atelier Logistique to a colleague?",
   "Pas du tout": "Not at all",
   "Tout à fait": "Extremely likely",
+  "Erreurs de l’application": "Application errors",
+  "30 derniers jours · conservées 90 jours": "Last 30 days · kept 90 days",
+  "Suivi des erreurs indisponible : exécutez le script SQL {n} dans Supabase.": "Error tracking unavailable: run SQL script {n} in Supabase.",
+  "Aucune erreur sur la période.": "No errors in this period.",
+  "Pages": "Pages",
+  "Versions": "Versions",
+  "Utilisateurs connectés : {n}": "Signed-in users: {n}",
+  "depuis le {d}": "since {d}",
 };
 export default en;

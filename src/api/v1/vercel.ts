@@ -25,6 +25,11 @@ export const supabaseDb: Db = {
   keyByHash: async (hash) => must(await sb().from('api_keys').select('id, org_id, revoked_at, scopes').eq('key_hash', hash).maybeSingle()),
   touchKey: async (id) => { await sb().from('api_keys').update({ last_used_at: new Date().toISOString() }).eq('id', id); },
   logUsage: async (e) => { await sb().from('usage_events').insert(e); },
+  recentCalls: async (keyId, since) => {
+    const { count, error } = await sb().from('usage_events').select('id', { count: 'exact', head: true }).eq('api_key_id', keyId).gte('created_at', since);
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  },
   findShipment: async (org, ref) => {
     const q = sb().from('shipments').select(SHIPMENT_FIELDS).eq('org_id', org);
     return must(await (/^PL-/i.test(ref) ? q.eq('code', ref.toUpperCase()) : q.eq('external_id', ref)).maybeSingle()) as ShipmentRow | null;
@@ -61,8 +66,10 @@ export default async function handler(req: Req, res: Res) {
   const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0] : v]));
   try {
     const r = await handle({ method: req.method ?? 'GET', path: `/${route}`, query: url.searchParams, headers, body }, supabaseDb, process.env.SITE_URL ?? 'https://atelierlogistique.com');
+    for (const [k, v] of Object.entries(r.headers ?? {})) res.setHeader(k, v);
     res.status(r.status).json(r.body);
   } catch (e) {
-    res.status(500).json({ error: { code: 'server_error', message: (e as Error).message } });
+    console.error('[api v1]', (e as Error)?.message);
+    res.status(500).json({ error: { code: 'server_error', message: 'Erreur interne. Réessayez ; si elle persiste : contact@atelierlogistique.com.' } });
   }
 }

@@ -33,3 +33,13 @@ export async function adminUsersOverview() {
   fail(error);
   return data ?? [];
 }
+
+/** Erreurs de l'application des 30 derniers jours (administrateurs du site). */
+export async function adminClientErrors() {
+  const sb = await getSupabase();
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const { data, error } = await sb.from('client_errors').select('created_at, user_id, url, message, stack, release')
+    .gte('created_at', since).order('created_at', { ascending: false }).limit(1000);
+  fail(error);
+  return data ?? [];
+}

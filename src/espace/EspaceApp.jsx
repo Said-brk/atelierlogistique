@@ -9,7 +9,8 @@ import { useState, useEffect } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import { LayoutDashboard, Truck, Boxes, KeyRound, Settings, Plus, LogOut, Menu, X, ExternalLink, Loader2, Building2, ArrowRight, PanelLeftClose, PanelLeftOpen, Mail, ChevronDown, ChevronRight, Wrench, Combine, Receipt, FileText, MessageSquareHeart, Tag } from 'lucide-react';
 import { EspaceProvider, useEspace } from './useEspace';
-import { I18nProvider, useT } from '../shared/i18n/I18nProvider.jsx';
+import { I18nProvider, useT, useLang } from '../shared/i18n/I18nProvider.jsx';
+import { ErrorBoundary, ErrorFallback } from '../shared/errors/ErrorBoundary.jsx';
 import { N_ } from '../shared/i18n/core';
 import { userLang, accountLang, storedLang, rememberLang } from '../shared/i18n/userLang';
 import { saveAccountLang } from '../shared/account/supabase';
@@ -361,6 +362,7 @@ function Gate({ children }) {
 
 function Shell() {
   const t = useT();
+  const lang = useLang();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const toggle = () => setCollapsed((c) => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* stockage indisponible */ } return !c; });
@@ -391,6 +393,7 @@ function Shell() {
         </div>
       )}
       <main className={`min-w-0 transition-[padding] duration-200 ${collapsed ? 'lg:pl-16' : 'lg:pl-60'}`}>
+        <ErrorBoundary resetKey={pathname} name="espace" fallback={<ErrorFallback home="/app" lang={lang} />}>
         <Routes>
           <Route index element={<Dashboard />} />
           <Route path="chargements" element={<Shipments />} />
@@ -413,6 +416,7 @@ function Shell() {
           <Route path="api" element={<Navigate to="/app/parametres/api" replace />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
+        </ErrorBoundary>
       </main>
       <FeedbackPrompt />
     </div>
