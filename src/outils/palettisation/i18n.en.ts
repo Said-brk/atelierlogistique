@@ -120,6 +120,13 @@ const en: Record<string, string> = {
   "Décocher la règle": "Turn off the rule",
   "Séparer les lots ajoute {n} palette(s). Pour optimiser, décochez « Palettes complètes par lot » dans les règles et relancez le calcul.": "Separating batches adds {n} pallet(s). To optimize, uncheck “Full pallets per batch” in the rules and run the calculation again.",
   "Palettes complètes par lot": "Full pallets per batch",
+  "{n} article(s)": "{n} item(s)",
+  "{q} colis": "{q} cases",
+  "Complètes d’abord": "Full pallets first",
+  "Un arrêt par palette": "One stop per pallet",
+  "Complètes par lot": "Full pallets per lot",
+  "{n} palette(s)": "{n} pallet(s)",
+  "{n} mixte(s)": "{n} mixed",
 };
 
 export default en;

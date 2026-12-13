@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense, Comp
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { printOnly, printCss } from '../../shared/print/printOnly';
+import Section, { useSectionOpen } from '../../shared/ui/Section.jsx';
 import {
   ArrowLeft, Truck, Box, Loader2, AlertCircle,
   RotateCcw, Check, ArrowRight, Boxes, Upload, Download,
@@ -579,7 +580,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const resultRef = useRef(null);
   const fleetRef = useRef(null);
   const [fleetFlash, setFleetFlash] = useState(false);
-  const [goodsOpen, setGoodsOpen] = useState(true); // tableau des marchandises replié / déplié
+  const [goodsOpen, setGoodsOpen] = useSectionOpen('lo-goods'); // tableau des marchandises replié / déplié (mémorisé)
   const ctaRef = useRef(null);
   const [ctaVisible, setCtaVisible] = useState(true);
   useEffect(() => {
@@ -782,6 +783,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const valid = rowsAreValid(rows);
 
   const activeRows = useMemo(() => rows.filter((r) => !excludedStops.includes(r.stop ?? 1)), [rows, excludedStops]);
+  const destCount = useMemo(() => new Set(activeRows.map((r) => r.destination || `#${r.stop ?? 1}`)).size, [activeRows]);
 
   const totals = useMemo(() => {
     const units = activeRows.reduce((s, r) => s + (r.quantity || 0), 0);
@@ -1182,32 +1184,15 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           )}
           {/* 1. Marchandises : pleine largeur (figées une fois le chargement envoyé au quai) */}
           <fieldset disabled={!!locked} className="min-w-0 disabled:opacity-70">
-          <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <button type="button" onClick={() => setGoodsOpen((o) => !o)} aria-expanded={goodsOpen}
-                className="font-jetbrains text-xs text-slate-600 flex items-center gap-2 text-left hover:text-slate-900"
-                title={goodsOpen ? tr('Replier le tableau') : tr('Déplier le tableau')}>
-                <ChevronDown size={14} className={`shrink-0 transition-transform ${goodsOpen ? '' : '-rotate-90'}`} />
-                <Boxes size={13} />{' '}{tr('1 · QUE SOUHAITEZ-VOUS CHARGER ?')}
-                {!goodsOpen && (
-                  <span className="text-slate-400 font-normal">
-                    {tr('· {n} réf. · {u} unités · {w} {wu}', { wu: wU(), lu: lU(), du: dU(), vu: vU(),  n: activeRows.length, u: totals.units.toLocaleString(numLocale()), w: Math.round(totals.weight).toLocaleString(numLocale()) })}
-                  </span>
-                )}
-              </button>
-              <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
-                <button data-tour="import" onClick={() => setImportOpen(true)} className="col-span-2 flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE, color: '#fff' }} title={tr('Fichier Excel / CSV (ERP, WMS) ou copier-coller')}><Upload size={11} />{' '}{tr('Importer / coller')}</button>
-                <button onClick={downloadTemplate} className="flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}><Download size={11} />{' '}{tr('Modèle')}</button>
-                <button data-tour="example" onClick={loadExample} className="flex items-center justify-center font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE_LIGHT, color: BLUE }}>{tr('Exemple')}</button>
-              </div>
-            </div>
-            {importOpen && (
-              <Suspense fallback={null}>
-                <ImportWizard schema={COLIS_SCHEMA} store={importProfiles} onImport={onImported} onClose={() => setImportOpen(false)}
-                  extraOptions={IMPORT_EXTRA_OPTIONS}
-                  footerLinks={[{ label: tr('Format standard (CSV)'), onClick: downloadStandardCsv }, { label: tr('Modèle Excel'), onClick: downloadTemplate }]} />
-              </Suspense>
-            )}
+          <Section id="lo-goods" icon={Boxes} title={tr('1 · QUE SOUHAITEZ-VOUS CHARGER ?')} open={goodsOpen} onToggle={setGoodsOpen}
+            summary={[tr('{n} réf.', { n: activeRows.length }), tr('{u} unités', { u: totals.units.toLocaleString(numLocale()) }), `${Math.round(totals.weight).toLocaleString(numLocale())} ${wU()}`, destCount > 1 ? tr('{n} destinations', { n: destCount }) : null]}
+            actions={(
+                <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
+                  <button data-tour="import" onClick={() => setImportOpen(true)} className="col-span-2 flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE, color: '#fff' }} title={tr('Fichier Excel / CSV (ERP, WMS) ou copier-coller')}><Upload size={11} />{' '}{tr('Importer / coller')}</button>
+                  <button onClick={downloadTemplate} className="flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}><Download size={11} />{' '}{tr('Modèle')}</button>
+                  <button data-tour="example" onClick={loadExample} className="flex items-center justify-center font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE_LIGHT, color: BLUE }}>{tr('Exemple')}</button>
+                </div>
+            )}>
             {importMsg && (
               <div className="mx-4 mt-3 text-[11px] font-jetbrains px-3 py-2 rounded-md" style={importMsg.type === 'error'
                 ? { background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
@@ -1215,8 +1200,16 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 {importMsg.text}
               </div>
             )}
-            {goodsOpen && <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} articles={refs?.articles} />}
-          </div>
+            <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} articles={refs?.articles} />
+          </Section>
+          {importOpen && (
+              <Suspense fallback={null}>
+                <ImportWizard schema={COLIS_SCHEMA} store={importProfiles} onImport={onImported} onClose={() => setImportOpen(false)}
+                  extraOptions={IMPORT_EXTRA_OPTIONS}
+                  footerLinks={[{ label: tr('Format standard (CSV)'), onClick: downloadStandardCsv }, { label: tr('Modèle Excel'), onClick: downloadTemplate }]} />
+              </Suspense>
+            )}
+
           </fieldset>
 
 
@@ -1224,16 +1217,18 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           <fieldset disabled={!!locked} className="min-w-0 disabled:opacity-70">
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start">
             <div className="xl:col-span-3">
-              <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
-                <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 font-jetbrains text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2"><Truck size={13} /> 2 · {vehicleMode === 'fleet' ? tr('VÉHICULES DISPONIBLES') : tr('CHOISISSEZ VOTRE VÉHICULE OU CONTENANT')}</span>
+              <Section id="lo-vehicles" icon={Truck} title={`2 · ${vehicleMode === 'fleet' ? tr('VÉHICULES DISPONIBLES') : tr('CHOISISSEZ VOTRE VÉHICULE OU CONTENANT')}`}
+                summary={vehicleMode === 'fleet'
+                  ? [tr('Flotte automatique'), tr('{n} véhicule(s) proposé(s)', { n: fleetVehicles.filter((v) => v.enabled).length })]
+                  : [tText(container.label ?? ''), container.maxWeight ? `${tr('charge utile')} ${fmtWeight(container.maxWeight)}` : null]}
+                actions={(
                   <div data-tour="vehicle-mode" className="flex items-center gap-0.5 p-0.5 rounded-md bg-white border border-slate-200">
                     {[['single', tr('Un véhicule')], ['fleet', tr('Flotte automatique')]].map(([m, l]) => (
                       <button key={m} onClick={() => switchVehicleMode(m)} className="px-2.5 py-1 rounded text-[11px] font-jetbrains"
                         style={vehicleMode === m ? { background: BLUE, color: '#fff', fontWeight: 600 } : { color: '#64748B' }}>{l}</button>
                     ))}
                   </div>
-                </div>
+                )}>
                 {vehicleMode === 'fleet' && <FleetVehicles vehicles={fleetVehicles} onChange={changeFleetVehicles} costSource={vehicleCosts?.label ?? null}
                   note={refs ? tr('Véhicules, dimensions et coûts proposés : Paramètres › Tables de référence. Les changements faits ici ne valent que pour ce chargement.') : null} />}
                 {vehicleMode === 'single' && (<>
@@ -1317,7 +1312,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                     </div>
                   )}
                 </div>
-              </div>
+              </Section>
 
             </div>
             <div className="xl:col-span-2">
