@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Boxes, Truck, ArrowRight, Loader2, Inbox, Combine, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { useEspace } from '../useEspace';
-import { listShipments, dashboardData } from '../data';
+import { pageShipments, statusCounts, dashboardData } from '../data';
 import { PageHeader, StatusBadge, Btn, fmtDateTime, pct } from '../ui';
 import { t as tr, getCurrentLang } from '../../shared/i18n/core';
 import { fmtMoney, fmtWeight, ldmToU, ldmUnit, imperial } from '../../shared/units/units';
@@ -86,12 +86,16 @@ function Trend({ stats, selected, onSelect }) {
 export default function Dashboard() {
   const { org, user } = useEspace();
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
+  const [rows, setRows] = useState(null);       // derniers chargements
+  const [counts, setCounts] = useState(null);   // à traiter, par statut
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [month, setMonth] = useState(thisMonth);
   useEffect(() => { document.title = `${tr('Tableau de bord')} | Atelier Logistique`; }, []);
-  useEffect(() => { listShipments(org.id, { limit: 500 }).then(setRows).catch((e) => { setError(e.message); setRows([]); }); }, [org.id]);
+  useEffect(() => {
+    pageShipments(org.id, { pageSize: 6 }).then((r) => setRows(r.rows)).catch((e) => { setError(e.message); setRows([]); });
+    statusCounts('shipments', org.id, ['new', 'in_progress', 'validated', 'sent']).then(setCounts).catch(() => setCounts({}));
+  }, [org.id]);
   useEffect(() => {
     dashboardData(org.id, lastMonths(thisMonth(), MONTHS + 6)[0]).then(setData).catch((e) => { setError(e.message); setData({ shipments: [], palletizations: [], labels: [] }); });
   }, [org.id]);
@@ -104,7 +108,7 @@ export default function Dashboard() {
   const canNext = month < thisMonth();
   const oldest = lastMonths(thisMonth(), MONTHS + 6)[0];
 
-  const count = (st) => rows?.filter((r) => r.status === st).length ?? 0;
+  const count = (st) => counts?.[st] ?? 0;
   const firstName = user?.email?.split('@')[0]?.split('.')[0] ?? '';
   const todo = [
     { st: 'new', hint: tr('arrivés, à traiter') },
@@ -125,7 +129,7 @@ export default function Dashboard() {
           {todo.map((k) => (
             <Link key={k.st} to={`/app/chargements?statut=${k.st}`} className="rounded-xl bg-white border border-slate-200 px-4 py-3 flex items-center justify-between gap-3 hover:shadow-md transition">
               <div className="min-w-0"><StatusBadge status={k.st} /><div className="text-xs text-slate-500 mt-1 truncate">{k.hint}</div></div>
-              <div className="font-bricolage font-bold text-2xl text-slate-900">{rows ? count(k.st) : '·'}</div>
+              <div className="font-bricolage font-bold text-2xl text-slate-900">{counts ? count(k.st) : '·'}</div>
             </Link>
           ))}
         </div>

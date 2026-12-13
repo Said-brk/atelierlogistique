@@ -4,7 +4,9 @@ import { useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { List, CalendarDays, Plus } from 'lucide-react';
 import { useEspace } from '../useEspace';
-import { listShipments, SOURCE } from '../data';
+import { pageShipments, statusCounts, SOURCE } from '../data';
+
+const STATUSES = ['new', 'in_progress', 'validated', 'sent', 'partially_loaded', 'loaded'];
 import DocList from '../DocList';
 import { DocChip, fmtDate, pct, PageHeader, Btn } from '../ui';
 import ShipmentsCalendar from './ShipmentsCalendar';
@@ -33,7 +35,8 @@ export default function Shipments() {
   const stored = (() => { try { return localStorage.getItem(VIEW_KEY); } catch { return null; } })();
   const view = params.get('vue') ?? stored ?? 'liste';
   const setView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* indisponible */ } setParams(v === 'calendrier' ? { vue: v } : {}); };
-  const fetch = useCallback(() => listShipments(org.id), [org.id]);
+  const fetchPage = useCallback((o) => pageShipments(org.id, o), [org.id]);
+  const fetchCounts = useCallback(() => statusCounts('shipments', org.id, STATUSES), [org.id]);
   useEffect(() => { if (view === 'calendrier') document.title = `${tr('Calendrier des chargements')} | Atelier Logistique`; }, [view]);
   const switcher = <ViewSwitch view={view} onChange={setView} />;
 
@@ -48,7 +51,8 @@ export default function Shipments() {
   }
   return (
     <DocList title={tr('Chargements')} subtitle={tr('Arrivés de votre WMS / ERP, d’un fichier, ou créés ici')} docTitle={tr('Chargements')} headerExtra={switcher}
-      newLabel={tr('Nouveau chargement')} newPath="/app/chargements/nouveau" basePath="/app/chargements" fetch={fetch}
+      newLabel={tr('Nouveau chargement')} newPath="/app/chargements/nouveau" basePath="/app/chargements" fetchPage={fetchPage} fetchCounts={fetchCounts}
+      searchHint={tr('Rechercher n°, libellé, réf. WMS, tournée, transporteur…')}
       columns={[
         { h: N_('Origine'), cell: (r) => SOURCE[r.source] ?? r.source },
         { h: N_('Départ'), cell: (r) => <span className="whitespace-nowrap">{fmtDate(r.departure_at)}</span> },

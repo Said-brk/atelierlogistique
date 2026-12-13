@@ -1017,6 +1017,12 @@ const en: Record<string, string> = {
   "Exemples ajoutés.": "Examples added.",
   "Ajouter les nouveaux exemples": "Add the new examples",
   "pts": "pts",
+  "Aucun résultat pour « {q} »": "No results for “{q}”",
+  "Pagination": "Pagination",
+  "{a}–{b} sur {n}": "{a}–{b} of {n}",
+  "Précédents": "Previous",
+  "Suivants": "Next",
+  "Rechercher n°, libellé, réf. WMS, tournée, transporteur…": "Search no., label, WMS ref., route, carrier…",
 };
 
 export default en;

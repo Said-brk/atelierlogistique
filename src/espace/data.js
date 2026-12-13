@@ -24,6 +24,40 @@ const fail = (error) => { if (error) throw new Error(error.message); };
 const SUMMARY = 'summary:result->summary';
 const withSummary = (rows) => rows.map(({ summary, ...r }) => ({ ...r, result: summary ? { summary } : null }));
 
+/** Taille de page des listes de l'espace. */
+export const PAGE_SIZE = 50;
+
+/** Texte de recherche sans les caractères qui ont un sens dans un filtre PostgREST (, ( ) * % " \). */
+export const searchTerm = (q) => String(q ?? '').replace(/[,()*%"\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+/**
+ * Une page d'une liste de documents, filtrée et triée par la base (pas de limite d'historique) :
+ * statut, recherche (contient, sans casse) sur `searchCols`, page n° `page` (0 = la plus récente).
+ * Renvoie { rows, total } (total = nombre de documents qui correspondent au filtre).
+ */
+async function pageOf(table, fields, orgId, { status = '', q = '', page = 0, pageSize = PAGE_SIZE, searchCols, order = 'updated_at' } = {}) {
+  const sb = await getSupabase();
+  let query = sb.from(table).select(fields, { count: 'exact' }).eq('org_id', orgId)
+    .order(order, { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
+  if (status) query = query.eq('status', status);
+  const term = searchTerm(q);
+  if (term) query = query.or(searchCols.map((c) => `${c}.ilike."*${term}*"`).join(','));
+  const { data, error, count } = await query;
+  fail(error);
+  return { rows: withSummary(data ?? []), total: count ?? 0 };
+}
+
+/** Nombre de documents par statut (onglets des listes, tableau de bord) : un comptage par statut, sans lire les lignes. */
+export async function statusCounts(table, orgId, statuses) {
+  const sb = await getSupabase();
+  const head = (st) => {
+    let q = sb.from(table).select('id', { count: 'exact', head: true }).eq('org_id', orgId);
+    if (st) q = q.eq('status', st);
+    return q.then(({ count, error }) => { fail(error); return [st, count ?? 0]; });
+  };
+  return Object.fromEntries(await Promise.all(['', ...statuses].map(head)));
+}
+
 export async function myOrganizations(userId) {
   const sb = await getSupabase();
   const { data, error } = await sb.from('organization_members')
@@ -57,14 +91,8 @@ export async function renameOrganization(id, name) {
 
 const LIST_FIELDS = `id, code, label, external_id, source, status, version, departure_at, tour, carrier, carrier_cost, created_at, updated_at, ${SUMMARY}, palletizations(code)`;
 
-export async function listShipments(orgId, { status = null, limit = 200 } = {}) {
-  const sb = await getSupabase();
-  let q = sb.from('shipments').select(LIST_FIELDS).eq('org_id', orgId).order('updated_at', { ascending: false }).limit(limit);
-  if (status) q = q.eq('status', status);
-  const { data, error } = await q;
-  fail(error);
-  return withSummary(data);
-}
+/** Liste paginée des chargements (recherche : n°, libellé, réf. WMS, tournée, transporteur). */
+export const pageShipments = (orgId, opts) => pageOf('shipments', LIST_FIELDS, orgId, { ...opts, searchCols: ['code', 'label', 'external_id', 'tour', 'carrier'] });
 
 export async function getShipment(code) {
   const sb = await getSupabase();
@@ -119,12 +147,8 @@ export async function signOut() {
 // ---------------------------------------------------------------- Palettisations
 const PZ_FIELDS = `id, code, label, external_id, source, status, version, created_at, updated_at, ${SUMMARY}, shipment_id, shipments(code, label)`;
 
-export async function listPalletizations(orgId, { limit = 200 } = {}) {
-  const sb = await getSupabase();
-  const { data, error } = await sb.from('palletizations').select(PZ_FIELDS).eq('org_id', orgId).order('updated_at', { ascending: false }).limit(limit);
-  fail(error);
-  return withSummary(data);
-}
+/** Liste paginée des palettisations (recherche : n°, libellé, réf. WMS). */
+export const pagePalletizations = (orgId, opts) => pageOf('palletizations', PZ_FIELDS, orgId, { ...opts, searchCols: ['code', 'label', 'external_id'] });
 
 export async function getPalletization(code) {
   const sb = await getSupabase();
@@ -556,17 +580,19 @@ export async function markPalletLabelsPrinted(labels) {
 }
 
 /** Historique des SSCC : recherche par SSCC (avec ou sans espaces / (00)), palettisation ou destination. */
-export async function searchPalletLabels(orgId, query = '', limit = 200) {
+/** Historique des SSCC, paginé : recherche par SSCC (chiffres, avec ou sans « (00) »), palettisation, destination ou palette. */
+export async function searchPalletLabels(orgId, query = '', { page = 0, pageSize = PAGE_SIZE } = {}) {
   const sb = await getSupabase();
-  let q = sb.from('pallet_labels').select('*').eq('org_id', orgId).order('created_at', { ascending: false }).limit(limit);
+  let q = sb.from('pallet_labels').select('*', { count: 'exact' }).eq('org_id', orgId).order('created_at', { ascending: false })
+    .range(page * pageSize, page * pageSize + pageSize - 1);
   const raw = String(query).trim();
   const digits = raw.replace(/\(00\)|\s/g, '');
-  if (/^\d{4,18}$/.test(digits)) q = q.like('sscc', `%${digits}%`);
-  else if (raw) { const v = raw.replace(/[%,()]/g, ' '); q = q.or(`palletization_code.ilike.%${v}%,destination.ilike.%${v}%,pallet_ref.ilike.%${v}%`); }
-  const { data, error } = await q;
+  if (/^\d{4,18}$/.test(digits)) q = q.like('sscc', `*${digits}*`);
+  else if (searchTerm(raw)) { const v = searchTerm(raw); q = q.or(`palletization_code.ilike."*${v}*",destination.ilike."*${v}*",pallet_ref.ilike."*${v}*"`); }
+  const { data, error, count } = await q;
   if (missingLabels(error)) throw LABELS_SQL();
   fail(error);
-  return data ?? [];
+  return { rows: data ?? [], total: count ?? 0 };
 }
 
 /**
