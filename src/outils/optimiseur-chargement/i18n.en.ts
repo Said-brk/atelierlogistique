@@ -577,6 +577,12 @@ const en: Record<string, string> = {
   "{n} de trop": "{n} too many",
   "{n} lots · {a} / {q} colis": "{n} batches · {a} / {q} cases",
   "{n} sans lot": "{n} without batch",
+  "{n} réf.": "{n} items",
+  "{u} unités": "{u} units",
+  "{n} véhicule(s) proposé(s)": "{n} vehicle(s) offered",
+  "charge utile": "payload",
+  "Réduire le bloc": "Collapse section",
+  "Afficher le bloc": "Expand section",
 };
 
 export default en;

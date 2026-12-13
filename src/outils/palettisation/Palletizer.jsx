@@ -6,6 +6,7 @@ import { useState, useMemo, useEffect, lazy, Suspense, Component } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { printOnly, printCss } from '../../shared/print/printOnly';
+import Section, { useSectionOpen } from '../../shared/ui/Section.jsx';
 import {
   ArrowLeft, Upload, Download, Boxes, Loader2, Truck, Printer, AlertCircle, Check, ArrowRight, Layers,
 } from 'lucide-react';
@@ -201,6 +202,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
   const [result, setResult] = useState(() => init.plan?.base ?? null); // espace : palettes enregistrées, sans recalcul
   const [running, setRunning] = useState(false);
   const [active, setActive] = useState(0);
+  const [goodsOpen, setGoodsOpen] = useSectionOpen('pz-goods'); // tableau des colis replié / déplié (mémorisé)
   const [importOpen, setImportOpen] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -376,21 +378,15 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
 
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 space-y-4 sm:space-y-5">
         {/* 1. Colis */}
-        <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
-          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="font-jetbrains text-xs text-slate-600 flex items-center gap-2"><Boxes size={13} />{' '}{t('1 · QUE SOUHAITEZ-VOUS PALETTISER ?')}</div>
+        <Section id="pz-goods" icon={Boxes} title={t('1 · QUE SOUHAITEZ-VOUS PALETTISER ?')} open={goodsOpen} onToggle={setGoodsOpen}
+          summary={[t('{n} article(s)', { n: rows.length }), t('{q} colis', { q: rows.reduce((s2, r) => s2 + (Number(r.quantity) || 0), 0).toLocaleString(numLocale()) }), stops.length > 1 ? t('{n} destinations', { n: stops.length }) : null]}
+          actions={(
             <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
               <button onClick={() => setImportOpen(true)} className="col-span-2 flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE, color: '#fff' }}><Upload size={11} />{' '}{t('Importer / coller')}</button>
               <button onClick={downloadStandardCsv} className="flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}><Download size={11} />{' '}{t('Modèle')}</button>
-              <button onClick={() => { setRows(exampleRows()); invalidate(); }} className="flex items-center justify-center font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE_LIGHT, color: BLUE }}>{t('Exemple')}</button>
+              <button onClick={() => { setRows(exampleRows()); invalidate(); setGoodsOpen(true); }} className="flex items-center justify-center font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE_LIGHT, color: BLUE }}>{t('Exemple')}</button>
             </div>
-          </div>
-          {importOpen && (
-            <Suspense fallback={null}>
-              <ImportWizard schema={COLIS_SCHEMA} store={importProfiles} onImport={onImported} onClose={() => setImportOpen(false)}
-                extraOptions={IMPORT_EXTRA_OPTIONS} footerLinks={[{ label: t('Format standard (CSV)'), onClick: downloadStandardCsv }]} />
-            </Suspense>
-          )}
+          )}>
           {msg && (
             <div className="mx-4 mt-3 text-[11px] font-jetbrains px-3 py-2 rounded-md" style={msg.type === 'error'
               ? { background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
@@ -401,7 +397,13 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
             extraSelect={available.length > 1 ? supportSelect : null} agencies={workspace?.references?.agencies} articles={workspace?.references?.articles}
             lineInfo={!!workspace} updateInfo={updateInfo} onCreateArticle={workspace?.createArticle}
             footerHint={t('dimensions du colis en {d} · poids en {w}', { d: dimUnit(), w: weightUnit() })} />
-        </div>
+        </Section>
+          {importOpen && (
+            <Suspense fallback={null}>
+              <ImportWizard schema={COLIS_SCHEMA} store={importProfiles} onImport={onImported} onClose={() => setImportOpen(false)}
+                extraOptions={IMPORT_EXTRA_OPTIONS} footerLinks={[{ label: t('Format standard (CSV)'), onClick: downloadStandardCsv }]} />
+            </Suspense>
+          )}
 
         {/* 2. Palette + options */}
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start">
@@ -410,8 +412,23 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
               note={refPallets ? t('Choix : moins de palettes, puis moins de place au sol, puis coût. Valeurs proposées : Paramètres › Tables de référence.') : null} />
           </div>
 
-          <div className="xl:col-span-2 rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="font-jetbrains text-xs text-slate-600 flex items-center gap-2"><Layers size={13} />{' '}{t('3 · RÈGLES DE PALETTISATION')}</div>
+          <Section id="pz-rules" icon={Layers} className="xl:col-span-2" title={t('3 · RÈGLES DE PALETTISATION')} bodyClassName="p-4 space-y-3"
+            summary={[fullFirst && t('Complètes d’abord'), separateStops && t('Un arrêt par palette'), (workspace || hasLots) && splitLots && t('Complètes par lot')]}
+            footer={(
+              <div className="px-4 pb-4 pt-1 space-y-3">
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Quantité')}</div><div className="font-bricolage font-bold text-xl" style={{ color: BLUE }}>{rows.reduce((s, r) => s + (r.quantity || 0), 0)}</div></div>
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Articles')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{rows.length}</div></div>
+              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Destinations')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{stops.length}</div></div>
+            </div>
+            <button onClick={run} disabled={!valid || running}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-jetbrains text-sm font-medium text-white"
+              style={{ background: valid ? BLUE : '#CBD5E1' }}>
+              {running ? <><Loader2 size={15} className="animate-spin" />{' '}{t('Calcul…')}</> : <>{t('Calculer la palettisation')}{' '}<ArrowRight size={15} /></>}
+            </button>
+            {!valid && <div className="text-[11px] text-red-600 flex items-center gap-1"><AlertCircle size={12} /> {available.length === 0 ? t('Cochez au moins un support disponible.') : t('Complétez les lignes du tableau.')}</div>}
+              </div>
+            )}>
             <Toggle checked={fullFirst} onChange={(v) => { setFullFirst(v); invalidate(); }} label={t('Palettes complètes mono-référence d’abord')}
               help={t('Plan de couche optimisé et couches alternées ; seuls les reliquats partent en palettes mixtes.')} />
             <Toggle checked={separateStops} onChange={(v) => { setSeparateStops(v); invalidate(); }} label={t('Une palette = un seul arrêt')}
@@ -447,18 +464,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Quantité')}</div><div className="font-bricolage font-bold text-xl" style={{ color: BLUE }}>{rows.reduce((s, r) => s + (r.quantity || 0), 0)}</div></div>
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Articles')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{rows.length}</div></div>
-              <div><div className="font-jetbrains text-[10px] text-slate-500">{t('Destinations')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{stops.length}</div></div>
-            </div>
-            <button onClick={run} disabled={!valid || running}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg font-jetbrains text-sm font-medium text-white"
-              style={{ background: valid ? BLUE : '#CBD5E1' }}>
-              {running ? <><Loader2 size={15} className="animate-spin" />{' '}{t('Calcul…')}</> : <>{t('Calculer la palettisation')}{' '}<ArrowRight size={15} /></>}
-            </button>
-            {!valid && <div className="text-[11px] text-red-600 flex items-center gap-1"><AlertCircle size={12} /> {available.length === 0 ? t('Cochez au moins un support disponible.') : t('Complétez les lignes du tableau.')}</div>}
-          </div>
+          </Section>
         </div>
 
         {/* Résultats */}
@@ -549,8 +555,8 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 font-jetbrains text-[11px] text-slate-600">{t('PALETTES')}</div>
+              <Section id="pz-pallets" icon={Layers} title={t('PALETTES')}
+                summary={[t('{n} palette(s)', { n: result.pallets.length }), result.pallets.some(isMixed) ? t('{n} mixte(s)', { n: result.pallets.filter(isMixed).length }) : null]}>
                 <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {result.pallets.map((p, i) => (
                     <button key={p.id} onClick={() => setActive(i)} className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-3"
@@ -562,7 +568,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
                     </button>
                   ))}
                 </div>
-              </div>
+              </Section>
             </div>
           </div>
         )}

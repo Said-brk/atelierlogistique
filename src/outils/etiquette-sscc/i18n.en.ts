@@ -100,5 +100,9 @@ const en: Record<string, string> = {
   "Trop d’informations pour ce format, même avec la livraison et le poids en clair : passez en A5 ou raccourcissez les adresses.": "Too much information for this size, even with delivery and weight as plain text: switch to A5 or shorten the addresses.",
   "Place insuffisante : livraison et poids imprimés en clair, sans code-barres (priorités GS1 : SSCC et contenu d’abord).": "Not enough space: delivery and weight printed as plain text, without barcodes (GS1 priorities: SSCC and content first).",
   "Place insuffisante : commande, GLN et code postal imprimés en clair, sans code-barres.": "Not enough space: PO number, GLN and postal code printed as plain text, without barcodes.",
+  "{n} palette(s)": "{n} pallet(s)",
+  "préfixe GS1 {p}": "GS1 prefix {p}",
+  "De": "From",
+  "À": "To",
 };
 export default en;

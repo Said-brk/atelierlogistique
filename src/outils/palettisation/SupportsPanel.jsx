@@ -3,6 +3,7 @@
 
 import { Plus, Trash2, Package } from 'lucide-react';
 import { newCustomSupport } from './supportsStore';
+import Section from '../../shared/ui/Section.jsx';
 import { t, tText, N_ } from '../../shared/i18n/core';
 import { cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit, currencySymbol } from '../../shared/units/units';
 
@@ -41,11 +42,9 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
   const count = supports.filter((s) => s.available).length;
 
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
-      <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-        <div className="font-jetbrains text-xs text-slate-600 flex items-center gap-2"><Package size={13} />{' '}{t('2 · MES SUPPORTS')}</div>
-        <div className="font-jetbrains text-[10px] text-slate-500">{t('{count} disponible(s) · choix automatique', { count: count })}</div>
-      </div>
+    <Section id="pz-supports" icon={Package} title={t('2 · MES SUPPORTS')}
+      summary={supports.filter((s) => s.available).map((s) => tText(s.label)).slice(0, 4).concat(count > 4 ? [`+${count - 4}`] : [])}
+      actions={<div className="font-jetbrains text-[10px] text-slate-500">{t('{count} disponible(s) · choix automatique', { count: count })}</div>}>
 
       {/* Desktop */}
       <div className="hidden md:block overflow-x-auto">
@@ -113,6 +112,6 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
         <span className="font-jetbrains text-[10px] text-slate-400 sm:text-right">{note ?? t('Choix : moins de palettes, puis moins de place au sol, puis coût. Mémorisé dans ce navigateur.')}{count === 0 && <span style={{ color: BLUE }}>{' '}{t('Cochez au moins un support.')}</span>}
         </span>
       </div>
-    </div>
+    </Section>
   );
 }

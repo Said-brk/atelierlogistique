@@ -15,6 +15,7 @@ import { ssccRefs, workspaceInput, applyDestination, applyArticle, addressBlock,
 import WorkspacePicker from './WorkspacePicker';
 import { LabelView, PrintSheet } from './LabelView';
 import { printOnly } from '../../shared/print/printOnly';
+import Section from '../../shared/ui/Section.jsx';
 
 const BLUE = '#2563EB';
 const NEXT_KEY = 'al.sscc.next.';
@@ -210,14 +211,12 @@ export default function SsccLabel({ onBack, workspace = null }) {
         <div className="lg:col-span-7 space-y-4">
           {refs && <WorkspacePicker refs={refs} sel={sel} onSite={pickSite} onDest={pickDest} onArticle={pickArticle} onSettings={ws.openSettings} />}
           {/* 1. Identification */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="font-jetbrains text-xs tracking-wide text-slate-600">{t('1 · IDENTIFICATION DES PALETTES')}</div>
-              {!ws && <div className="flex gap-1.5">
+          <Section id="sscc-ident" title={t('1 · IDENTIFICATION DES PALETTES')} bodyClassName="p-4 space-y-3"
+            summary={[input.mode === 'gs1' ? t('{n} palette(s)', { n: input.count || 1 }) : t('{n} palette(s)', { n: labels.length }), input.mode === 'gs1' && input.prefix ? t('préfixe GS1 {p}', { p: input.prefix }) : null]}
+            actions={!ws && <div className="flex gap-1.5">
                 <button type="button" data-testid="example" onClick={() => { setInput(exampleInput(imperial())); setDone(null); }} className="font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-700">{t('Exemple')}</button>
                 <button type="button" data-testid="clear" onClick={() => { setInput({ ...DEFAULT_INPUT, weightUnit: imperial() ? 'lb' : 'kg' }); setDone(null); }} className="font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md border border-slate-200 text-slate-600">{t('Vider')}</button>
-              </div>}
-            </div>
+              </div>}>
             {!ws && input.prefix === exampleInput(imperial()).prefix && input.mode === 'gs1' && (
               <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">{t('Exemple avec un préfixe de démonstration GS1 : remplacez-le par le vôtre avant d’imprimer.')}</p>
             )}
@@ -275,11 +274,11 @@ export default function SsccLabel({ onBack, workspace = null }) {
                 </p>
               </>
             )}
-          </section>
+          </Section>
 
           {/* 2. Expéditeur / destinataire */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="font-jetbrains text-xs tracking-wide text-slate-600">{t('2 · EXPÉDITEUR ET DESTINATAIRE')}</div>
+          <Section id="sscc-parties" title={t('2 · EXPÉDITEUR ET DESTINATAIRE')} bodyClassName="p-4 space-y-3"
+            summary={[input.from && `${t('De')} ${input.from.split('\n')[0]}`, input.to && `${t('À')} ${input.to.split('\n')[0]}`, input.shipToGln && `GLN ${input.shipToGln}`]}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label={t('Expéditeur')}><textarea value={input.from} onChange={(e) => set({ from: e.target.value })} rows={3} className={inputCls} placeholder={t('Nom\nAdresse\nCode postal Ville')} /></Field>
               <Field label={t('Destinataire')}><textarea value={input.to} onChange={(e) => set({ to: e.target.value })} rows={3} className={inputCls} placeholder={t('Nom\nAdresse\nCode postal Ville')} /></Field>
@@ -290,18 +289,18 @@ export default function SsccLabel({ onBack, workspace = null }) {
               <input type="checkbox" checked={!!input.shipBarcodes} onChange={(e) => set({ shipBarcodes: e.target.checked })} className="mt-0.5" data-testid="ship-barcodes" />
               <span>{t('Coder aussi commande, GLN et code postal en codes-barres (AI 400, 410, 420)')} <span className="text-slate-400">· {t('si le client l’exige : prévoir une étiquette A5')}</span></span>
             </label>
-          </section>
+          </Section>
 
           {/* 3. Contenu */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-jetbrains text-xs tracking-wide text-slate-600">{t('3 · CONTENU DE LA PALETTE')}</div>
-              <div className="inline-flex rounded-md border border-slate-200 p-0.5 text-xs">
+          <Section id="sscc-content" title={t('3 · CONTENU DE LA PALETTE')} bodyClassName="p-4 space-y-3"
+            summary={[input.homogeneous && input.gtin ? `GTIN ${input.gtin}` : (input.homogeneous ? t('Homogène') : t('Mixte')), input.units && t('{n} colis', { n: input.units }), input.batch && `${t('lot')} ${input.batch}`, input.date && `${input.dateKind === '17' ? t('DLC') : t('DDM')} ${input.date}`, input.weight && `${input.weight} ${input.weightUnit}`]}
+            actions={(
+              <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 text-xs">
                 {[[true, t('Homogène')], [false, t('Mixte')]].map(([v, l]) => (
                   <button key={String(v)} type="button" onClick={() => set({ homogeneous: v })} className={`px-2.5 py-1 rounded ${input.homogeneous === v ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
                 ))}
               </div>
-            </div>
+            )}>
             <p className="text-xs text-slate-500">{input.homogeneous ? t('Un seul article : son GTIN (AI 02) et le nombre de colis (AI 37) sont codés.') : t('Plusieurs articles : seul le SSCC identifie la palette ; le détail suit sur la liste de colisage.')}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {input.homogeneous && <Field label={t('GTIN du colis')} hint="AI 02" className="col-span-2"><input value={input.gtin} onChange={(e) => set({ gtin: e.target.value.replace(/\D/g, '').slice(0, 14) })} inputMode="numeric" className={inputCls} placeholder="03012345678902" /></Field>}
@@ -324,7 +323,7 @@ export default function SsccLabel({ onBack, workspace = null }) {
               <Field label={t('N° de commande client')} hint="AI 400"><input value={input.order} onChange={(e) => set({ order: e.target.value.replace(/\s/g, '').slice(0, 30) })} className={inputCls} /></Field>
               <Field label={t('Désignation')} hint={t('texte libre')} className="col-span-2 sm:col-span-4"><input value={input.description} onChange={(e) => set({ description: e.target.value.slice(0, 80) })} className={inputCls} /></Field>
             </div>
-          </section>
+          </Section>
 
           <CheckDigitCalc />
         </div>
