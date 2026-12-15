@@ -84,7 +84,12 @@ export default function SsccLabel({ onBack, workspace = null }) {
   // Étiquette trop pleine : on passe d'abord livraison puis poids en clair (priorités GS1) avant toute alerte.
   const [compact, setCompact] = useState(0);
   useEffect(() => { setCompact(0); setTooTall(false); }, [input]);
-  const onOverflow = (over) => { if (over && compact < MAX_COMPACT) setCompact(compact + 1); else setTooTall(over); };
+  const compactRef = useRef(compact);
+  compactRef.current = compact;
+  const onOverflow = (over) => {
+    if (over && compactRef.current < MAX_COMPACT) setCompact((c) => Math.min(MAX_COMPACT, c + 1));
+    else setTooTall(over);
+  };
   const seeded = useRef(!!draft?.initial?.input);
   const wsGs1 = !!(ws && refs?.settings.prefix && input.mode === 'gs1');
   const [dpi, setDpi] = useState(203);

@@ -3,7 +3,7 @@
 // réutilisés tant que la palette ne change pas ; une palette modifiée par un nouveau calcul reçoit un
 // nouveau SSCC (l'ancien est annulé, jamais réutilisé).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer, Download, Loader2, AlertTriangle, CheckCircle2, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -61,8 +61,14 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
   const [overflow, setOverflow] = useState({});
   // Étiquette trop pleine : livraison (1), poids (2) en clair, puis texte resserré (3, 4) avant toute alerte (priorités GS1).
   const [levels, setLevels] = useState({});
+  const levelsRef = useRef(levels);
+  levelsRef.current = levels;
   const onOverflow = (id, over) => {
-    if (over && (levels[id] ?? 0) < MAX_COMPACT) { setLevels((l) => ({ ...l, [id]: (l[id] ?? 0) + 1 })); return; }
+    // Niveau lu dans la dernière valeur (pas celle du rendu où la mesure a été branchée) et plafonné.
+    if (over && (levelsRef.current[id] ?? 0) < MAX_COMPACT) {
+      setLevels((l) => ((l[id] ?? 0) >= MAX_COMPACT ? l : { ...l, [id]: (l[id] ?? 0) + 1 }));
+      return;
+    }
     setOverflow((o) => (!!o[id] === over ? o : { ...o, [id]: over }));
   };
   const [opts, setOpts] = useState(() => ({

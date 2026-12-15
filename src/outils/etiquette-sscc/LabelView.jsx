@@ -42,16 +42,27 @@ export function LabelView({ label, input, onOverflow }) {
   const from = c >= 4 ? '' : input.from;
   const to = tight ? (input.to ?? '').split('\n').filter(Boolean).join(' · ') : input.to;
   // Contenu plus haut que l'étiquette : le code-barres SSCC (en bas) serait coupé à l'impression.
+  // Mesuré quand le contenu change (pas à chaque rendu), et signalé seulement quand le résultat change :
+  // un rendu ne peut pas relancer la mesure en boucle (erreur React #185).
   const ref = useRef(null);
+  const report = useRef(onOverflow);
+  report.current = onOverflow;
+  const hasReport = !!onOverflow;
   useLayoutEffect(() => {
-    if (!onOverflow || !ref.current) return undefined;
+    if (!hasReport || !ref.current) return undefined;
     const el = ref.current;
-    const check = () => onOverflow(el.scrollHeight > el.clientHeight + 1);
+    let last = null;
+    const check = () => {
+      const over = el.scrollHeight > el.clientHeight + 1;
+      if (over === last) return;
+      last = over;
+      report.current?.(over);
+    };
     check();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
     ro?.observe(el); [...el.children].forEach((c) => ro?.observe(c));
     return () => ro?.disconnect();
-  });
+  }, [hasReport, label, input]);
   return (
     <div ref={ref} className="sscc-label bg-white text-black flex flex-col" style={{ width: `${w}mm`, height: `${h}mm`, padding: '4mm 5mm', fontFamily: 'Arial, Helvetica, sans-serif', boxSizing: 'border-box', overflow: 'hidden' }}>
       {(from || to) && (
