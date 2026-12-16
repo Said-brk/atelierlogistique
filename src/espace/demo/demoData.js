@@ -177,8 +177,18 @@ export function demoPalletizations(lang = 'fr') {
         row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2, '', 1, lot('C2203', '12-31')),
       ],
     },
+    {
+      // « Charger le camion » : palettes pour Lyon, à ajouter à un chargement de la tournée Sud du jour.
+      label: demoLoadTruckLabel(lang),
+      rows: [
+        row('c1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 160, 30, 20, 33, 9.5, 'LYO', 1),
+        row('c2', T(lang, 'Lessive 3 L', 'Detergent 3 L'), 96, 40, 30, 30, 12, 'LYO', 1),
+      ],
+    },
   ];
 }
+
+export const demoLoadTruckLabel = (lang = 'fr') => T(lang, 'DÉMO · Réassort Lyon : palettes à charger', 'DEMO · Lyon restock: pallets to load');
 
 /** Coût du transporteur, même calcul que l'éditeur de chargement. */
 function quoteFor(refs, carrierCode, result, rows, tour, departure) {
@@ -238,24 +248,67 @@ export async function seedDemoData(orgId, lang = 'fr') {
   const supports = refs.pallets.map((p) => ({ ...p }));
   const available = supports.filter((p) => p.available && p.length > 0 && p.width > 0);
   for (const p of demoPalletizations(lang)) {
-    const base = palletizeMulti(rowsToDefinitions(p.rows), available, {
-      fullPalletsFirst: true, separateStops: true, oneFormatPerStop: true, oneFormatPerShipment: false, forcedByDefinition: {}, forcedByStop: {},
-    });
-    const ps = base.pallets;
-    const summary = {
-      pallets: ps.length, full: ps.filter((x) => x.kind === 'FULL').length, mixed: ps.filter((x) => x.kind !== 'FULL').length,
-      weight: ps.reduce((s, x) => s + x.totalWeight, 0), stops: new Set(ps.map((x) => x.stop)).size,
-      unplaced: base.unplaced.reduce((s, u) => s + u.quantity, 0),
-      bySupport: Object.entries(ps.reduce((m, x) => { const l = (base.specs.find((sp) => sp.id === x.specId)?.label ?? x.specId).split(' ')[0]; m[l] = (m[l] ?? 0) + 1; return m; }, {})),
-      fill: ps.length ? ps.reduce((s, x) => s + x.volumeFill, 0) / ps.length : 0,
-    };
-    const input = { rows: p.rows, supports, fullFirst: true, separateStops: true, formatMode: 'stop', forcedStops: {}, stacking: 'AUTO' };
-    const { error } = await sb.from('palletizations').insert({ org_id: orgId, label: p.label, external_id: p.externalId ?? null, source: 'web', input, result: { summary, plan: { base } } });
-    fail(error);
+    await insertDemoPalletization(sb, orgId, p, available, supports);
     n += 1;
   }
   n += await seedDemoDispatch(orgId, lang).catch(() => 0);
   n += await seedDemoHistory(orgId, lang).catch(() => 0);
+  n += await seedDemoLoadTruck(orgId, lang).catch(() => 0);
+  return n;
+}
+
+/** Palettisation d'exemple calculée avec les supports de l'entreprise. */
+async function insertDemoPalletization(sb, orgId, p, available, supports) {
+  const base = palletizeMulti(rowsToDefinitions(p.rows), available, {
+    fullPalletsFirst: true, separateStops: true, oneFormatPerStop: true, oneFormatPerShipment: false, forcedByDefinition: {}, forcedByStop: {},
+  });
+  const ps = base.pallets;
+  const summary = {
+    pallets: ps.length, full: ps.filter((x) => x.kind === 'FULL').length, mixed: ps.filter((x) => x.kind !== 'FULL').length,
+    weight: ps.reduce((s, x) => s + x.totalWeight, 0), stops: new Set(ps.map((x) => x.stop)).size,
+    unplaced: base.unplaced.reduce((s, u) => s + u.quantity, 0),
+    bySupport: Object.entries(ps.reduce((m, x) => { const l = (base.specs.find((sp) => sp.id === x.specId)?.label ?? x.specId).split(' ')[0]; m[l] = (m[l] ?? 0) + 1; return m; }, {})),
+    fill: ps.length ? ps.reduce((s, x) => s + x.volumeFill, 0) / ps.length : 0,
+  };
+  const input = { rows: p.rows, supports, fullFirst: true, separateStops: true, formatMode: 'stop', forcedStops: {}, stacking: 'AUTO' };
+  const { error } = await sb.from('palletizations').insert({ org_id: orgId, label: p.label, external_id: p.externalId ?? null, source: 'web', input, result: { summary, plan: { base } } });
+  fail(error);
+}
+
+/** Chargements d'exemple pour « Charger le camion » (tournée Sud, départ aujourd'hui) : l'un a la place, l'autre presque plein. */
+export const demoLoadTruckShipments = (lang = 'fr') => {
+  const pal = (id, ref, n, h, kg, dest, stop) => ({ id, reference: ref, quantity: n, length: 120, width: 80, height: h, weight: kg, stop, destination: dest, rotationMode: 'HORIZONTAL', stackable: false });
+  return [
+    { label: T(lang, 'DÉMO · Tournée Sud du jour : camion à compléter', 'DEMO · Today’s South route: truck to fill up'), status: 'new',
+      rows: [pal('s1', 'PAL-LYO-PIECES', 8, 140, 520, 'LYO', 1), pal('s2', 'PAL-MRS-TEXTILE', 8, 170, 260, 'MRS', 2)] },
+    { label: T(lang, 'DÉMO · Lyon express : semi presque pleine', 'DEMO · Lyon express: semi almost full'), status: 'in_progress',
+      rows: [pal('x1', 'PAL-LYO-ELECTROMENAGER', 30, 170, 420, 'LYO', 1)] },
+  ];
+};
+
+/** Palettisation « Réassort Lyon » et ses deux chargements candidats (départ aujourd'hui, tournée Sud). Idempotent. */
+export async function seedDemoLoadTruck(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const labels = [...demoLoadTruckShipments('fr'), ...demoLoadTruckShipments('en')].map((x) => x.label);
+  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).in('label', labels).limit(1);
+  if (done?.length) return 0;
+  let n = 0;
+  const { data: pz } = await sb.from('palletizations').select('id').eq('org_id', orgId).in('label', [demoLoadTruckLabel('fr'), demoLoadTruckLabel('en')]).limit(1);
+  if (!pz?.length) {
+    const { data: items } = await sb.from('reference_items').select('*').eq('org_id', orgId);
+    const refs = toToolReferences(items ?? []);
+    const supports = refs.pallets.map((p) => ({ ...p }));
+    await insertDemoPalletization(sb, orgId, demoPalletizations(lang).find((p) => p.label === demoLoadTruckLabel(lang)), supports.filter((p) => p.available && p.length > 0 && p.width > 0), supports);
+    n += 1;
+  }
+  for (const s of demoLoadTruckShipments(lang)) {
+    const { error } = await sb.from('shipments').insert({
+      org_id: orgId, label: s.label, source: 'web', status: s.status, departure_at: dayPlus(0), tour: 'SUD', carrier: 'DEMO-LOT',
+      input: { rows: s.rows, containerId: 'semi', vehicleMode: 'single', deliveryMode: 'STRICT' },
+    });
+    fail(error);
+    n += 1;
+  }
   return n;
 }
 
@@ -389,6 +442,12 @@ export async function demoStatus(orgId) {
         .or([demoHistoryTag('fr'), demoHistoryTag('en')].map((x) => `label.like.${x}*`).join(',')).limit(1);
       ssccMissing = !(h?.length);
     }
+    // Exemple « Charger le camion » absent.
+    if (!ssccMissing) {
+      const { data: lt } = await sb.from('shipments').select('id').eq('org_id', orgId)
+        .in('label', [...demoLoadTruckShipments('fr'), ...demoLoadTruckShipments('en')].map((x) => x.label)).limit(1);
+      ssccMissing = !(lt?.length);
+    }
   }
   return { present, empty: !count, ssccMissing };
 }
@@ -431,6 +490,7 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
   }
   n += await seedDemoDispatch(orgId, lang).catch(() => 0);
   n += await seedDemoHistory(orgId, lang).catch(() => 0);
+  n += await seedDemoLoadTruck(orgId, lang).catch(() => 0);
   return n;
 }
 

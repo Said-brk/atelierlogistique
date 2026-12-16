@@ -336,7 +336,7 @@ function formOf(item, fields) {
     if (f.type === 'zones') { v[f.key] = (Array.isArray(raw) ? raw : []).map((z) => ({ scope: z.scope ?? 'zone', key: z.key ?? z.zone ?? '', rate: z.rate == null ? '' : String(z.rate) })); continue; }
     if (f.type === 'months') { v[f.key] = Object.entries(raw ?? {}).sort(([a], [b]) => b.localeCompare(a)).map(([month, x]) => ({ month, pct: x == null ? '' : String(x) })); continue; }
     if (f.type === 'prices') { v[f.key] = Object.fromEntries(Object.entries(raw ?? {}).map(([k, x]) => [k, x == null ? '' : String(x)])); continue; }
-    v[f.key] = f.type === 'days' ? (Array.isArray(raw) ? raw : []) : f.type === 'bool' ? !!raw : raw == null ? '' : f.type === 'cm' ? String(cmToDim(Math.round(raw) / 10)) : f.unit === 'kg' ? String(Math.round(kgToW(Number(raw)) * 10) / 10) : String(raw);
+    v[f.key] = f.type === 'days' ? (Array.isArray(raw) ? raw : []) : f.type === 'bool' ? (raw == null && f.def !== undefined ? f.def : !!raw) : raw == null ? '' : f.type === 'cm' ? String(cmToDim(Math.round(raw) / 10)) : f.unit === 'kg' ? String(Math.round(kgToW(Number(raw)) * 10) / 10) : String(raw);
   }
   return v;
 }
@@ -658,6 +658,16 @@ const CONSOLIDATION_FIELDS = [
     ['free', N_('Libre : tous les chargements du même jour sont comparés')],
     ['tour', N_('Par tournée : seulement ceux dont toutes les destinations sont dans la même tournée')],
   ] },
+  { key: 'h_lt', label: N_('Charger le camion depuis une palettisation : chargements proposés'), type: 'heading' },
+  { key: 'lt_sameDay', label: N_('Même jour de départ'), type: 'bool', def: true },
+  { key: 'lt_nearDay', label: N_('Départ à ±1 jour'), type: 'bool', def: false },
+  { key: 'lt_dest', label: N_('Même destination'), type: 'bool', def: false },
+  { key: 'lt_city', label: N_('Même ville'), type: 'bool', def: false },
+  { key: 'lt_dept', label: N_('Même département'), type: 'bool', def: false },
+  { key: 'lt_tour', label: N_('Même tournée'), type: 'bool', def: true },
+  { key: 'lt_carrier', label: N_('Même transporteur'), type: 'bool', def: false },
+  { key: 'lt_fitsOnly', label: N_('Seulement si toutes les palettes rentrent'), type: 'bool', def: false },
+  { key: 'lt_margin', label: N_('Marge de sécurité'), type: 'num', unit: '%', optional: true, hint: N_('Au-delà de ce remplissage (volume ou poids), le camion est signalé « juste ». Vide = 95 %.') },
 ];
 
 const SSCC_SETTING_FIELDS = [
@@ -677,7 +687,7 @@ const SETTINGS = {
   lashing: { title: N_('Arrimage'), icon: Link2, fields: LASHING_FIELDS,
     intro: N_('Réglages de départ du calcul du nombre de sangles (EN 12195-1) dans « Répartition des charges & arrimage » des chargements.') },
   consolidation: { title: N_('Regroupement'), icon: Combine, fields: CONSOLIDATION_FIELDS,
-    intro: N_('Opérations › Regrouper : propose les chargements d’un même jour qui coûtent moins cher dans les mêmes véhicules. Ailleurs (palettisation, chargement), la tournée n’est jamais imposée : une simple alerte.') },
+    intro: N_('Opérations › Regrouper : propose les chargements d’un même jour qui coûtent moins cher dans les mêmes véhicules. « Charger le camion » (palettisation) : critères cochés au départ pour proposer un chargement en cours ; chacun peut les changer, son choix est retenu sur son navigateur. Lieu : un des critères cochés suffit.') },
 };
 
 /** Réglage unique (une ligne « setting ») : fiche + enregistrer + valeurs par défaut de ce réglage seulement. */

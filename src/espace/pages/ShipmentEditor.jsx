@@ -297,7 +297,8 @@ export default function ShipmentEditor() {
       {received && (
         <div className="mx-4 sm:mx-6 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 flex items-center gap-2">
           <PackageCheck size={16} className="shrink-0" />
-          <span className="flex-1">{tr('{n} palette(s) de {from} ajoutée(s) à ce chargement. Choisissez le véhicule puis lancez l’optimisation.', { n: received.count, from: received.from })}</span>
+          <span className="flex-1">{tr('{n} palette(s) de {from} ajoutée(s) à ce chargement. Choisissez le véhicule puis lancez l’optimisation.', { n: received.count, from: received.from })}
+            {received.split && <> {tr('Les {n} autres sont dans le nouveau chargement', { n: received.split.count })} <Link to={`/app/chargements/${received.split.created}`} className="font-semibold underline">{received.split.created}</Link>.</>}</span>
           <button onClick={() => setReceived(null)} className="text-emerald-700 hover:text-emerald-900" aria-label={tr('Fermer')}><X size={15} /></button>
         </div>
       )}

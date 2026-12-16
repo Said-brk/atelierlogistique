@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Copy, Trash2, Tag } from 'lucide-react';
 import Palletizer from '../../outils/palettisation/Palletizer.jsx';
 import { useEspace } from '../useEspace';
-import { getPalletization, createPalletization, updatePalletization, createShipmentForPalletization, linkPalletization, getShipment, palletRows, deletePalletization, duplicatePalletization, SOURCE, saveReference } from '../data';
+import { getPalletization, createPalletization, updatePalletization, createShipmentForPalletization, linkPalletization, splitPalletization, getShipment, palletRows, deletePalletization, duplicatePalletization, SOURCE, saveReference } from '../data';
 import { tourWarning } from '../tourCheck';
 import LoadTruckDialog from '../LoadTruckDialog';
 import PalletLabelsDialog from '../sscc/PalletLabelsDialog';
@@ -50,15 +50,26 @@ export default function PalletizationEditor() {
     if (warn && !window.confirm(warn)) return;
     setChoosing({ pz: saved, rows: palletRows(saved.code, records) });
   };
-  const open = (code) => navigate(`/app/chargements/${code}`, { state: { received: { from: choosing.pz.code, count: choosing.rows.reduce((n, r) => n + r.quantity, 0) } } });
-  const toNew = async () => open(await createShipmentForPalletization(org.id, choosing.pz, choosing.rows));
-  const toExisting = async (s) => {
+  const count = (rows) => rows.reduce((n, r) => n + r.quantity, 0);
+  const open = (code, rows = choosing.rows, extra = {}) => navigate(`/app/chargements/${code}`, { state: { received: { from: choosing.pz.code, count: count(rows), ...extra } } });
+  const toNew = async (extra = {}) => open(await createShipmentForPalletization(org.id, choosing.pz, choosing.rows, extra));
+  // Alerte tournée (jamais bloquante) quand l'ajout mélange des tournées ; false = annulé.
+  const tourOk = async (s) => {
     const target = await getShipment(s.code).catch(() => null);
     const others = (target?.input?.rows ?? []).filter((r) => r.origin !== choosing.pz.code).map((r) => r.destination);
     const before = tourWarning(destsOf(choosing.pz), refs.tools);
     const warn = tourWarning([...destsOf(choosing.pz), ...others], refs.tools);
-    if (warn && warn !== before && !window.confirm(`${tr('En ajoutant ces palettes au chargement {code} :', { code: s.code })}\n\n${warn}`)) return;
+    return !(warn && warn !== before && !window.confirm(`${tr('En ajoutant ces palettes au chargement {code} :', { code: s.code })}\n\n${warn}`));
+  };
+  const toExisting = async (s) => {
+    if (!(await tourOk(s))) return;
     open(await linkPalletization(choosing.pz, s, choosing.rows));
+  };
+  // Ajout partiel : ce qui rentre dans le chargement choisi, le reste dans un nouveau chargement (ouvert ensuite).
+  const toSplit = async (s, fitRows, restRows, extra = {}) => {
+    if (!(await tourOk(s))) return;
+    const { kept, created } = await splitPalletization(org.id, choosing.pz, s, fitRows, restRows, extra);
+    open(kept, fitRows, { split: { created, count: count(restRows) } });
   };
 
   if (refs.error) return <ReferencesError error={refs.error} onRetry={refs.reload} />;
@@ -109,7 +120,7 @@ export default function PalletizationEditor() {
       <ConflictBanner conflict={ed.conflict} saving={ed.saving} onReload={ed.reload} onOverwrite={ed.overwrite} />
       <Palletizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, onChange: ed.onChange, origin: ed.doc.code, createArticle }} onLoadTruck={loadTruck} />
       {labelsOf && <PalletLabelsDialog doc={labelsOf} items={refs.items ?? []} onClose={() => setLabelsOf(null)} />}
-      {choosing && <LoadTruckDialog orgId={org.id} pz={choosing.pz} onNew={toNew} onExisting={toExisting} onClose={() => setChoosing(null)} />}
+      {choosing && <LoadTruckDialog orgId={org.id} pz={choosing.pz} rows={choosing.rows} tools={refs.tools} onNew={toNew} onExisting={toExisting} onSplit={toSplit} onClose={() => setChoosing(null)} />}
     </>
   );
 }

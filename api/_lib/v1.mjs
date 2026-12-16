@@ -302,7 +302,7 @@ function toToolReferences(items) {
       batch: !!d.batch
     };
   });
-  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === "tour" ? "tour" : "free" }, articles };
+  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === "tour" ? "tour" : "free", raw: cons ?? {} }, articles };
 }
 
 // src/shared/units/units.ts
