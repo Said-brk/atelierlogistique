@@ -174,10 +174,18 @@ function DragController({ drag, setDrag, container, deckHeight, controls, onDrag
       if (!raycaster.ray.intersectPlane(plane, hit)) return null;
       return { x: (hit.x - origin.x) / S - drag.grabX, y: (hit.z - origin.z) / S - drag.grabY };
     };
-    const onMove = (ev) => { const p = project(ev); if (p) setDrag((d) => (d ? { ...d, x: p.x, y: p.y, moved: true } : d)); };
+    // Position courante gardée hors de l'état : le dépôt (setState du parent) se fait APRÈS, jamais dans un
+    // updater de setDrag (React l'exécute pendant le rendu → « update while rendering » / erreur #185).
+    let last = { x: drag.x, y: drag.y, moved: false };
+    const onMove = (ev) => {
+      const p = project(ev); if (!p) return;
+      last = { x: p.x, y: p.y, moved: true };
+      setDrag((d) => (d ? { ...d, x: p.x, y: p.y, moved: true } : d));
+    };
     const onUp = () => {
-      setDrag((d) => { if (d?.moved) onDragEnd?.(d.id, d.x, d.y); return null; });
+      setDrag(null);
       if (controls.current) controls.current.enabled = true;
+      if (last.moved) onDragEnd?.(drag.id, last.x, last.y);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp, { once: true });
