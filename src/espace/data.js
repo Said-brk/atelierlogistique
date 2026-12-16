@@ -208,20 +208,32 @@ export async function putPalletsInShipment(shipmentId, pzCode, rows) {
 }
 
 /** Crée un chargement avec les palettes d'une palettisation et les relie ; renvoie le n° du chargement. */
-export async function createShipmentForPalletization(orgId, pz, rows) {
+export async function createShipmentForPalletization(orgId, pz, rows, extra = {}) {
   const sb = await getSupabase();
   const { data, error } = await sb.from('shipments')
-    .insert({ org_id: orgId, source: 'web', label: pz.label ? tr('Chargement — {label}', { label: pz.label }) : undefined, input: { rows } })
+    .insert({ org_id: orgId, source: 'web', label: pz.label ? tr('Chargement — {label}', { label: pz.label }) : undefined, input: { rows }, ...extra })
     .select('id, code').single();
   fail(error);
   return linkPalletization(pz, data, null); // eslint-disable-line no-use-before-define
 }
 
+/**
+ * Ajout partiel : les palettes qui rentrent vont dans le chargement choisi, le reste dans un nouveau chargement
+ * (relié à la palettisation). Renvoie { kept, created }.
+ */
+export async function splitPalletization(orgId, pz, shipment, fitRows, restRows, extra = {}) {
+  await putPalletsInShipment(shipment.id, pz.code, fitRows);
+  // La palettisation est reliée au nouveau chargement : ses palettes ne doivent pas être retirées du chargement choisi.
+  const link = pz.shipment_id === shipment.id ? { ...pz, shipment_id: null } : pz;
+  const created = await createShipmentForPalletization(orgId, link, restRows, extra);
+  return { kept: shipment.code, created };
+}
+
 /** Chargements qui peuvent encore recevoir des palettes : Nouveau ou En cours (pas validés, envoyés ni annulés). */
 export const OPEN_STATUSES = ['new', 'in_progress'];
-export async function openShipments(orgId, limit = 50) {
+export async function openShipments(orgId, limit = 50, { withInput = false } = {}) {
   const sb = await getSupabase();
-  const { data, error } = await sb.from('shipments').select(LIST_FIELDS).eq('org_id', orgId).in('status', OPEN_STATUSES)
+  const { data, error } = await sb.from('shipments').select(withInput ? `${LIST_FIELDS}, input` : LIST_FIELDS).eq('org_id', orgId).in('status', OPEN_STATUSES)
     .order('updated_at', { ascending: false }).limit(limit);
   fail(error);
   return withSummary(data);

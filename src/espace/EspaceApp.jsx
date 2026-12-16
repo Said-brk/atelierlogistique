@@ -244,7 +244,7 @@ function Onboarding() {
         <fieldset className="space-y-2">
           <legend className="text-xs text-slate-500 mb-1.5">{t('Pour commencer')}</legend>
           {[
-            [true, t('Avec des données de démonstration'), t('Agences, zones, tournées, 2 transporteurs avec leurs tarifs, 2 chargements et 2 palettisations prêts à explorer. Supprimables à tout moment.')],
+            [true, t('Avec des données de démonstration'), t('Agences, zones, tournées, 2 transporteurs avec leurs tarifs, des chargements et 3 palettisations prêts à explorer. Supprimables à tout moment.')],
             [false, t('Espace vierge'), t('Seulement les véhicules et palettes standard : vous saisissez vos propres données.')],
           ].map(([v, title, desc]) => (
             <label key={String(v)} className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer ${demo === v ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:border-slate-300'}`}>

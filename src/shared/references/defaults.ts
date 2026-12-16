@@ -55,7 +55,7 @@ export function defaultReferences(): RefItem[] {
     out.push({ kind: 'pallet', code: id, label, data: { ...data }, active: PALLET_AVAILABLE.has(id), sort: (i + 1) * 10 });
   });
   out.push({ kind: 'setting', code: 'lashing', label: 'Arrimage', data: { ...DEFAULT_LASHING }, active: true, sort: 10 });
-  out.push({ kind: 'setting', code: 'consolidation', label: 'Regroupement', data: { mode: 'free' }, active: true, sort: 20 });
+  out.push({ kind: 'setting', code: 'consolidation', label: 'Regroupement', data: { mode: 'free' }, active: true, sort: 20 }); // critères « Charger le camion » : défauts dans src/espace/loadTruck/criteria.ts
   // Agences et tournées : propres à chaque entreprise, aucune valeur par défaut.
   return out;
 }
@@ -74,7 +74,7 @@ export interface ToolReferences {
   /** Transporteurs actifs et leur grille (src/shared/carriers/pricing.ts). */
   carriers: { code: string; label: string; data: CarrierData }[];
   /** free : regroupement libre ; tour : seulement des chargements d'une même tournée. */
-  consolidation: { mode: 'free' | 'tour' };
+  consolidation: { mode: 'free' | 'tour'; /** Réglage brut : critères « Charger le camion » (clés lt_*, src/espace/loadTruck/criteria.ts). */ raw: Record<string, unknown> };
   /** Articles (Paramètres › Articles) : saisie des colis par autocomplétion. Dimensions en cm, poids d'un colis en kg. */
   articles: { code: string; label: string; gtin: string; length: number | null; width: number | null; height: number | null; weight: number | null; dateKind: '' | '15' | '17'; batch: boolean }[];
 }
@@ -125,5 +125,5 @@ export function toToolReferences(items: RefItem[]): ToolReferences {
       weight: d.unitWeight == null || (d.unitWeight as unknown) === '' ? null : n(d.unitWeight),
       dateKind: (d.dateKind === '15' || d.dateKind === '17' ? d.dateKind : '') as '' | '15' | '17', batch: !!d.batch };
   });
-  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === 'tour' ? 'tour' : 'free' }, articles };
+  return { vehicles, pallets, lashing, agencies, tours, zones, carriers, consolidation: { mode: cons?.mode === 'tour' ? 'tour' : 'free', raw: (cons ?? {}) as Record<string, unknown> }, articles };
 }
