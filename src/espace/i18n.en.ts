@@ -1077,6 +1077,8 @@ const en: Record<string, string> = {
   "même département": "same department",
   "même tournée": "same route",
   "même transporteur": "same carrier",
+  "{n} complète(s)": "{n} full",
+  "{n} incomplète(s)": "{n} partial",
 };
 
 export default en;
