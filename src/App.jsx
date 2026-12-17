@@ -37,7 +37,7 @@ import { TOOL_PATHS, toolFromEnPath, toolHref } from './shared/i18n/paths';
 import SiteNav from './components/SiteNav.jsx';
 import { aboutPage, LINKEDIN_URL } from './seo/about.js';
 import { legalPage } from './seo/legal.js';
-import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, competitorBySlug } from './seo/comparatifs.js';
+import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, competitorBySlug, ROUNDUP, ROUNDUP_COLS, ROUNDUP_SOURCES, ROUNDUP_VERIFIED } from './seo/comparatifs.js';
 import LoadHeroBanner from './components/home/LoadHeroBanner.jsx';
 import AuditBanner from './components/home/AuditBanner.jsx';
 import { BRAND_COLORS, TAGLINE } from './seo/brand';
@@ -768,7 +768,38 @@ function ComparePage({ lang = 'fr', hub = false }) {
         <h1 className="font-bricolage font-bold text-4xl md:text-5xl leading-tight mb-5 tracking-tight">{c ? c.h1[lang] : H.h1}</h1>
         <p className="text-lg text-slate-700 leading-relaxed max-w-3xl">{c ? c.intro[lang] : H.intro}</p>
         {!c && (
-          <div className="grid sm:grid-cols-2 gap-4 mt-10">
+          <>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <a href={loadHref} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-jetbrains text-sm font-semibold" style={{ background: '#F59E0B', color: '#0F172A' }}>{en ? 'TRY THE FREE 3D LOAD PLANNER' : 'ESSAYER LE CHARGEMENT 3D GRATUIT'} <ArrowRight size={14} /></a>
+            </div>
+            <h2 className="font-bricolage font-semibold text-2xl mt-12 mb-4">{H.tableH}</h2>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-sm min-w-[720px]">
+                <thead className="bg-slate-50">
+                  <tr className="text-left">
+                    <th className="px-4 py-3 font-medium text-slate-500">{en ? 'Software' : 'Logiciel'}</th>
+                    {ROUNDUP_COLS.map((col) => <th key={col.k} className="px-4 py-3 font-medium text-slate-500">{col[lang]}</th>)}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {ROUNDUP.map((r) => (
+                    <tr key={r.name} className="align-top" style={r.self ? { background: '#EFF6FF' } : undefined}>
+                      <td className="px-4 py-3 font-semibold" style={r.self ? { color: BLUE } : undefined}>
+                        {r.name}
+                        {r.compare && <a href={comparePath(COMPETITORS.find((x) => x.id === r.compare), lang)} className="block font-jetbrains text-[11px] font-normal mt-1 underline" style={{ color: BLUE }}>{en ? 'Full comparison' : 'Comparatif détaillé'}</a>}
+                      </td>
+                      {ROUNDUP_COLS.map((col) => <td key={col.k} className="px-4 py-3 text-slate-700">{r[col.k][lang]}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-xs text-slate-500 mt-2">{en ? `Checked on ${ROUNDUP_VERIFIED.en} from public sources. Prices excl. VAT, may change: check with each vendor.` : `Vérifié le ${ROUNDUP_VERIFIED.fr} à partir de sources publiques. Prix HT, susceptibles d’évoluer : à vérifier auprès de chaque éditeur.`}</p>
+            <ol className="text-xs text-slate-500 mt-3 space-y-0.5 list-none">
+              {ROUNDUP_SOURCES.map((x) => <li key={x.n}>[{x.n}] <a href={x.href} rel="nofollow noopener" target="_blank" className="underline hover:text-slate-800">{x.label}</a></li>)}
+            </ol>
+            <h2 className="font-bricolage font-semibold text-2xl mt-12 mb-2">{H.detailH}</h2>
+          <div className="grid sm:grid-cols-2 gap-4 mt-4">
             {COMPETITORS.map((x) => (
               <a key={x.id} href={comparePath(x, lang)} className="group rounded-xl border border-slate-200 p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
                 <div className="font-bricolage font-semibold text-xl text-slate-900">{x.h1[lang]}</div>
@@ -777,6 +808,7 @@ function ComparePage({ lang = 'fr', hub = false }) {
               </a>
             ))}
           </div>
+          </>
         )}
         {c && (
           <>

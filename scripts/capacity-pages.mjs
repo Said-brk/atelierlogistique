@@ -54,7 +54,7 @@ function loc(d, lang) {
   if (lang === 'fr') {
     return {
       path: `${CAPACITY_HUB.path}/${d.slug}`, vName: d.vehicle.name, vArt: d.vehicle.art ?? 'un', vShort: d.vehicle.short,
-      pTitle: TITLE_NAME_FR[d.pallet.slug] ?? d.pallet.short, pName: d.pallet.name, pShort: `${d.pallet.short} cm`,
+      pTitle: TITLE_NAME_FR[d.pallet.slug] ?? d.pallet.short, pName: d.pallet.name, pShort: d.pallet.slug === 'us-48x40' ? 'US 48 × 40 pouces' : `${d.pallet.short} cm`,
     };
   }
   const v = VEH_EN[d.vehicle.id]; const p = PAL_EN[d.pallet.slug];
@@ -80,7 +80,7 @@ const T = {
     faqTitle: 'Questions fréquentes', otherPallets: 'autres palettes', otherVehicles: 'autres véhicules', onFloor: 'au sol',
     fullTable: 'Tableau complet : palettes par camion et par conteneur →',
     h1: (L) => `Combien de palettes ${L.pTitle} dans ${L.vArt} ${L.vName} ?`,
-    title: (n, L) => `${n} palettes ${L.pTitle} dans ${L.vArt} ${L.vName} : plan de chargement | ${SITE_NAME}`,
+    title: (n, L) => `Combien de palettes ${L.pTitle} dans ${L.vArt} ${L.vName} ? ${n}, plan 3D | ${SITE_NAME}`,
     desc: (d, L, stackH) => `${cap(`${L.vArt} ${L.vName}`)} charge ${d.floor} ${L.pName} au sol${stackH ? `, ${d.double} gerbées sur 2 niveaux (palettes de ${stackH} maximum)` : ''}. Plan de chargement, poids maximum et calcul 3D gratuit.`,
     faq: (d, L, v, stackH, wPer, wPer2, o) => [
       { q: `Combien de ${L.pName} au sol dans ${L.vArt} ${L.vName} ?`, a: `${d.floor} palettes, ${o}, avec les dimensions intérieures ${metres('fr', v.length)} × ${metres('fr', v.width)} m et un jeu de manutention de 3 cm en longueur et 2 cm en largeur.` },
@@ -109,11 +109,11 @@ const T = {
       { q: 'Combien de palettes dans un conteneur 40 pieds ?', a: `${f('40ft', 'europe')} palettes Europe ou ${f('40ft', 'iso-120x100')} palettes 120 × 100 au sol, autant dans un 40 pieds High Cube, qui a la même surface mais 30 cm de hauteur en plus pour gerber.` },
       { q: 'Combien de palettes dans un conteneur 20 pieds ?', a: `${f('20ft', 'europe')} palettes Europe ou ${f('20ft', 'iso-120x100')} palettes 120 × 100 au sol.` },
       { q: 'Peut-on doubler les palettes dans un conteneur 40 pieds ?', a: 'Oui si elles sont gerbables et que deux palettes tiennent dans 2,39 m de hauteur (environ 1,19 m chacune, plateau compris), ou 2,69 m dans un 40 pieds High Cube (environ 1,34 m chacune), dans la limite de la charge utile de 26,5 t.' },
-      { q: 'Combien de palettes dans un camion 19 tonnes ?', a: `${f('porteur19', 'europe')} palettes Europe ou ${f('porteur19', 'iso-120x100')} palettes 120 × 100 au sol dans un porteur 19 t de 7,2 m de caisse.` },
+      { q: 'Combien de palettes dans un camion 19 tonnes ?', a: `${f('porteur19', 'europe')} palettes Europe ou ${f('porteur19', 'iso-120x100')} palettes 120 × 100 au sol dans un porteur 19 t de 7,3 m de caisse.` },
     ],
     hubNote: 'Dimensions intérieures types, jeu de manutention de 3 cm en longueur et 2 cm en largeur. Calcul : meilleur plan de chargement au sol (palettes en long, en travers ou mélangées).',
-    hubTitle: `Combien de palettes dans un camion, une semi ou un conteneur ? Tableau | ${SITE_NAME}`,
-    hubDesc: 'Nombre de palettes Europe, ISO 120 × 100, demi-palettes et US dans une semi-remorque, un porteur, un fourgon, un conteneur 20 ou 40 pieds et les semis US de 53 et 48 pieds, avec le plan de chargement.',
+    hubTitle: `Combien de palettes par camion ou conteneur ? Tableau + calcul 3D gratuit | ${SITE_NAME}`,
+    hubDesc: 'Combien de palettes Europe, 120 × 100, demi ou US dans une semi-remorque, un porteur 19 t, un fourgon, un conteneur 20 ou 40 pieds : tableau des capacités, puis votre propre plan de chargement 3D gratuit, sans inscription.',
   },
   en: {
     colon: ':', hub: CAPACITY_HUB_EN, home: 'Home', crumb: 'Load capacity', answer: 'Answer',
@@ -129,7 +129,7 @@ const T = {
     faqTitle: 'Frequently asked questions', otherPallets: 'other pallets', otherVehicles: 'other vehicles', onFloor: 'on the floor',
     fullTable: 'Full table: pallets per truck and container →',
     h1: (L) => `How many ${L.pTitle} pallets fit in ${L.vArt} ${L.vName}?`,
-    title: (n, L) => `${n} ${L.pTitle} pallets in ${L.vArt} ${L.vName}: loading plan | ${SITE_NAME}`,
+    title: (n, L) => `How Many ${L.pTitle} Pallets Fit in ${L.vArt} ${L.vName}? ${n} (3D Plan) | ${SITE_NAME}`,
     desc: (d, L, stackH) => `${cap(`${L.vArt} ${L.vName}`)} holds ${d.floor} ${L.pName} on the floor${stackH ? `, ${d.double} double-stacked (pallets up to ${stackH})` : ''}. Loading plan, maximum weight and free 3D load planner.`,
     faq: (d, L, v, stackH, wPer, wPer2, o) => [
       { q: `How many ${L.pName} fit on the floor of ${L.vArt} ${L.vName}?`, a: `${d.floor} pallets, ${o}, based on internal dimensions of ${sizeLW('en', v)} and a handling clearance of 30 mm lengthways and 20 mm widthways.` },
@@ -161,8 +161,8 @@ const T = {
       { q: 'How many pallets are in a full truckload?', a: `In the US, a full truckload is usually 26 pallets in a 53 ft trailer loaded straight (${f('van53', 'us-48x40')} turned), 52 if double stacked. In Europe, ${f('semi', 'europe')} Euro pallets in a 13.6 m semi-trailer.` },
     ],
     hubNote: 'Typical internal dimensions, handling clearance of 30 mm lengthways and 20 mm widthways. Calculation: best floor layout (pallets lengthways, widthways or mixed).',
-    hubTitle: `How Many Pallets Fit on a Truck or in a Container? (53 ft, 26 ft, 40ft) | ${SITE_NAME}`,
-    hubDesc: 'Number of US 48 × 40, Euro, 1200 × 1000 and half pallets in a 53 ft or 48 ft dry van, a 26 ft box truck, a 13.6 m semi-trailer, a rigid truck, a van and a 20ft or 40ft container, with the loading plan.',
+    hubTitle: `How Many Pallets Fit in a Truck? 53 ft, 26 ft, 40ft Table + Free 3D Calculator | ${SITE_NAME}`,
+    hubDesc: 'How many 48 × 40, Euro or 1200 × 1000 pallets fit in a 53 ft or 48 ft trailer, a 26 ft box truck, a semi-trailer or a 20ft / 40ft container. Capacity table, then your own free 3D load plan. No sign-up.',
   },
 };
 

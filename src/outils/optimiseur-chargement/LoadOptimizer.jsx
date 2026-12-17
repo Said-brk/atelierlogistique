@@ -817,6 +817,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   useEffect(() => {
     if (status === 'done' && result) {
       track('load_optimizer_calculation_success');
+      track(page === 'metre-plancher' ? 'ldm_calculated' : page === 'plan-chargement-conteneur' ? 'container_plan_calculated' : 'load_plan_calculated');
       track('load_optimizer_result', {
         references: rows.length,
         units: totals.units,
@@ -826,7 +827,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     } else if (status === 'error') {
       track('load_optimizer_calculation_failed');
     }
-  }, [status, result, rows.length, totals.units, containerId]);
+  }, [status, result, rows.length, totals.units, containerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Données structurées FAQ / logiciel : injectées dans le HTML pré-rendu au build (scripts/prerender.mjs).
 
@@ -1047,7 +1048,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     XLSX.writeFile(wb, tr('atelier-chargement-reliquats.xlsx'));
   };
 
-  const printSheet = () => { track('load_optimizer_print_sheet'); printOnly('load'); };
+  const printSheet = () => { track('load_optimizer_print_sheet'); track('pdf_exported'); printOnly('load'); };
 
   // Flotte (espace) : plan pas à pas de chaque véhicule, pour le lien quai permanent (un QR, choix du camion).
   const [fleetGuideList, setFleetGuideList] = useState(null);

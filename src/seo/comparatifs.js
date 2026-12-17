@@ -48,8 +48,8 @@ export const COMPETITORS = [
     name: 'Goodloading',
     slug: { fr: 'alternative-goodloading', en: 'goodloading-alternative' },
     title: {
-      fr: 'Alternative gratuite à Goodloading : chargement et palettisation 3D | Atelier Logistique',
-      en: 'Free Goodloading alternative: 3D load planning and palletizing | Atelier Logistique',
+      fr: 'Alternative gratuite à Goodloading : chargement 3D sans inscription | Atelier Logistique',
+      en: 'Free Goodloading Alternative: 3D Load Planner, No Sign-up | Atelier Logistique',
     },
     description: {
       fr: 'Goodloading ou Atelier Logistique ? Comparatif daté et sourcé : version gratuite, inscription, palettisation, charge à l’essieu, tournées. Atelier Logistique est gratuit et sans compte.',
@@ -105,8 +105,8 @@ export const COMPETITORS = [
     name: 'EasyCargo',
     slug: { fr: 'alternative-easycargo', en: 'easycargo-alternative' },
     title: {
-      fr: 'Alternative gratuite à EasyCargo : plan de chargement 3D | Atelier Logistique',
-      en: 'Free EasyCargo alternative: 3D load planner | Atelier Logistique',
+      fr: 'Alternative gratuite à EasyCargo : plan de chargement 3D sans compte | Atelier Logistique',
+      en: 'Free EasyCargo Alternative: 3D Load Planner, No Account | Atelier Logistique',
     },
     description: {
       fr: 'EasyCargo ou Atelier Logistique ? Comparatif daté et sourcé : prix, essai, groupes de priorité, charge à l’essieu, palettisation, coûts transport. Atelier Logistique est gratuit et sans compte.',
@@ -158,19 +158,76 @@ export const COMPETITORS = [
 export const COMPARE_HUB = {
   fr: {
     path: '/comparatifs',
-    title: 'Comparatifs : logiciels de plan de chargement et de palettisation | Atelier Logistique',
-    description: 'Goodloading, EasyCargo… Comparatifs datés et sourcés des logiciels de chargement camion et de palettisation 3D, face à Atelier Logistique, gratuit et sans compte.',
-    h1: 'Comparatifs des logiciels de chargement',
-    intro: 'Vous utilisez déjà un logiciel de plan de chargement, ou vous hésitez entre plusieurs ? Chaque comparatif est relevé sur les sources publiques des éditeurs, daté et sourcé.',
+    title: 'Meilleurs logiciels de plan de chargement 2026 : gratuits et payants comparés | Atelier Logistique',
+    description: 'Goodloading, EasyCargo, CargoWiz, packVol, SeaRates : prix, essai gratuit, web ou Windows, palettisation. Comparatif daté et sourcé des logiciels de chargement camion et conteneur.',
+    h1: 'Meilleurs logiciels de plan de chargement en 2026',
+    intro: 'Logiciel de chargement camion ou conteneur gratuit ou payant, en ligne ou à installer : voici les principaux outils du marché, relevés sur les sources publiques des éditeurs, datés et sourcés. Les comparatifs détaillés suivent le tableau.',
+    tableH: 'Les logiciels de plan de chargement en un coup d’œil',
+    detailH: 'Comparatifs détaillés',
   },
   en: {
     path: '/en/compare',
-    title: 'Comparisons: load planning and palletizing software | Atelier Logistique',
-    description: 'Goodloading, EasyCargo… Dated, sourced comparisons of truck load planning and 3D palletizing software against Atelier Logistique, free with no account.',
-    h1: 'Load planning software comparisons',
-    intro: 'Already using a load planner, or choosing between several? Each comparison is taken from the vendors’ public sources, dated and referenced.',
+    title: 'Best Load Planning Software in 2026: Free and Paid Tools Compared | Atelier Logistique',
+    description: 'Goodloading, EasyCargo, CargoWiz, packVol, SeaRates: price, free trial, web or Windows, palletizing. Dated, sourced comparison of truck and container load planning software.',
+    h1: 'Best load planning software in 2026',
+    intro: 'Free or paid, online or installed truck and container load planners: the main tools on the market, taken from the vendors’ public sources, dated and referenced. Detailed comparisons follow the table.',
+    tableH: 'Load planning software at a glance',
+    detailH: 'Detailed comparisons',
   },
 };
+
+/** Tableau du hub « meilleurs logiciels » : une ligne par outil, chaque valeur sourcée (n° = ROUNDUP_SOURCES). */
+export const ROUNDUP_COLS = [
+  { k: 'type', fr: 'Type', en: 'Type' },
+  { k: 'price', fr: 'Prix', en: 'Price' },
+  { k: 'trial', fr: 'Gratuit / essai', en: 'Free / trial' },
+  { k: 'pallet', fr: 'Palettisation', en: 'Palletizing' },
+];
+export const ROUNDUP = [
+  { name: 'Atelier Logistique', self: true,
+    type: { fr: 'En ligne (navigateur)', en: 'Online (browser)' },
+    price: { fr: 'Gratuit', en: 'Free' },
+    trial: { fr: 'Gratuit, sans compte ni limite de durée', en: 'Free, no account, no time limit' },
+    pallet: { fr: 'Oui : palettes complètes et mixtes en 3D', en: 'Yes: full and mixed pallets in 3D' } },
+  { name: 'Goodloading', compare: 'goodloading',
+    type: { fr: 'En ligne', en: 'Online' },
+    price: { fr: 'PRO : environ 28 € par mois pour 1 utilisateur [1]', en: 'PRO: about €28 a month for 1 user [1]' },
+    trial: { fr: 'Version gratuite limitée (dimensions par défaut) [2]', en: 'Limited free version (default dimensions) [2]' },
+    pallet: { fr: 'Version PRO [2]', en: 'PRO version [2]' } },
+  { name: 'EasyCargo', compare: 'easycargo',
+    type: { fr: 'En ligne', en: 'Online' },
+    price: { fr: '9,70 $ le ticket de 24 h, 79 $ par mois ou 799 $ par an (HT) [3]', en: '$9.70 per 24-hour ticket, $79 a month or $799 a year (excl. VAT) [3]' },
+    trial: { fr: 'Essai de 10 jours [3]', en: '10-day trial [3]' },
+    pallet: { fr: 'Non annoncé', en: 'Not stated' } },
+  { name: 'CargoWiz',
+    type: { fr: 'Logiciel à télécharger [5]', en: 'Downloadable software [5]' },
+    price: { fr: 'Licence à partir de 747 $ (paiement unique) [4]', en: 'Licence from $747 (one-time payment) [4]' },
+    trial: { fr: 'Essai complet de 30 jours [5]', en: 'Full 30-day trial [5]' },
+    pallet: { fr: 'Oui : conteneurs, camions et palettes [5]', en: 'Yes: containers, trucks and pallets [5]' } },
+  { name: 'packVol',
+    type: { fr: 'Logiciel Windows [6]', en: 'Windows software [6]' },
+    price: { fr: 'Environ 1 008 $ (source tierce) [7]', en: 'About $1,008 (third-party source) [7]' },
+    trial: { fr: 'Essai gratuit de 30 jours [7]', en: '30-day free trial [7]' },
+    pallet: { fr: 'Oui : palettes, camions, conteneurs, wagons [6]', en: 'Yes: pallets, trucks, containers, rail cars [6]' } },
+  { name: 'SeaRates Load Calculator',
+    type: { fr: 'En ligne, API et marque blanche [8]', en: 'Online, API and white label [8]' },
+    price: { fr: 'Fonctions premium et intégration sur devis [9]', en: 'Premium features and integration on quote [9]' },
+    trial: { fr: 'Premium offert pendant une expédition réservée chez SeaRates [10]', en: 'Premium free while a shipment booked with SeaRates is in transit [10]' },
+    pallet: { fr: 'Option palettisation [10]', en: 'Palletizing option [10]' } },
+];
+export const ROUNDUP_SOURCES = [
+  { n: 1, label: 'Truck Packer : « Best Truck Load Planning Software in 2026 » (source tierce)', href: 'https://www.truckpacker.com/newsletter/best-load-planning-software-in-2026-6-tools-picked-by-what-you-re-loading' },
+  { n: 2, label: 'Goodloading : FAQ, différences entre freemium et PRO', href: 'https://www.goodloading.com/en/faq/' },
+  { n: 3, label: 'EasyCargo : page d’accueil (tarifs)', href: 'https://www.easycargo3d.com/en/' },
+  { n: 4, label: 'Capterra : fiche CargoWiz (prix de départ)', href: 'https://www.capterra.com/p/67409/CargoWiz/' },
+  { n: 5, label: 'TrustRadius : fiche CargoWiz (essai de 30 jours, d’après l’éditeur)', href: 'https://www.trustradius.com/products/cargowiz/details' },
+  { n: 6, label: 'Slashdot : fiche packVol', href: 'https://slashdot.org/software/p/packVol' },
+  { n: 7, label: 'EasyCargo (concurrent) : comparatif des prix et des essais, mis à jour en janvier 2026', href: 'https://www.easycargo3d.com/fr/blog/which-is-the-best-load-planning-application-part-3-4-pricing-and-trial-version/' },
+  { n: 8, label: 'SeaRates : à propos du Load Calculator', href: 'https://searates.com/reference/load-calc-about' },
+  { n: 9, label: 'SeaRates : blog, capacités du Load Calculator', href: 'https://www.searates.com/blog/post/discover-load-calculator-capabilities-for-your-logistics' },
+  { n: 10, label: 'SeaRates : présentation du Load Calculator', href: 'https://www.searates.com/services/load-calc-about/' },
+];
+export const ROUNDUP_VERIFIED = { fr: '17 décembre 2026', en: 'December 17, 2026', iso: '2026-12-17' };
 
 export const comparePath = (c, lang) => (lang === 'en' ? `/en/compare/${c.slug.en}` : `/comparatifs/${c.slug.fr}`);
 export const competitorBySlug = (slug) => COMPETITORS.find((c) => c.slug.fr === slug || c.slug.en === slug) ?? null;

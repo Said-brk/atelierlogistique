@@ -8,6 +8,7 @@ import { PageHeader, Btn, fmtDate } from '../ui';
 import { QUESTIONS, QUESTION, optionLabel, npsScore } from './questions';
 import { adminUsersOverview } from './feedbackData';
 import ClientErrors from './ClientErrors';
+import ToolUsage from './ToolUsage';
 
 const BLUE = '#2563EB';
 const isActive = (r) => Number(r.computed) > 0 || Number(r.palletizations) > 0 || Number(r.invoices) > 0;
@@ -150,6 +151,7 @@ export default function FeedbackAdmin({ allowed }) {
         </div>
       </div>
 
+      <ToolUsage />
       <ClientErrors />
     </div>
   );
