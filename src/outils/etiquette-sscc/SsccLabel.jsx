@@ -15,6 +15,7 @@ import { ssccRefs, workspaceInput, applyDestination, applyArticle, addressBlock,
 import WorkspacePicker from './WorkspacePicker';
 import { LabelView, PrintSheet } from './LabelView';
 import { printOnly } from '../../shared/print/printOnly';
+import { track } from '../optimiseur-chargement/analytics';
 import Section from '../../shared/ui/Section.jsx';
 
 const BLUE = '#2563EB';
@@ -188,9 +189,9 @@ export default function SsccLabel({ onBack, workspace = null }) {
     setDone({ next });
   };
 
-  const printLabels = async () => { if (await ensure()) setTimeout(() => printOnly('sscc'), 150); };
+  const printLabels = async () => { if (await ensure()) { track('sscc_labels_printed'); setTimeout(() => printOnly('sscc'), 150); } };
   const zpl = (ls = labels) => toZpl(ls, input, dpi);
-  const zplFile = async () => { const ls = await ensure(); if (ls) download(zpl(ls), `etiquettes-sscc-${stamp}.zpl`, 'text/plain'); };
+  const zplFile = async () => { const ls = await ensure(); if (ls) { track('sscc_zpl_exported'); download(zpl(ls), `etiquettes-sscc-${stamp}.zpl`, 'text/plain'); } };
   const zplCopy = async () => { const ls = await ensure(); if (!ls) return; navigator.clipboard?.writeText(zpl(ls)); setCopied(true); setTimeout(() => setCopied(false), 1500); };
   const csvFile = async () => { const ls = await ensure(); if (ls) download(idsCsv(ls), `sscc-${stamp}.csv`, 'text/csv;charset=utf-8'); };
   const download = (content, name, type) => {

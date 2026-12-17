@@ -19,6 +19,7 @@ import UnitsPicker from './UnitsPicker';
 import { accountEnabled, passwordStep, usesSso } from '../shared/account/supabase';
 import { hasPassword } from './PasswordForm';
 import { createOrganization, signOut, setPassword, acceptInvitation, declineInvitation, ROLES } from './data';
+import { track } from '../outils/optimiseur-chargement/analytics';
 import Dashboard from './pages/Dashboard';
 import Shipments from './pages/Shipments';
 import ShipmentEditor, { NewShipment } from './pages/ShipmentEditor';
@@ -219,6 +220,7 @@ function Onboarding() {
     e.preventDefault(); setBusy(true); setError('');
     try {
       const id = await createOrganization(name, prefs);
+      track('account_created');
       if (demo && id) {
         setStep(t('Préparation des données de démonstration…'));
         // Échec des données de démo : l'espace est créé quand même (vierge).

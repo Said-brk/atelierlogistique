@@ -43,3 +43,12 @@ export async function adminClientErrors() {
   fail(error);
   return data ?? [];
 }
+
+/** Usage anonyme des outils (compteurs par jour et par événement, 30 derniers jours). */
+export async function adminToolUsage() {
+  const sb = await getSupabase();
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await sb.from('tool_event_counts').select('day, event, n').gte('day', since).order('day').limit(5000);
+  fail(error);
+  return data ?? [];
+}

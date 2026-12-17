@@ -21,7 +21,7 @@ import { writeEnPages, enToolPages, EN_TOOL_ALTERNATES } from './en-pages.mjs';
 import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/seo/pages-en.js';
 import { BRAND, aboutPage } from '../src/seo/about.js';
 import { legalPage } from '../src/seo/legal.js';
-import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath } from '../src/seo/comparatifs.js';
+import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, ROUNDUP, ROUNDUP_COLS, ROUNDUP_SOURCES, ROUNDUP_VERIFIED } from '../src/seo/comparatifs.js';
 const L_FR_PATH = '/chargement-palettisation';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -379,9 +379,15 @@ const comparePaths = [];
 for (const lang of ['fr', 'en']) {
   const H = COMPARE_HUB[lang]; const other = COMPARE_HUB[lang === 'en' ? 'fr' : 'en'].path; const en = lang === 'en';
   write(H.path, page(head({ path: H.path, title: H.title, description: H.description, lang, alternate: other,
-    structured: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: H.title, url: SITE + H.path, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` } }] }),
+    structured: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: H.title, url: SITE + H.path, inLanguage: lang, dateModified: ROUNDUP_VERIFIED.iso, isPartOf: { '@id': `${SITE}/#website` } },
+      { '@context': 'https://schema.org', '@type': 'ItemList', name: H.h1, itemListElement: ROUNDUP.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name })) }] }),
     shell([{ label: en ? 'Comparisons' : 'Comparatifs' }], `<div><h1 class="font-bold text-3xl">${esc(H.h1)}</h1><p class="text-slate-600 mt-2">${esc(H.intro)}</p></div>
-    <section>${links(COMPETITORS.map((c) => ({ href: comparePath(c, lang), label: c.h1[lang], desc: c.description[lang] })))}</section>`, other, lang), lang));
+    <p><a class="underline" href="${en ? '/en/truck-load-planner' : '/outils/optimiseur-chargement'}">${en ? 'Try the free 3D load planner' : 'Essayer le chargement 3D gratuit'}</a></p>
+    <section><h2 class="font-bold text-xl mb-2">${esc(H.tableH)}</h2><table class="w-full text-sm border"><thead><tr><th>${en ? 'Software' : 'Logiciel'}</th>${ROUNDUP_COLS.map((x) => `<th>${esc(x[lang])}</th>`).join('')}</tr></thead><tbody>${
+      ROUNDUP.map((r) => `<tr><td>${esc(r.name)}${r.compare ? ` (<a class="underline" href="${comparePath(COMPETITORS.find((x) => x.id === r.compare), lang)}">${en ? 'full comparison' : 'comparatif détaillé'}</a>)` : ''}</td>${ROUNDUP_COLS.map((x) => `<td>${esc(r[x.k][lang])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="text-xs text-slate-500">${en ? `Checked on ${ROUNDUP_VERIFIED.en} from public sources. Prices excl. VAT, may change.` : `Vérifié le ${ROUNDUP_VERIFIED.fr} à partir de sources publiques. Prix HT, susceptibles d’évoluer.`}</p>
+      <ol class="text-xs text-slate-500">${ROUNDUP_SOURCES.map((x) => `<li>[${x.n}] <a class="underline" rel="nofollow noopener" href="${x.href}">${esc(x.label)}</a></li>`).join('')}</ol></section>
+    <section><h2 class="font-bold text-xl mb-2">${esc(H.detailH)}</h2>${links(COMPETITORS.map((c) => ({ href: comparePath(c, lang), label: c.h1[lang], desc: c.description[lang] })))}</section>`, other, lang), lang));
   comparePaths.push(H.path);
   for (const c of COMPETITORS) {
     const path = comparePath(c, lang); const alt = comparePath(c, en ? 'fr' : 'en');
