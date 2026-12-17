@@ -127,6 +127,7 @@ const en: Record<string, string> = {
   "Complètes par lot": "Full pallets per lot",
   "{n} palette(s)": "{n} pallet(s)",
   "{n} mixte(s)": "{n} mixed",
+  "(reliquat)": "(remainder)",
 };
 
 export default en;

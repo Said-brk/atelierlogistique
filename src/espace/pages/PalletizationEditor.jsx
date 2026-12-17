@@ -30,6 +30,13 @@ export function NewPalletization() {
   return <div className="p-10 flex justify-center text-slate-400">{error ? <span className="text-red-700 text-sm">{error}</span> : <Loader2 className="animate-spin" />}</div>;
 }
 
+/** « 4 palette(s) · 3 complète(s) · 1 incomplète(s) » : seules les parts non nulles ; incomplète = mono-référence non pleine (reliquat). */
+export function palletMix(s) {
+  const partial = Math.max(0, (s.pallets ?? 0) - (s.full ?? 0) - (s.mixed ?? 0));
+  return [tr('{n} palette(s)', { n: s.pallets }), s.full ? tr('{n} complète(s)', { n: s.full }) : null,
+    partial ? tr('{n} incomplète(s)', { n: partial }) : null, s.mixed ? tr('{n} mixte(s)', { n: s.mixed }) : null].filter(Boolean).join(' · ');
+}
+
 export default function PalletizationEditor() {
   const { code } = useParams();
   const { org } = useEspace();
@@ -116,7 +123,7 @@ export default function PalletizationEditor() {
           ? <DocChip kind="shipment" to={`/app/chargements/${ed.doc.shipments.code}`} code={ed.doc.shipments.code} title={ed.doc.shipments.label ?? ''} />
           : <span className="text-slate-400">{tr('— choisi au clic sur « Charger le camion »')}</span>}
           {s && <button type="button" onClick={openLabels} data-testid="open-sscc" className="ml-2 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-blue-400"><Tag size={12} />{tr('Étiquettes SSCC')}</button>}</span>}
-        summary={s && `${tr('{n} palette(s) · {full} complète(s) · {mixed} mixte(s)', { n: s.pallets, full: s.full, mixed: s.mixed })} · ${fmtWeight(s.weight)}${s.unplaced ? ` · ${tr('{n} colis non palettisé(s)', { n: s.unplaced })}` : ''}`} />
+        summary={s && `${palletMix(s)} · ${fmtWeight(s.weight)}${s.unplaced ? ` · ${tr('{n} colis non palettisé(s)', { n: s.unplaced })}` : ''}`} />
       <ConflictBanner conflict={ed.conflict} saving={ed.saving} onReload={ed.reload} onOverwrite={ed.overwrite} />
       <Palletizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, onChange: ed.onChange, origin: ed.doc.code, createArticle }} onLoadTruck={loadTruck} />
       {labelsOf && <PalletLabelsDialog doc={labelsOf} items={refs.items ?? []} onClose={() => setLabelsOf(null)} />}
