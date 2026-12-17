@@ -84,7 +84,7 @@ describe('vers l’optimiseur de chargement', () => {
     const r = palletize([carton({ quantity: 100, stop: 2, destination: 'Massy' })], DEFAULT_PALLET);
     const rows = recordsToColisRows(palletsToLoadRecords(r.pallets, DEFAULT_PALLET));
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ reference: 'PAL CARTON-A ×48', quantity: 2, length: 120, width: 80, height: 164.4, weight: 409, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop: 2, destination: 'Massy' });
+    expect(rows[0]).toMatchObject({ reference: 'PAL 48 × CARTON-A', quantity: 2, length: 120, width: 80, height: 164.4, weight: 409, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop: 2, destination: 'Massy' });
     expect(rows[0].unitIds).toEqual(['PAL-001', 'PAL-002']);
     const fragile = palletize([carton({ quantity: 10, stackable: false })], DEFAULT_PALLET);
     expect(recordsToColisRows(palletsToLoadRecords(fragile.pallets, DEFAULT_PALLET))[0].stackable).toBe(false);
@@ -168,5 +168,13 @@ describe('palettisation : arrêt suivant la destination', () => {
     expect(withStops(rows).map((r: any) => r.stop)).toEqual([1, 2, 1]);
     expect(withStops(rows, [{ code: 'A', tour: 'T', order: 1 }, { code: 'B', tour: 'T', order: 2 }]).map((r: any) => r.stop)).toEqual([2, 1, 2]);
     expect(withStops([{ destination: '', stop: 3 }] as any[])[0].stop).toBe(3);
+  });
+});
+
+describe('libellé de palette', () => {
+  it('quantité en tête, reliquat signalé', async () => {
+    const { palletLabel } = await import('../engine/toLoad');
+    expect(palletLabel({ kind: 'FULL', contents: [{ definitionId: 'a', reference: 'PLACO BA13', quantity: 38 }] } as never)).toBe('PAL 38 × PLACO BA13');
+    expect(palletLabel({ kind: 'MIXED', contents: [{ definitionId: 'a', reference: 'PLACO BA13', quantity: 6 }] } as never)).toBe('PAL 6 × PLACO BA13 (reliquat)');
   });
 });

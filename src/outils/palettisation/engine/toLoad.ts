@@ -30,9 +30,13 @@ export function palletStackingLabel(p: PalletPlan, policy: PalletStacking): stri
   return heavy ? STACKING_LABEL.FLOOR_NO_TOP : STACKING_LABEL.TOP_ONLY;
 }
 
-/** Libellé lisible d'une palette : « PAL CARTON-A ×40 » ou « PAL mixte (3 réf.) ». */
+/**
+ * Libellé lisible d'une palette : « PAL 40 × CARTON-A », « PAL 6 × CARTON-A (reliquat) » ou « PAL mixte (3 réf.) ».
+ * La quantité vient en tête : elle reste visible quand la référence est longue et le champ tronqué
+ * (deux lignes d'une même référence = deux palettes différentes : complètes / reliquat).
+ */
 export function palletLabel(p: PalletPlan): string {
-  if (p.contents.length === 1) return `PAL ${p.contents[0].reference} ×${p.contents[0].quantity}`;
+  if (p.contents.length === 1) return `PAL ${p.contents[0].quantity} × ${p.contents[0].reference}${p.kind === 'FULL' ? '' : ` ${t('(reliquat)')}`}`;
   return t('PAL mixte ({length} réf.)', { length: p.contents.length });
 }
 
