@@ -26,6 +26,22 @@ const demoGtin = (n) => withKey(`0${DEMO_GS1_PREFIX}${String(n).padStart(5, '0')
 const T = (lang, fr, en) => (lang === 'en' ? en : fr);
 const fail = (error) => { if (error) throw new Error(error.message); };
 const dayPlus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(7, 0, 0, 0); return d.toISOString(); };
+const H = 3600 * 1000;
+const at = (iso, hours) => new Date(new Date(iso).getTime() + hours * H).toISOString();
+
+/**
+ * Jalons d'un chargement d'exemple parti (départ à `departure`), comme un vrai cycle :
+ * créé l'avant-veille, validé la veille, envoyé au quai avant le départ, chargé peu après, facturé une dizaine de jours plus tard.
+ * Les dates restent dans le passé (facture au plus tard aujourd'hui).
+ */
+export function demoTimeline(departure, now = new Date()) {
+  const loaded = at(departure, 0.8);
+  const invoiced = new Date(Math.min(new Date(at(departure, 12 * 24)).getTime(), now.getTime()));
+  return {
+    created_at: at(departure, -45), validated_at: at(departure, -18), sent_at: at(departure, -1),
+    loaded_at: loaded, updated_at: loaded, invoiced_on: invoiced.toISOString().slice(0, 10),
+  };
+}
 
 /** Tables de référence de démonstration (zones, tournées, agences, transporteurs). */
 export function demoReferences(lang = 'fr') {
@@ -237,6 +253,7 @@ export async function seedDemoData(orgId, lang = 'fr') {
     const departure = v.departureAt ?? dayPlus(1);
     const row = {
       org_id: orgId, label: s.label, source: 'web', status: s.status, input: v.input, result, departure_at: departure,
+      ...(s.status === 'validated' ? { validated_at: new Date().toISOString() } : {}),
       tour: s.tour, carrier: s.carrier, ...quoteFor(refs, s.carrier, result, v.input.rows, s.tour, departure),
     };
     const { error } = await sb.from('shipments').insert(row);
@@ -341,11 +358,12 @@ export async function seedDemoHistory(orgId, lang = 'fr') {
       const fill = Math.min(0.97, (b.result.summary?.fill ?? 0.6) * (0.88 + ((k + j) % 5) / 20));
       const over = (k + j) % 4 === 0 ? 1.07 : 1 + ((k + j) % 3) / 100;
       const departure = dayOf(k, 3 + j * 6);
+      const { invoiced_on: invoicedOn, ...steps } = demoTimeline(departure, now);
       rows.push({
         org_id: orgId, label: `${tag} ${String(k)}.${j + 1}`, source: 'web', status: 'loaded', input: b.input,
-        result: { ...b.result, summary: { ...b.result.summary, fill } }, departure_at: departure, created_at: departure, updated_at: departure,
+        result: { ...b.result, summary: { ...b.result.summary, fill } }, departure_at: departure, ...steps,
         tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
-        ...(cost != null && !(k === 1 && j === perMonth - 1) ? { invoiced_amount: Math.round(cost * over * 100) / 100, invoice_ref: `FAC-DEMO-${k}${j + 1}` } : {}),
+        ...(cost != null && !(k === 1 && j === perMonth - 1) ? { invoiced_amount: Math.round(cost * over * 100) / 100, invoice_ref: `FAC-DEMO-${k}${j + 1}`, invoiced_on: invoicedOn } : {}),
       });
     }
   });
@@ -356,14 +374,16 @@ export async function seedDemoHistory(orgId, lang = 'fr') {
     const b = src[0];
     const cost = b.carrier_cost != null ? Number(b.carrier_cost) : null;
     const departure = dayOf(1, 20);
+    const { invoiced_on: _invoicedOn, ...steps } = demoTimeline(departure, now);
     const { data: target, error: e1 } = await sb.from('shipments').insert({
       org_id: orgId, label: `${tag} · ${T(lang, 'regroupement', 'consolidation')}`, source: 'web', status: 'loaded', input: b.input, result: b.result,
-      departure_at: departure, created_at: departure, updated_at: departure, tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
+      departure_at: departure, ...steps, tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
     }).select('code').single();
     fail(e1);
     const part = (x, f) => ({
       org_id: orgId, label: `${tag} · ${T(lang, 'regroupé', 'consolidated')} ${x}`, source: 'web', status: 'cancelled', input: b.input,
-      result: { ...b.result, summary: { ...b.result.summary, fill: (b.result.summary?.fill ?? 0.6) * f } }, departure_at: departure, created_at: departure, updated_at: departure,
+      // Créés avant le regroupement, annulés au moment où ils sont regroupés.
+      result: { ...b.result, summary: { ...b.result.summary, fill: (b.result.summary?.fill ?? 0.6) * f } }, departure_at: departure, created_at: at(departure, -72), updated_at: at(departure, -45),
       tour: b.tour, carrier: b.carrier, carrier_cost: cost != null ? Math.round(cost * (0.55 + f / 4) * 100) / 100 : null, merged_into: target.code,
     });
     const { error: e2 } = await sb.from('shipments').insert([part('A', 0.5), part('B', 0.45)]);
