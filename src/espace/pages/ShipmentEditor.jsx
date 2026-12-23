@@ -6,7 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, QrCode, PackageCheck, X, Copy, Trash2, CheckCircle2, RotateCcw, ClipboardList } from 'lucide-react';
 import LoadOptimizer from '../../outils/optimiseur-chargement/LoadOptimizer.jsx';
 import { useEspace } from '../useEspace';
-import { getShipment, createShipment, updateShipment, palletizationsOfShipment, shareUrlOf, shipmentStatus, markShipmentLoaded, deleteShipment, duplicateShipment, mergedCount, DOCK_STATUSES, SOURCE } from '../data';
+import { getShipment, createShipment, updateShipment, palletizationsOfShipment, shareUrlOf, shipmentStatus, markShipmentLoaded, deleteShipment, duplicateShipment, mergedCount, pullPalletizations, DOCK_STATUSES, OPEN_STATUSES, SOURCE } from '../data';
 import { useLoadingProofs, proofsByTruck, ProofButton, ProofViewer } from '../LoadingProof';
 import GuideQrModal from '../../outils/optimiseur-chargement/guide/GuideQrModal';
 import { EditorHeader, DocChip, Btn, editorInputCls, pct, ConflictBanner, ReferencesError, DocMenu } from '../ui';
@@ -15,6 +15,7 @@ import useReferences from '../useReferences';
 import { tourTitle, isAutoTitle } from '../tourCheck';
 import { quote, factsOf, routeOf, rankCarriers, vehicleSizesOf, ftlPrices } from '../../shared/carriers/pricing';
 import CarrierCompare from '../CarrierCompare';
+import PickPalletizationDialog from '../PickPalletizationDialog';
 import DispatchDialog from '../sscc/DispatchDialog';
 import { tolerance } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
@@ -65,6 +66,7 @@ function quoteDetail(q, zones = []) {
 
 export default function ShipmentEditor() {
   const { code } = useParams();
+  const { org } = useEspace();
   const refs = useReferences();
   const navigate = useNavigate();
   // Coût théorique du transporteur : recalculé à chaque enregistrement, figé une fois au quai.
@@ -83,6 +85,7 @@ export default function ShipmentEditor() {
   const [pzs, setPzs] = useState([]);
   const [quaiOpen, setQuaiOpen] = useState(false);
   const [dispatchOf, setDispatchOf] = useState(null); // chargement enregistré : liste de colisage et DESADV
+  const [picking, setPicking] = useState(false); // choix des palettisations à reprendre
   const [proofOf, setProofOf] = useState(undefined); // undefined = fermé ; null = toutes ; n = camion n
   // Arrivée depuis « Charger le camion » d'une palettisation : palettes déjà écrites dans ce chargement.
   const location = useLocation();
@@ -192,6 +195,19 @@ export default function ShipmentEditor() {
   const openDispatch = async () => {
     const d = ed.dirty ? await ed.save() : ed.doc;
     if (d) setDispatchOf(d);
+  };
+  // Reprendre des palettisations : on enregistre la saisie, leurs palettes sont ajoutées en base, puis on relit.
+  const pickPallets = async (codes) => {
+    const d = ed.dirty ? await ed.save() : ed.doc;
+    if (!d) throw new Error(tr('Enregistrez d’abord ce chargement, puis réessayez.'));
+    try {
+      const count = await pullPalletizations(d, codes);
+      setReceived({ from: codes.join(', '), count });
+      setPicking(false);
+    } finally {
+      await ed.refetch();
+      palletizationsOfShipment(d.id).then(setPzs).catch(() => {});
+    }
   };
   const duplicate = async () => {
     const d = ed.dirty ? await ed.save() : ed.doc;
@@ -306,7 +322,8 @@ export default function ShipmentEditor() {
       {'carrier' in ed.doc && allRanking.length > 0 && (
         <CarrierCompare ranking={allRanking} current={carrier} zones={zones} locked={!!locked} onChoose={(code) => ed.setMeta({ ...ed.meta, carrier: code })} />
       )}
-      <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan', vehicleCosts, carrierQuote }} />
+      <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onPickPallets: OPEN_STATUSES.includes(ed.doc.status) ? () => setPicking(true) : null, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan', vehicleCosts, carrierQuote }} />
+      {picking && <PickPalletizationDialog orgId={org.id} shipment={ed.doc} onPick={pickPallets} onClose={() => setPicking(false)} />}
       {dispatchOf && <DispatchDialog doc={dispatchOf} items={refs.items} carrierLabel={carriers.find((c) => c.code === dispatchOf.carrier)?.label ?? ''} onClose={() => setDispatchOf(null)} />}
       {proofOf !== undefined && <ProofViewer proofs={proofs} truck={proofOf} onClose={() => setProofOf(undefined)} />}
       {quaiOpen && <GuideQrModal url={shareUrlOf(ed.doc)} onClose={() => setQuaiOpen(false)} title={`${ed.doc.code} · ${tr('plan pas à pas pour le cariste')}`}

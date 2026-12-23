@@ -66,6 +66,23 @@ export function emptyRow() {
   };
 }
 
+/**
+ * Nouvelle palette à charger : format au sol déjà rempli, reste debout (jamais couchée). Il ne reste à saisir que
+ * le nom, la hauteur et le poids. spec (facultatif, mm) : support de l'entreprise ; sinon Europe 120×80, ou GMA 48×40 in en US.
+ */
+export function emptyPallet(spec = null) {
+  const [length, width] = spec?.length > 0 && spec?.width > 0 ? [spec.length / 10, spec.width / 10] : imperial() ? [IN(48), IN(40)] : [120, 80];
+  return { ...emptyRow(), length, width, rotationMode: 'HORIZONTAL' };
+}
+
+/** Copie d'une ligne, placée juste en dessous. Une copie est une autre palette : ni n° d'unité (SSCC), ni lien vers sa palettisation. */
+export function copyRowIn(rows, id) {
+  const i = rows.findIndex((r) => r.id === id);
+  if (i < 0) return rows;
+  const { unitIds, origin, ...row } = rows[i]; // eslint-disable-line no-unused-vars
+  return [...rows.slice(0, i + 1), { ...row, id: newRowId() }, ...rows.slice(i + 1)];
+}
+
 export const DELIVERY_MODES = [
   { value: 'STRICT', label: N_('Strict'), hint: N_('Chaque arrêt est accessible sans déplacer un colis d’un arrêt suivant. Ce qui ne respecte pas la règle reste à quai.') },
   { value: 'SOFT', label: N_('Souple'), hint: N_('Charge au maximum ; les colis qui devront être manipulés à la livraison sont signalés.') },
@@ -75,22 +92,17 @@ export const DELIVERY_MODES = [
 // Unités US (pages anglaises) : palettes GMA 48×40 in et tournée dans le New Jersey, stockées en cm / kg.
 const IN = (v) => v * 2.54;
 const LB = (v) => v / 2.20462262;
-const usRow = (reference, quantity, l, w, h, lb, stop, destination, pallet) => ({
-  id: newRowId(), reference, quantity, length: IN(l), width: IN(w), height: IN(h), weight: LB(lb),
-  rotationMode: pallet ? 'HORIZONTAL' : 'FULL', stackable: true, floorOnly: pallet, stop, destination,
+const palletRow = (reference, quantity, length, width, height, weight, stop, destination, stackable = false) => ({
+  id: newRowId(), reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL', stackable, floorOnly: !stackable, stop, destination,
 });
 export function exampleRowsUS() {
+  const r = (ref, qty, l, w, h, lb, stop, dest, stackable) => palletRow(ref, qty, IN(l), IN(w), IN(h), LB(lb), stop, dest, stackable);
   return [
-    usRow('PALLET-GMA-01', 2, 48, 40, 57, 1150, 1, 'NEWARK', true),
-    usRow('CASE-A-01', 20, 24, 16, 16, 26, 1, 'NEWARK', false),
-    usRow('PALLET-GMA-02', 3, 48, 40, 63, 1340, 2, 'ELIZABETH', true),
-    usRow('CASE-B-02', 18, 32, 24, 20, 40, 2, 'ELIZABETH', false),
-    usRow('PALLET-GMA-03', 2, 48, 40, 53, 950, 3, 'EDISON', true),
-    usRow('CASE-C-03', 30, 20, 16, 14, 20, 3, 'EDISON', false),
-    usRow('PALLET-GMA-04', 4, 48, 40, 59, 1230, 4, 'SECAUCUS', true),
-    usRow('CASE-D-04', 12, 40, 20, 18, 48, 4, 'SECAUCUS', false),
-    usRow('PALLET-GMA-05', 2, 48, 40, 67, 1500, 5, 'PATERSON', true),
-    usRow('CASE-E-05', 10, 28, 20, 18, 33, 5, 'PATERSON', false),
+    r('PALLET-GMA-01', 4, 48, 40, 57, 1150, 1, 'NEWARK'),
+    r('PALLET-GMA-02', 6, 48, 40, 63, 1340, 2, 'ELIZABETH'),
+    r('PALLET-GMA-03', 4, 48, 40, 45, 620, 3, 'EDISON', true),
+    r('PALLET-GMA-04', 6, 48, 40, 59, 1230, 4, 'SECAUCUS'),
+    r('PALLET-GMA-05', 4, 48, 40, 67, 1500, 5, 'PATERSON'),
   ];
 }
 
@@ -116,18 +128,13 @@ export function exampleRowsContainer() {
 
 export function exampleRows() {
   if (imperial()) return exampleRowsUS();
-  // Tournée de démonstration : 5 arrêts en Île-de-France (arrêt 1 = livré en premier).
+  // Tournée de démonstration : 5 arrêts en Île-de-France (arrêt 1 = livré en premier), uniquement des palettes.
   return [
-    { id: newRowId(), reference: 'PALETTE-EUR-01', quantity: 2, length: 120, width: 80, height: 145, weight: 520, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 1, destination: 'NANTERRE' },
-    { id: newRowId(), reference: 'COLIS-A-01', quantity: 20, length: 60, width: 40, height: 40, weight: 12, rotationMode: 'FULL', stackable: true, floorOnly: false, stop: 1, destination: 'NANTERRE' },
-    { id: newRowId(), reference: 'PALETTE-EUR-02', quantity: 3, length: 120, width: 80, height: 160, weight: 610, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 2, destination: 'SAINT-DENIS' },
-    { id: newRowId(), reference: 'COLIS-B-02', quantity: 18, length: 80, width: 60, height: 50, weight: 18, rotationMode: 'FULL', stackable: true, floorOnly: false, stop: 2, destination: 'SAINT-DENIS' },
-    { id: newRowId(), reference: 'PALETTE-EUR-03', quantity: 2, length: 120, width: 80, height: 135, weight: 430, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 3, destination: 'BOBIGNY' },
-    { id: newRowId(), reference: 'COLIS-C-03', quantity: 30, length: 50, width: 40, height: 35, weight: 9, rotationMode: 'FULL', stackable: true, floorOnly: false, stop: 3, destination: 'BOBIGNY' },
-    { id: newRowId(), reference: 'PALETTE-EUR-04', quantity: 4, length: 120, width: 80, height: 150, weight: 560, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 4, destination: 'CRETEIL' },
-    { id: newRowId(), reference: 'COLIS-D-04', quantity: 12, length: 100, width: 50, height: 45, weight: 22, rotationMode: 'FULL', stackable: true, floorOnly: false, stop: 4, destination: 'CRETEIL' },
-    { id: newRowId(), reference: 'PALETTE-EUR-05', quantity: 2, length: 120, width: 80, height: 170, weight: 680, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: true, stop: 5, destination: 'MASSY' },
-    { id: newRowId(), reference: 'COLIS-E-05', quantity: 10, length: 70, width: 50, height: 45, weight: 15, rotationMode: 'FULL', stackable: true, floorOnly: false, stop: 5, destination: 'MASSY' },
+    palletRow('PALETTE-EUR-01', 4, 120, 80, 145, 520, 1, 'NANTERRE'),
+    palletRow('PALETTE-EUR-02', 6, 120, 80, 160, 610, 2, 'SAINT-DENIS'),
+    palletRow('PALETTE-EUR-03', 8, 120, 80, 110, 280, 3, 'BOBIGNY', true),
+    palletRow('PALETTE-ISO-04', 4, 120, 100, 150, 640, 4, 'CRETEIL'),
+    palletRow('PALETTE-EUR-05', 6, 120, 80, 170, 680, 5, 'MASSY'),
   ];
 }
 

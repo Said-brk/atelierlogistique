@@ -1904,6 +1904,10 @@ var STANDARD_SAMPLE = [
   ["CARTON-A", 40, 60, 40, 40, 12, N_("Libre"), N_("Libre"), 1, N_("Client A")],
   ["PALETTE-EURO", 4, 120, 80, 140, 450, N_("Horizontale"), N_("Au sol, rien dessus"), 2, N_("Client B")]
 ];
+var PALLET_SAMPLE = [
+  [N_("PALETTE-01"), 6, 120, 80, 145, 520, N_("Horizontale"), N_("Au sol, rien dessus"), 1, N_("Client A")],
+  [N_("PALETTE-02"), 4, 120, 80, 110, 280, N_("Horizontale"), N_("Libre"), 2, N_("Client B")]
+];
 
 // src/outils/optimiseur-chargement/uiHelpers.js
 var cmToMm = (cm2) => Math.round(Number(cm2) * 10);

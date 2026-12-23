@@ -166,6 +166,13 @@ export default function useDocEditor({ code, load, update, titleOf, autosaveMs =
     apply(remote);
     setInstance((n) => n + 1);
   };
+  /** Relit le document modifié en base par l'espace (ex. palettes reprises d'une palettisation) : enregistrer avant. */
+  const refetch = async () => {
+    const d = await load(code);
+    snapshot.current = null; setDirty(false); setConflict(null); setError('');
+    apply(d);
+    setInstance((n) => n + 1);
+  };
   /** Document supprimé : plus rien à enregistrer (ni en quittant la page). */
   const discard = () => { dirtyRef.current = false; setDirty(false); snapshot.current = null; };
   /** Conflit → Garder mes modifications : enregistre en écrasant la version en base. */
@@ -178,5 +185,5 @@ export default function useDocEditor({ code, load, update, titleOf, autosaveMs =
     if (st && docRef.current && st.status !== docRef.current.status) setDoc((d) => (d ? { ...d, ...st } : d));
   }, []);
 
-  return { doc, meta, setMeta, saving, error, dirty, savedAt, summary, onChange, save, refreshStatus, conflict, reload, overwrite, instance, discard };
+  return { doc, meta, setMeta, saving, error, dirty, savedAt, summary, onChange, save, refreshStatus, conflict, reload, refetch, overwrite, instance, discard };
 }

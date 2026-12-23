@@ -64,6 +64,12 @@ export const STANDARD_SAMPLE: (string | number)[][] = [
   ['PALETTE-EURO', 4, 120, 80, 140, 450, N_('Horizontale'), N_('Au sol, rien dessus'), 2, N_('Client B')],
 ];
 
+/** Modèle du chargement : uniquement des palettes prêtes à partir (les articles passent par la palettisation). */
+export const PALLET_SAMPLE: (string | number)[][] = [
+  [N_('PALETTE-01'), 6, 120, 80, 145, 520, N_('Horizontale'), N_('Au sol, rien dessus'), 1, N_('Client A')],
+  [N_('PALETTE-02'), 4, 120, 80, 110, 280, N_('Horizontale'), N_('Libre'), 2, N_('Client B')],
+];
+
 export type RotationMode = 'FULL' | 'HORIZONTAL' | 'NONE';
 export type StackingValue = 'FREE' | 'TOP_ONLY' | 'FLOOR' | 'FLOOR_NO_TOP';
 

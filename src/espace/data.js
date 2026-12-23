@@ -5,6 +5,8 @@ import { t as tr, numLocale } from '../shared/i18n/core';
 import { getSupabase } from '../shared/account/supabase';
 import { recordsToColisRows } from '../outils/optimiseur-chargement/import/colisSchema';
 import { newRowId } from '../outils/optimiseur-chargement/uiHelpers';
+import { palletsToLoadRecords } from '../outils/palettisation/engine/toLoad';
+import { alignStops } from './loadTruck/stops';
 
 // Libellés traduits à la lecture (langue de l'utilisateur) : accesseurs « get ».
 export const STATUS = {
@@ -145,7 +147,7 @@ export async function signOut() {
 }
 
 // ---------------------------------------------------------------- Palettisations
-const PZ_FIELDS = `id, code, label, external_id, source, status, version, created_at, updated_at, ${SUMMARY}, shipment_id, shipments(code, label)`;
+const PZ_FIELDS = `id, code, label, external_id, source, status, version, created_at, updated_at, ${SUMMARY}, shipment_id, shipments(code, label, status)`;
 
 /** Liste paginée des palettisations (recherche : n°, libellé, réf. WMS). */
 export const pagePalletizations = (orgId, opts) => pageOf('palletizations', PZ_FIELDS, orgId, { ...opts, searchCols: ['code', 'label', 'external_id'] });
@@ -199,12 +201,29 @@ export async function putPalletsInShipment(shipmentId, pzCode, rows) {
     fail(error);
     if (!OPEN_STATUSES.includes(s.status)) throw new Error(tr('Le chargement {code} n’est plus modifiable ({status}).', { code: s.code, status: STATUS[s.status]?.label ?? s.status })); // eslint-disable-line no-use-before-define
     const kept = (s.input?.rows ?? []).filter((r) => r.origin !== pzCode && (r.reference || r.length));
-    const input = { ...(s.input ?? {}), rows: [...kept, ...rows], excludedStops: [] };
+    const input = { ...(s.input ?? {}), rows: [...kept, ...alignStops(kept, rows)], excludedStops: [] };
     const { data, error: e2 } = await sb.from('shipments').update({ input, result: null }).eq('id', s.id).eq('updated_at', s.updated_at).select('code');
     fail(e2);
     if (data?.length) return s.code;
   }
   throw new Error(tr('Le chargement vient d’être modifié par ailleurs : réessayez.'));
+}
+
+/**
+ * Depuis un chargement : reprend les palettes de palettisations déjà calculées (même effet que « Charger le camion »
+ * depuis chacune d'elles). Renvoie le nombre de palettes ajoutées.
+ */
+export async function pullPalletizations(shipment, codes) {
+  let count = 0;
+  for (const code of codes) {
+    const pz = await getPalletization(code);
+    const plan = pz?.result?.plan?.base;
+    if (!plan?.pallets?.length) throw new Error(tr('{code} : aucune palette calculée. Ouvrez-la et lancez le calcul.', { code }));
+    const rows = palletRows(pz.code, palletsToLoadRecords(plan.pallets, plan.specs, pz.input?.stacking ?? 'AUTO'));
+    await linkPalletization(pz, shipment, rows); // eslint-disable-line no-use-before-define
+    count += plan.pallets.length;
+  }
+  return count;
 }
 
 /** Crée un chargement avec les palettes d'une palettisation et les relie ; renvoie le n° du chargement. */
