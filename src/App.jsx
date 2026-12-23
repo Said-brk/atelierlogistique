@@ -397,7 +397,7 @@ function ToolTopBar({ id, lang = 'fr', units = null, onUnits = null }) {
   const name = en ? (toolSeoEn(id)?.name ?? id) : (TOOL_NAMES[id] || id);
   const other = TOOL_PATHS[id]?.[en ? 'fr' : 'en'];
   return (
-    <div className="border-b border-slate-200 bg-white sticky top-0 z-30 print:hidden">
+    <div data-sticky-top className="border-b border-slate-200 bg-white sticky top-0 z-30 print:hidden">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between font-jetbrains text-xs">
         <div className="flex items-center gap-2 text-slate-500 min-w-0">
           <a href={en ? '/en' : '/'} className="flex items-center gap-2 text-slate-700 hover:text-slate-900 shrink-0">

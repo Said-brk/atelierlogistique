@@ -55,7 +55,7 @@ export function EditorHeader({
   const validated = ['validated', 'sent', 'partially_loaded', 'loaded'].includes(doc.status);
   return (
     // Fixé en haut sur grand écran ; sur téléphone il défile (sinon il mangerait la moitié de l'écran).
-    <div className="bg-white border-b border-slate-200 lg:sticky top-0 z-20 print:hidden">
+    <div data-sticky-top className="bg-white border-b border-slate-200 lg:sticky top-0 z-20 print:hidden">
       <div className="px-4 sm:px-8 py-3 flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-2">
         <Link to={backTo} className="text-slate-400 hover:text-slate-700" title={backTitle}><ArrowLeft size={18} /></Link>
         <span className="font-jetbrains text-xs rounded px-2 py-1" style={{ color: kindColor, background: kindBg }}>{doc.code}</span>
