@@ -770,7 +770,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     try { return JSON.parse(localStorage.getItem(BAL_KEY) || '{}'); } catch { return {}; }
   });
   useEffect(() => { if (!refs) try { localStorage.setItem(BAL_KEY, JSON.stringify(balanceCfg)); } catch { /* stockage indisponible */ } }, [balanceCfg, refs]);
-  const [balanceOpen, setBalanceOpen] = useSectionOpen(); // sous-bloc « Essieux et arrimage »
+  const [balanceOpen, setBalanceOpen] = useSectionOpen(false); // sous-bloc « Essieux et arrimage » : réduit par défaut (réglage pré-rempli, rarement touché)
 
 
   const axleProfile = useMemo(() => {
