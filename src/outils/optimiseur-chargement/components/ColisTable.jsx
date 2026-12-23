@@ -3,7 +3,7 @@
 // (uiHelpers : emptyRow, validateRow, stackingOf…), même ergonomie.
 
 import { useState } from 'react';
-import { Plus, Trash2, BookmarkPlus, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Copy, BookmarkPlus, Loader2, AlertTriangle } from 'lucide-react';
 import LineInfoDialog, { LineInfoButton, lineInfoText } from './LineInfoDialog';
 import { imperial, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
 import { validateRow, refColor, ROTATION_OPTIONS, STACKING_OPTIONS, stackingOf } from '../uiHelpers';
@@ -77,20 +77,39 @@ export function resolveAgency(text, agencies) {
 }
 
 /**
- * Destination d'une ligne. Espace (agences dans les tables de référence) : liste avec recherche par code ou
- * description, valeur = code de l'agence ; destination inconnue signalée en rouge. Site public : saisie libre.
+ * Destination par rapport au paramétrage : 'unknown' (absente des tables de référence), 'off-tour' (connue, mais pas
+ * dans la tournée choisie), null (rien à signaler). all : toutes les agences quand `agencies` est filtrée par tournée.
  */
-function DestinationField({ value, onChange, agencies, className, placeholder, mobile = false }) {
+export function destinationNotice(value, agencies, all = agencies) {
+  const v = String(value ?? '').trim();
+  if (!v || !agencies?.length || agencies.some((a) => a.code === v)) return null;
+  return all?.some((a) => a.code === v) ? 'off-tour' : 'unknown';
+}
+
+const NOTICE = {
+  unknown: [N_('Absente de la base'), N_('Cette destination n’est pas dans vos tables de référence (Paramètres). Ce n’est pas une erreur : le plan se calcule normalement. Seuls l’arrêt de la tournée et la zone tarifaire ne sont pas repris automatiquement.')],
+  'off-tour': [N_('Hors tournée'), N_('Cette destination existe, mais ne fait pas partie de la tournée choisie. Le plan se calcule normalement.')],
+};
+
+/**
+ * Destination d'une ligne. Espace (agences dans les tables de référence) : liste avec recherche par code ou
+ * description, valeur = code de l'agence ; saisie libre acceptée, avec une mention discrète si elle est absente
+ * des tables (jamais bloquant). Site public : saisie libre.
+ */
+function DestinationField({ value, onChange, agencies, allAgencies, className, placeholder, mobile = false }) {
   if (!agencies?.length) return <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={className} />;
   const known = agencies.find((a) => a.code === value);
-  const unknown = !!value && !known;
+  const notice = NOTICE[destinationNotice(value, agencies, allAgencies ?? agencies)];
   return (
     <>
-      <input list={AGENCY_LIST} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Agence…"
+      <input list={AGENCY_LIST} value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t('Agence…')}
         onBlur={(e) => { const r = resolveAgency(e.target.value, agencies); if (r !== (value ?? '')) onChange(r); }}
-        title={known ? `${known.code} · ${known.label}` : unknown ? 'Destination hors liste (inconnue ou hors tournée) : choisissez une agence de la liste' : 'Code ou description de l’agence'}
-        className={className} style={unknown ? { borderColor: '#FCA5A5', background: '#FEF2F2' } : undefined} />
-      {mobile && (known || unknown) && <span className={`block text-[10px] mt-0.5 ${unknown ? 'text-red-500' : 'text-slate-500'}`}>{known ? known.label : 'Hors liste'}</span>}
+        title={known ? `${known.code} · ${known.label}` : notice ? tText(notice[1]) : t('Code ou description de l’agence')} className={className} />
+      {mobile && known && <span className="block text-[10px] mt-0.5 text-slate-500">{known.label}</span>}
+      {notice && (
+        <span className={`flex items-center gap-1 mt-0.5 leading-tight text-amber-600 ${mobile ? 'text-[10px]' : 'text-[9px]'}`} title={tText(notice[1])} data-testid="destination-notice">
+          <AlertTriangle size={mobile ? 10 : 9} className="shrink-0" />{tText(notice[0])}</span>
+      )}
     </>
   );
 }
@@ -156,16 +175,33 @@ const PALLET_STACKING = {
   FLOOR_NO_TOP: [N_('En bas, rien dessus'), N_('Première couche et rien par-dessus.')],
 };
 
+// Mots du tableau selon ce qu'on saisit : 'load' = palettes prêtes à charger, 'mixed' = palettes ou cartons en vrac
+// (conteneur), 'pallet' = articles / colis à palettiser.
+const WORDS = {
+  load: { ref: N_('Palette'), ph: N_('Ex. Palette 01'), add: N_('Ajouter une palette'), empty: N_('Aucune palette — ajoutez une palette ou chargez l’exemple.') },
+  mixed: { ref: N_('Référence'), ph: N_('Réf.'), add: N_('Ajouter une référence'), empty: N_('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.') },
+  pallet: { ref: N_('Article / colis'), ph: N_('Ex. Carton 25'), add: N_('Ajouter un article'), empty: N_('Aucun article — ajoutez un article ou un colis, ou chargez l’exemple.') },
+};
+
+/** Bouton « copier la ligne ». */
+function CopyRowButton({ onClick, className, size }) {
+  return <button type="button" onClick={onClick} title={t('Copier la ligne')} aria-label={t('Copier la ligne')} data-testid="copy-row" className={className}><Copy size={size} /></button>;
+}
+
 /** agencies (facultatif, espace) : [{ code, label, city, tour, order }] — liste des destinations.
+ *  allAgencies (facultatif) : toutes les agences, quand agencies est limitée à une tournée.
  *  articles (facultatif, espace) : [{ code, label, gtin, length, width, height, weight, dateKind, batch }] — autocomplétion des colis.
  *  lineInfo : icône lot / DLC-DDM par ligne (updateInfo(id, patch) : sans recalcul du plan).
  *  onCreateArticle(row) : « + » pour ajouter au catalogue un colis saisi librement.
- *  variant 'pallet' : saisie de palettisation (articles / colis conditionnés, pas de colonne Arrêt). */
-export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, articles = null, variant = 'load', lineInfo = false, updateInfo = null, onCreateArticle = null }) {
+ *  onCopyRow(id) (facultatif) : bouton « copier la ligne ».
+ *  variant : 'load' (palettes, référence en texte libre), 'mixed' (conteneur : palettes ou vrac),
+ *  'pallet' (palettisation : articles / colis conditionnés, pas de colonne Arrêt). */
+export default function ColisTable({ rows, updateRow, updateStacking, removeRow, addRow, footerHint = t('dimensions en {d} · poids en {w} · arrêt 1 = livré en premier', { d: dimUnit(), w: weightUnit() }), extraSelect = null, agencies = null, allAgencies = null, articles = null, variant = 'load', onCopyRow = null, lineInfo = false, updateInfo = null, onCreateArticle = null }) {
   const pal = variant === 'pallet';
   const ROT = pal ? ROTATION_OPTIONS.map((o) => ({ ...o, label: PALLET_ROTATION[o.value] ?? o.label })) : ROTATION_OPTIONS;
   const STK = pal ? STACKING_OPTIONS.map((o) => ({ ...o, label: PALLET_STACKING[o.value]?.[0] ?? o.label, hint: PALLET_STACKING[o.value]?.[1] ?? o.hint })) : STACKING_OPTIONS;
-  const refLabel = pal ? t('Article / colis') : t('Référence');
+  const words = WORDS[variant] ?? WORDS.load;
+  const refLabel = tText(words.ref);
   // Destination = agence d'une tournée : l'arrêt suit son rang dans la tournée (Paramètres › Tables de référence).
   const setDestination = (r, v) => {
     updateRow(r.id, 'destination', v);
@@ -206,10 +242,11 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-sm shrink-0" style={{ background: refColor(i).solid }} />
                 <ArticleField value={r.reference} onChange={(v) => updateRow(r.id, 'reference', v)} onPick={(a) => pickArticle(r, a)} articles={articles}
-                  placeholder={articles?.length ? t('Article (code ou désignation)…') : pal ? t('Ex. Carton 25') : t('Référence')} ariaLabel={refLabel}
+                  placeholder={articles?.length ? t('Article (code ou désignation)…') : tText(words.ph)} ariaLabel={refLabel}
                   className="flex-1 min-w-0 px-2.5 py-2 bg-white border rounded-md outline-none font-jetbrains text-base text-slate-800 focus:border-slate-400"
                   style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                 {lineTools(r)}
+                {onCopyRow && <CopyRowButton onClick={() => onCopyRow(r.id)} size={15} className="w-10 h-10 shrink-0 rounded-md flex items-center justify-center text-slate-400 hover:text-blue-600 bg-slate-50" />}
                 <button onClick={() => removeRow(r.id)} aria-label={t('Supprimer la référence')}
                   className="w-10 h-10 shrink-0 rounded-md flex items-center justify-center text-slate-400 hover:text-red-500 bg-slate-50"><Trash2 size={15} /></button>
               </div>
@@ -236,11 +273,11 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                   </select>
                 </label>
               </div>
-              <div className={`grid ${pal ? 'grid-cols-1' : 'grid-cols-[4.5rem_1fr]'} gap-1.5 items-end`}>
+              <div className={`grid ${pal ? 'grid-cols-1' : 'grid-cols-[4.5rem_1fr]'} gap-1.5 items-start`}>
                 {!pal && <MobileNum label={t('Arrêt')} value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} />}
                 <label className="block min-w-0">
                   <span className="block font-jetbrains text-[10px] text-slate-400 mb-0.5">{t('Destination (facultatif)')}</span>
-                  <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies} mobile
+                  <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies} allAgencies={allAgencies} mobile
                     placeholder={t('Client, ville…')}
                     className="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-base text-slate-800 focus:border-slate-400" />
                 </label>
@@ -258,7 +295,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
           );
         })}
         {rows.length === 0 && (
-          <div className="text-center text-slate-400 py-6 text-sm px-4">{pal ? t('Aucun article — ajoutez un article ou un colis, ou chargez l’exemple.') : t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</div>
+          <div className="text-center text-slate-400 py-6 text-sm px-4">{tText(words.empty)}</div>
         )}
       </div>
 
@@ -282,7 +319,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                       <span className="w-2.5 h-2.5 rounded-sm shrink-0 mt-1" style={{ background: refColor(i).solid }} />
                       <div className="flex-1 min-w-[64px]">
                         <ArticleField value={r.reference} onChange={(v) => updateRow(r.id, 'reference', v)} onPick={(a) => pickArticle(r, a)} articles={articles}
-                          placeholder={articles?.length ? t('Article…') : pal ? t('Ex. Carton 25') : t('Réf.')} ariaLabel={refLabel}
+                          placeholder={articles?.length ? t('Article…') : tText(words.ph)} ariaLabel={refLabel}
                           className="w-full px-2 py-1.5 bg-white border rounded-md outline-none font-jetbrains text-xs text-slate-800 focus:border-slate-400"
                           style={{ borderColor: err.reference ? '#FCA5A5' : '#E2E8F0' }} />
                         {err.reference && <div className="text-[9px] text-red-500 mt-0.5">{err.reference}</div>}
@@ -311,7 +348,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                   </td>
                   {!pal && <td className="px-0.5 py-1.5"><NumCell value={r.stop ?? 1} onChange={(v) => updateRow(r.id, 'stop', v)} error={err.stop} width="w-10" /></td>}
                   <td className="px-0.5 py-1.5">
-                    <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies}
+                    <DestinationField value={r.destination} onChange={(v) => setDestination(r, v)} agencies={agencies} allAgencies={allAgencies}
                       placeholder={t('Client…')}
                       className="w-16 lg:w-32 px-2 py-1.5 bg-white border border-slate-200 rounded-md outline-none font-jetbrains text-xs text-slate-800 focus:border-slate-400" />
                   </td>
@@ -323,21 +360,22 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
                       </select>
                     </td>
                   )}
-                  <td className="px-0.5 py-1.5 text-center">
-                    <button onClick={() => removeRow(r.id)} className="text-slate-300 hover:text-red-500"><Trash2 size={13} /></button>
+                  <td className="px-0.5 py-1.5 text-center whitespace-nowrap">
+                    {onCopyRow && <CopyRowButton onClick={() => onCopyRow(r.id)} size={13} className="p-1 text-slate-300 hover:text-blue-600" />}
+                    <button onClick={() => removeRow(r.id)} title={t('Supprimer la référence')} aria-label={t('Supprimer la référence')} className="p-1 text-slate-300 hover:text-red-500"><Trash2 size={13} /></button>
                   </td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
-              <tr><td colSpan={(extraSelect ? 12 : 11) - (pal ? 1 : 0)} className="text-center text-slate-400 py-6 text-sm">{pal ? t('Aucun article — ajoutez un article ou un colis, ou chargez l’exemple.') : t('Aucune marchandise — ajoutez une référence ou chargez l\'exemple.')}</td></tr>
+              <tr><td colSpan={(extraSelect ? 12 : 11) - (pal ? 1 : 0)} className="text-center text-slate-400 py-6 text-sm">{tText(words.empty)}</td></tr>
             )}
           </tbody>
         </table>
       </div>
       <div className="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <button onClick={addRow} className="flex items-center justify-center gap-1.5 font-jetbrains text-xs px-3 py-2.5 sm:py-2 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}>
-          <Plus size={13} />{' '}{pal ? t('Ajouter un article') : t('Ajouter une référence')}</button>
+          <Plus size={13} />{' '}{tText(words.add)}</button>
         <span className="font-jetbrains text-[10px] text-slate-400 text-center sm:text-right">{footerHint}</span>
       </div>
     </>

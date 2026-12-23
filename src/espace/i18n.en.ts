@@ -1079,6 +1079,20 @@ const en: Record<string, string> = {
   "même transporteur": "same carrier",
   "{n} complète(s)": "{n} full",
   "{n} incomplète(s)": "{n} partial",
+  "pas encore calculée": "not calculated yet",
+  "déjà dans ce chargement : ses palettes seront mises à jour": "already in this load: its pallets will be updated",
+  "dans {code} : ses palettes seront déplacées ici": "in {code}: its pallets will be moved here",
+  "déjà partie avec {code}": "already shipped with {code}",
+  "Cochez les palettisations à charger dans {code}. Leurs palettes s’ajoutent aux lignes déjà présentes.": "Tick the palletizations to load into {code}. Their pallets are added to the existing lines.",
+  "N°, libellé ou réf. WMS": "No., label or WMS ref.",
+  "Rechercher": "Search",
+  "Aucune palettisation ne correspond.": "No matching palletization.",
+  "Aucune palettisation pour l’instant.": "No palletization yet.",
+  "Créer une palettisation": "Create a palletization",
+  "Ajouter {n} palette(s)": "Add {n} pallet(s)",
+  "Cochez une palettisation": "Tick a palletization",
+  "{code} : aucune palette calculée. Ouvrez-la et lancez le calcul.": "{code}: no pallets calculated. Open it and run the calculation.",
+  "Enregistrez d’abord ce chargement, puis réessayez.": "Save this load first, then try again.",
 };
 
 export default en;

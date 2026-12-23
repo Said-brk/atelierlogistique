@@ -8,7 +8,7 @@ import {
   RotateCcw, Check, ArrowRight, Boxes, Upload, Download,
   MapPin, Undo2, Printer, Scale, ChevronDown,
   QrCode as QrCodeIcon, Pencil,
-  Lock, Ruler, Sparkles,
+  Lock, Ruler, Sparkles, Layers,
 } from 'lucide-react';
 
 const LoadView3D = lazy(() => import('./LoadView3D.jsx'));
@@ -29,7 +29,7 @@ import {
   emptyRow, exampleRows, exampleRowsContainer, rowsAreValid, coerceField,
   rowsToDefinitions, cmToMm, refColor,
   formatM3, formatKg, formatPct, mm3ToM3,
-  newRowId,
+  newRowId, emptyPallet, copyRowIn,
   DELIVERY_MODES, distinctStops, stopLabel, stopColor,
   stackingFields,
 } from './uiHelpers';
@@ -59,9 +59,10 @@ function loadFleet() {
 import { createLocalProfileStore, toCsv, downloadText } from '../../shared/import';
 import { consumeHandoff } from '../../shared/handoff';
 import useLocalDraft from '../../shared/draft/useLocalDraft';
-import { COLIS_SCHEMA, STANDARD_HEADERS, STANDARD_SAMPLE, recordsToColisRows } from './import/colisSchema';
+import { COLIS_SCHEMA, STANDARD_HEADERS, STANDARD_SAMPLE, PALLET_SAMPLE, recordsToColisRows } from './import/colisSchema';
 import { SEQUENCE_HEADERS, sequenceRows } from './import/exportSequence';
 import { t as tr, tText, numLocale, getCurrentLang, N_ } from '../../shared/i18n/core';
+import { toolHref } from '../../shared/i18n/paths';
 import useManualEdit from './manual/useManualEdit';
 import { applyManualPlan } from './manual/editPlan';
 import EditPanel from './manual/EditPanel';
@@ -528,6 +529,16 @@ function Kpi({ label, value, sub }) {
   );
 }
 
+/** Reprendre les palettes de la palettisation : choix dans l'espace (onClick), sinon lien vers l'outil public. */
+function FromPalletization({ onClick }) {
+  const look = {
+    className: 'col-span-4 flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md',
+    style: { background: '#F5F3FF', color: '#6D28D9' }, title: tr('Reprendre les palettes préparées dans la palettisation 3D'), 'data-testid': 'from-palletization',
+  };
+  const label = <><Layers size={11} />{' '}{tr('Depuis la palettisation')}</>;
+  return onClick ? <button type="button" onClick={onClick} {...look}>{label}</button> : <a href={toolHref('pallet', getCurrentLang())} {...look}>{label}</a>;
+}
+
 /**
  * workspace (facultatif) : outil intégré à l'espace connecté (/app).
  *   initial  : { rows, containerId, custom, vehicleMode, deliveryMode, excludedStops, plan } — état de départ
@@ -538,6 +549,7 @@ function Kpi({ label, value, sub }) {
  *              du lien qui contient le plan ; à ne fournir que si le plan affiché est celui enregistré.
  *   references : tables de référence de l'entreprise (véhicules, essieux, arrimage) — voir shared/references.
  *   agencies : destinations proposées (par défaut references.agencies) — ex. les agences de la tournée choisie.
+ *   onPickPallets : ouvre le choix d'une palettisation à reprendre (absent : chargement plus modifiable).
  *   origin   : n° du document qui envoie des palettes (ex. PZ-…) : ses lignes remplacent ses envois précédents
  *              et s'ajoutent aux autres lignes au lieu de tout remplacer.
  * Sans workspace : page publique (barre d'outil, en-tête SEO, FAQ).
@@ -857,7 +869,11 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     if (status !== 'idle') reset();
   };
   const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); if (status !== 'idle') reset(); };
-  const addRow = () => setRows((rs) => [...rs, emptyRow()]);
+  // On charge des palettes ; seule la page conteneur garde aussi les cartons en vrac.
+  const addRow = () => setRows((rs) => [...rs, ctrPage ? emptyRow() : emptyPallet(refs?.pallets?.find((p) => p.available))]);
+  const copyRow = (id) => { setRows((rs) => copyRowIn(rs, id)); if (status !== 'idle') reset(); };
+  const fromPallets = !ctrPage && (!workspace || !!workspace.onPickPallets);
+  const templateSample = ctrPage ? STANDARD_SAMPLE : PALLET_SAMPLE;
   const loadExample = () => { setGoodsOpen(true); setRows(firstExample()); setExcludedStops([]); reset(); track('load_optimizer_example_clicked'); };
 
   const flashImport = (type, text, ms = 6000) => { setImportMsg({ type, text }); setTimeout(() => setImportMsg(null), ms); };
@@ -916,7 +932,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   };
 
   const downloadStandardCsv = () => {
-    downloadText(tr('atelier-logistique-colis-format-standard.csv'), toCsv(STANDARD_HEADERS.map((h) => tr(h)), STANDARD_SAMPLE.map((r) => r.map((v) => (typeof v === 'string' ? tText(v) : v)))));
+    downloadText(tr('atelier-logistique-colis-format-standard.csv'), toCsv(STANDARD_HEADERS.map((h) => tr(h)), templateSample.map((r) => r.map((v) => (typeof v === 'string' ? tText(v) : v)))));
     track('load_optimizer_standard_csv');
   };
 
@@ -930,7 +946,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
 
   const downloadTemplate = () => {
     // En-têtes et valeurs du format standard, dans la langue de l'interface (reconnus à l'import).
-    const sample = STANDARD_SAMPLE.map((r) => Object.fromEntries(STANDARD_HEADERS.map((h, i) => [tr(h), typeof r[i] === 'string' ? tText(r[i]) : r[i]])));
+    const sample = templateSample.map((r) => Object.fromEntries(STANDARD_HEADERS.map((h, i) => [tr(h), typeof r[i] === 'string' ? tText(r[i]) : r[i]])));
     const ws = XLSX.utils.json_to_sheet(sample);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, tr('Marchandises'));
@@ -1185,15 +1201,22 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           )}
           {/* 1. Marchandises : pleine largeur (figées une fois le chargement envoyé au quai) */}
           <fieldset disabled={!!locked} className="min-w-0 disabled:opacity-70">
-          <Section id="lo-goods" icon={Boxes} title={tr('1 · QUE SOUHAITEZ-VOUS CHARGER ?')} open={goodsOpen} onToggle={setGoodsOpen}
+          <Section id="lo-goods" icon={Boxes} title={ctrPage ? tr('1 · QUE SOUHAITEZ-VOUS CHARGER ? (PALETTES OU CARTONS EN VRAC)') : tr('1 · QUE SOUHAITEZ-VOUS CHARGER ? (VOS PALETTES)')} open={goodsOpen} onToggle={setGoodsOpen}
             summary={[tr('{n} réf.', { n: activeRows.length }), tr('{u} unités', { u: totals.units.toLocaleString(numLocale()) }), `${Math.round(totals.weight).toLocaleString(numLocale())} ${wU()}`, destCount > 1 ? tr('{n} destinations', { n: destCount }) : null]}
             actions={(
                 <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
+                  {fromPallets && <FromPalletization onClick={workspace?.onPickPallets} />}
                   <button data-tour="import" onClick={() => setImportOpen(true)} className="col-span-2 flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE, color: '#fff' }} title={tr('Fichier Excel / CSV (ERP, WMS) ou copier-coller')}><Upload size={11} />{' '}{tr('Importer / coller')}</button>
                   <button onClick={downloadTemplate} className="flex items-center justify-center gap-1 font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}><Download size={11} />{' '}{tr('Modèle')}</button>
                   <button data-tour="example" onClick={loadExample} className="flex items-center justify-center font-jetbrains text-[11px] px-2.5 py-2 sm:py-1.5 rounded-md" style={{ background: BLUE_LIGHT, color: BLUE }}>{tr('Exemple')}</button>
                 </div>
             )}>
+            {!ctrPage && (
+              <div className="px-4 pt-3 text-[11px] text-slate-500" data-testid="pallets-hint">
+                {tr('Une ligne = une palette prête à partir et sa quantité : dimensions et poids palette comprise.')}{' '}
+                {fromPallets && tr('Articles pas encore sur palettes : passez d’abord par la palettisation.')}
+              </div>
+            )}
             {importMsg && (
               <div className="mx-4 mt-3 text-[11px] font-jetbrains px-3 py-2 rounded-md" style={importMsg.type === 'error'
                 ? { background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }
@@ -1201,7 +1224,8 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 {importMsg.text}
               </div>
             )}
-            <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} articles={refs?.articles} />
+            <ColisTable rows={rows} updateRow={updateRow} updateStacking={updateStacking} removeRow={removeRow} addRow={addRow} agencies={workspace?.agencies ?? refs?.agencies} allAgencies={refs?.agencies}
+              variant={ctrPage ? 'mixed' : 'load'} onCopyRow={copyRow} />
           </Section>
           {importOpen && (
               <Suspense fallback={null}>
@@ -1517,7 +1541,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                     <div className="rounded-xl border border-slate-200 bg-white p-4">
                       <div className="font-jetbrains text-[10px] tracking-wider text-slate-500 mb-3">{tr('RÉSULTAT')}</div>
                       <div className="grid grid-cols-3 gap-3 mb-3">
-                        <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('Colis chargés')}</div><div className="font-bricolage font-bold text-xl" style={{ color: result.unpackedCount > 0 ? '#B91C1C' : BLUE }}>{result.packedItems} / {result.totalItems}</div></div>
+                        <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('Unités chargées')}</div><div className="font-bricolage font-bold text-xl" style={{ color: result.unpackedCount > 0 ? '#B91C1C' : BLUE }}>{result.packedItems} / {result.totalItems}</div></div>
                         <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('Remplissage')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{formatPct(result.volumeUtilization)} %</div></div>
                         <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('Poids')}</div><div className="font-bricolage font-bold text-xl text-slate-800">{formatKg(result.usedWeight)} {wU()}</div></div>
                       </div>
@@ -1572,7 +1596,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                         <>
                           <div className="grid grid-cols-2 gap-3">
                             <Kpi label={tr('Taux de remplissage')} value={`${formatPct(result.volumeUtilization)} %`} sub={tr('volume placé / contenant')} />
-                            <Kpi label={tr('Articles chargés')} value={`${result.packedItems} / ${result.totalItems}`} sub={result.unpackedCount > 0 ? tr('{unpackedCount} non chargé(s)', { unpackedCount: result.unpackedCount }) : tr('tout rentre')} />
+                            <Kpi label={tr('Unités chargées')} value={`${result.packedItems} / ${result.totalItems}`} sub={result.unpackedCount > 0 ? tr('{unpackedCount} non chargé(s)', { unpackedCount: result.unpackedCount }) : tr('tout rentre')} />
                           </div>
 
                           <div className="rounded-xl border border-slate-200 p-4 bg-white space-y-4">
