@@ -41,6 +41,9 @@ import SeoFold from '../../shared/ui/SeoFold';
 import FloorMetersCard from './components/FloorMetersCard';
 import { DEFAULT_TAXABLE, floorMeters, goodsFacts, vehiclesOf } from './engine/floorMeters';
 import { FleetVehicles, FleetResult } from './components/FleetPanel';
+import { VehicleBanner, FleetStrip, useOnScreen } from './components/FleetViewer';
+import { truckColor } from './components/truckColors';
+import useStickyTop from '../../shared/ui/useStickyTop';
 import { useFleetPlanner } from './useFleetPlanner';
 import { encodePlan, guideUrl, qrTextOf } from './guide/planLink';
 import QrCode, { qrModules, QR_MAX_MODULES } from './guide/QrCode';
@@ -658,7 +661,10 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     setEditMode(true); setView3d(true); setShiftMm(0); setLoadedUpToWall(null); setUnloadedUpTo(0); setHighlight(null);
     track('load_optimizer_manual_edit');
   };
-  const [viewingTruck, setViewingTruck] = useState(null);
+  const [viewingTruck, setViewingTruck] = useState(null); // n° du véhicule de la flotte affiché
+  const [truckChosen, setTruckChosen] = useState(false); // l'utilisateur a choisi un véhicule (le 1er s'affiche tout seul)
+  const stickyTop = useStickyTop();
+  const fleetCardsRef = useRef(null);
   const { runFleet, resetFleet, restoreFleet, plan: fleetPlan, status: fleetStatus } = useFleetPlanner();
   // Mètres plancher par véhicule de la flotte ({ [n° camion]: FloorMeters }), calculés en arrière-plan.
   const [fleetFloorMap, setFleetFloorMap] = useState(null);
@@ -666,6 +672,11 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     setFleetVehicles(next); setFleetTouched(true);
     resetFleet(); setContainerOverride(null); setViewingTruck(null);
     if (!refs) try { localStorage.setItem(FLEET_KEY, JSON.stringify(Object.fromEntries(next.map((v) => [v.container.id, { cost: v.cost, enabled: v.enabled }])))); } catch { /* stockage indisponible */ }
+  };
+  /** Saisie modifiée : le plan affiché et la flotte proposée ne correspondent plus. */
+  const invalidate = () => {
+    if (status !== 'idle') reset();
+    if (fleetStatus !== 'idle') { resetFleet(); setContainerOverride(null); setViewingTruck(null); }
   };
   const switchVehicleMode = (m) => {
     if (m === vehicleMode) return;
@@ -848,33 +859,34 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   useEffect(() => {
     if (fleetStatus !== 'done') return undefined;
     const t1 = setTimeout(() => fleetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    if (fleetPlan?.trucks.length) viewTruck(fleetPlan.trucks[0], { scroll: false, auto: true }); // un plan est toujours affiché sous la flotte
     setFleetFlash(true);
     const t2 = setTimeout(() => setFleetFlash(false), 2200);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [fleetStatus]);
+  }, [fleetStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // À la fin du calcul, on amène le résultat (camion + KPI) dans la vue.
+  // À la fin du calcul, on amène le résultat (camion + KPI) dans la vue (flotte : voir viewTruck).
   useEffect(() => {
-    if (status === 'done' && resultRef.current && !(vehicleMode === 'fleet' && fleetFlash)) {
+    if (status === 'done' && resultRef.current && vehicleMode !== 'fleet') {
       resultRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [status]);
 
   const updateRow = (id, field, value) => {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, [field]: coerceField(field, value) } : r)));
-    if (status !== 'idle') reset();
+    invalidate();
   };
   const updateStacking = (id, value) => {
     setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...stackingFields(value) } : r)));
-    if (status !== 'idle') reset();
+    invalidate();
   };
-  const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); if (status !== 'idle') reset(); };
+  const removeRow = (id) => { setRows((rs) => rs.filter((r) => r.id !== id)); invalidate(); };
   // On charge des palettes ; seule la page conteneur garde aussi les cartons en vrac.
   const addRow = () => setRows((rs) => [...rs, ctrPage ? emptyRow() : emptyPallet(refs?.pallets?.find((p) => p.available))]);
-  const copyRow = (id) => { setRows((rs) => copyRowIn(rs, id)); if (status !== 'idle') reset(); };
+  const copyRow = (id) => { setRows((rs) => copyRowIn(rs, id)); invalidate(); };
   const fromPallets = !ctrPage && (!workspace || !!workspace.onPickPallets);
   const templateSample = ctrPage ? STANDARD_SAMPLE : PALLET_SAMPLE;
-  const loadExample = () => { setGoodsOpen(true); setRows(firstExample()); setExcludedStops([]); reset(); track('load_optimizer_example_clicked'); };
+  const loadExample = () => { setGoodsOpen(true); setRows(firstExample()); setExcludedStops([]); invalidate(); track('load_optimizer_example_clicked'); };
 
   const flashImport = (type, text, ms = 6000) => { setImportMsg({ type, text }); setTimeout(() => setImportMsg(null), ms); };
 
@@ -925,7 +937,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     if (mapped.length === 0) return;
     setRows((rs) => (mode === 'append' ? [...rs.filter((r) => r.reference || r.length), ...mapped] : mapped));
     setExcludedStops([]);
-    reset();
+    invalidate();
     setImportOpen(false);
     track('load_optimizer_import', { mode, lines: mapped.length });
     flashImport('success', tr('{length} ligne(s) importée(s){v1}.', { length: mapped.length, v1: source ? tr(' depuis « {source} »', { source: source }) : '' }));
@@ -980,15 +992,34 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     track('load_optimizer_fleet_started', { references: rows.length, units: totals.units, vehicles: vehicles.length, stops: stops.length });
     runFleet(defs, vehicles, { deliveryMode, loading: { mode: LOADING_DEFAULTS.mode } });
   };
-  const viewTruck = (t) => {
-    setContainerOverride(t.container); setViewingTruck(t.index);
-    setHighlight(null); setUnloadedUpTo(0); setLoadedUpToWall(null); setShiftMm(0); setDeferredExcess([]);
-    run(t.container, t.definitions, { deliveryMode, loading: { mode: LOADING_DEFAULTS.mode } });
-    setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  // Plans déjà calculés de la flotte courante : passer d'un véhicule à l'autre est immédiat, retouches gardées.
+  const seen = useRef({ plan: null, results: {}, edits: {} });
+  const seenOf = (plan) => { if (seen.current.plan !== plan) seen.current = { plan, results: {}, edits: {} }; return seen.current; };
+  /** Affiche un véhicule de la flotte. scroll : amène son bandeau en haut (depuis les cartes), sinon la page ne bouge pas. */
+  const viewTruck = (t, { scroll = true, auto = false } = {}) => {
+    setTruckChosen(!auto);
+    if (viewingTruck !== t.index || status === 'idle') {
+      const memo = seenOf(fleetPlan);
+      if (viewingTruck) { if (manual.snapshot) memo.edits[viewingTruck] = manual.snapshot; else delete memo.edits[viewingTruck]; }
+      setContainerOverride(t.container); setViewingTruck(t.index); setEditMode(false);
+      setHighlight(null); setUnloadedUpTo(0); setLoadedUpToWall(null); setShiftMm(0); setDeferredExcess([]);
+      if (memo.results[t.index]) restore(memo.results[t.index]);
+      else run(t.container, t.definitions, { deliveryMode, loading: { mode: LOADING_DEFAULTS.mode } });
+    }
+    if (scroll) setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
+  useEffect(() => {
+    if (!viewingTruck || !rawResult || !fleetPlan) return;
+    const memo = seenOf(fleetPlan);
+    memo.results[viewingTruck] = rawResult;
+    if (memo.edits[viewingTruck]) manual.load(memo.edits[viewingTruck]);
+  }, [rawResult]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownTruck = vehicleMode === 'fleet' && fleetStatus === 'done' ? fleetPlan?.trucks.find((t) => t.index === viewingTruck) ?? null : null;
+  const severalTrucks = !!shownTruck && fleetPlan.trucks.length > 1;
+  const cardsOnScreen = useOnScreen(fleetCardsRef, stickyTop, fleetPlan);
   const fleetReady = fleetVehicles.some((v) => v.enabled);
 
-  const changeDeliveryMode = (mode) => { setDeliveryMode(mode); if (status !== 'idle') reset(); };
+  const changeDeliveryMode = (mode) => { setDeliveryMode(mode); invalidate(); };
   const trySoft = () => { setDeliveryMode('SOFT'); runWith(excludedStops, 'SOFT'); };
 
   // Dépassement : retirer un arrêt entier (re-calcul) ou reporter seulement l'excédent.
@@ -1068,18 +1099,20 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
 
   // Flotte (espace) : plan pas à pas de chaque véhicule, pour le lien quai permanent (un QR, choix du camion).
   const [fleetGuideList, setFleetGuideList] = useState(null);
+  const fleetFloorsShown = fleetFloorMap ?? Object.fromEntries((fleetGuideList ?? []).filter((g) => g.floor).map((g) => [g.index, g.floor]));
   useEffect(() => {
     setFleetGuideList(null);
     setFleetFloorMap(null);
     if (fleetStatus !== 'done' || !fleetPlan?.trucks.length) return undefined;
     let alive = true;
     const opts = { deliveryMode, loading: { mode: LOADING_DEFAULTS.mode } };
+    const keep = (index, r) => { if (alive) seenOf(fleetPlan).results[index] ??= r; };
     // Espace : guides du quai (ils portent aussi les mètres plancher) ; site public : mètres plancher seuls.
     if (embedded) {
-      fleetGuides(fleetPlan, opts, (c) => tText(c.label), lang)
+      fleetGuides(fleetPlan, opts, (c) => tText(c.label), lang, keep)
         .then((g) => { if (alive) { setFleetGuideList(g); setFleetFloorMap(Object.fromEntries(g.map((x) => [x.index, x.floor]))); } }).catch(() => {});
     } else {
-      fleetFloors(fleetPlan, opts).then((m) => { if (alive) setFleetFloorMap(m); }).catch(() => {});
+      fleetFloors(fleetPlan, opts, keep).then((m) => { if (alive) setFleetFloorMap(m); }).catch(() => {});
     }
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1148,7 +1181,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   return (
     <div className={`${embedded ? '' : 'min-h-screen'} text-slate-900`} style={{ background: '#F8FAFC', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       {!embedded && (<>
-      <nav className="tool-nav border-b border-slate-200 bg-white sticky top-0 z-20">
+      <nav data-sticky-top className="tool-nav border-b border-slate-200 bg-white sticky top-0 z-20">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between">
           <div className="flex items-center gap-3 sm:gap-5 min-w-0">
             <button onClick={onBack} className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors font-jetbrains text-xs">
@@ -1183,7 +1216,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
               <Sparkles size={13} style={{ color: '#F59E0B' }} />{' '}{tr('Visite guidée')}</button>
           </div>
         )}
-        {!embedded && <SignupNudge id="chargement" show={status === 'done' && !!result} />}
+        {!embedded && <SignupNudge id="chargement" show={status === 'done' && !!result && (vehicleMode !== 'fleet' || truckChosen)} />}
         <GuidedTour id={workspace ? 'chargement-espace' : 'chargement'} enabled={!locked} restartKey={tourKey}
           onEvent={(n) => track(`load_optimizer_${n}`)} steps={tourSteps}
           labels={{
@@ -1390,22 +1423,35 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           </div>
           </fieldset>
 
+          {/* Flotte proposée + véhicule affiché : même conteneur, pour que la barre des véhicules reste collée en haut. */}
+          <div>
+          {severalTrucks && (
+            <FleetStrip plan={fleetPlan} viewing={viewingTruck} floors={fleetFloorsShown} top={stickyTop} visible={!cardsOnScreen}
+              onView={(t) => viewTruck(t, { scroll: false })} onBack={() => fleetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          )}
+          <div className="space-y-4 sm:space-y-5">
           {/* Flotte proposée (mode Flotte automatique) */}
           {vehicleMode === 'fleet' && fleetStatus === 'done' && fleetPlan && (
-            <div data-tour="fleet" ref={fleetRef} className="scroll-mt-20 rounded-xl transition-shadow duration-700"
-              style={fleetFlash ? { boxShadow: '0 0 0 3px #F59E0B, 0 10px 30px -10px rgba(245,158,11,0.6)' } : undefined}>
+            <div data-tour="fleet" ref={fleetRef} className="rounded-xl transition-shadow duration-700"
+              style={{ scrollMarginTop: stickyTop + 12, ...(fleetFlash ? { boxShadow: '0 0 0 3px #F59E0B, 0 10px 30px -10px rgba(245,158,11,0.6)' } : {}) }}>
               <FleetResult plan={fleetPlan} viewing={viewingTruck} onView={viewTruck} trucks={workspace?.trucks} locked={!!locked} truckPhase={workspace?.truckPhase ?? null}
-                carrierQuote={workspace?.carrierQuote ?? null}
-                floors={fleetFloorMap ?? Object.fromEntries((fleetGuideList ?? []).filter((g) => g.floor).map((g) => [g.index, g.floor]))} />
+                carrierQuote={workspace?.carrierQuote ?? null} cardsRef={fleetCardsRef} floors={fleetFloorsShown} />
             </div>
           )}
 
-          {/* 3. Résultat : plan 3D + analyse */}
-          <div ref={resultRef} className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start scroll-mt-20">
+          {/* 3. Résultat : véhicule affiché (flotte), plan 3D + analyse */}
+          <div ref={resultRef} style={{ scrollMarginTop: stickyTop + (severalTrucks ? 60 : 12) }}>
+          {shownTruck && (
+            <div className="mb-3 sm:mb-4">
+              <VehicleBanner plan={fleetPlan} truck={shownTruck} floor={fleetFloorsShown?.[shownTruck.index]} onView={(t) => viewTruck(t, { scroll: false })}
+                showCost={!workspace?.carrierQuote || workspace.carrierQuote.perVehicle} />
+            </div>
+          )}
+          <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 sm:gap-5 items-start">
             {status === 'done' && result ? (
               <>
                 <div className="xl:col-span-3">
-                  <div data-tour="plan" className="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                  <div data-tour="plan" className="rounded-xl border border-slate-200 overflow-hidden bg-white" style={{ scrollMarginTop: stickyTop + 60, ...(shownTruck ? { borderColor: truckColor(shownTruck.index).solid } : {}) }}>
                     <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 bg-slate-50 font-jetbrains text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-2 shrink-0"><Box size={13} />{' '}{tr('PLAN')}<span className="hidden sm:inline">{' '}{tr('DE CHARGEMENT')}</span></span>
                       {/* Téléphone : actions sous le titre, alignées à gauche ; écran large : à droite du titre. */}
@@ -1809,7 +1855,8 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 </div>
               </>
             ) : (
-              <div className={`rounded-xl border border-slate-200 bg-white p-8 flex-col items-center justify-center text-center xl:col-span-5 ${status === 'running' ? 'flex' : 'hidden'}`}>
+              // Flotte : hauteur gardée pendant le calcul d'un véhicule, pour que la page ne saute pas.
+              <div className={`rounded-xl border border-slate-200 bg-white p-8 flex-col items-center justify-center text-center xl:col-span-5 ${shownTruck ? 'min-h-[28rem]' : ''} ${status === 'running' ? 'flex' : 'hidden'}`}>
                 {status === 'running' ? (
                   <><Loader2 size={28} className="animate-spin text-slate-400 mb-3" /><div className="font-jetbrains text-sm text-slate-500">{tr('Optimisation du chargement…')}</div></>
                 ) : (
@@ -1819,6 +1866,9 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 )}
               </div>
             )}
+          </div>
+          </div>
+          </div>
           </div>
         </div>
       </div>

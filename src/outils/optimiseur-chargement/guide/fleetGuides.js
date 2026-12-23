@@ -23,10 +23,11 @@ function computePlan(container, definitions, options) {
 }
 
 /** Mètres plancher de chaque véhicule d'une flotte (plan 3D calculé véhicule par véhicule) : { [index]: FloorMeters }. */
-export async function fleetFloors(plan, options) {
+export async function fleetFloors(plan, options, onPlan = null) {
   const out = {};
   for (const t of plan.trucks) {
     const r = await computePlan(t.container, t.definitions, options);
+    onPlan?.(t.index, r);
     out[t.index] = floorMeters(r.placedItems, t.container);
   }
   return out;
@@ -34,12 +35,14 @@ export async function fleetFloors(plan, options) {
 
 /**
  * Guides compacts de tous les véhicules d'une flotte : [{ index, label, units, guide, floor }].
+ * onPlan(index, plan 3D) (facultatif) : plan de chaque véhicule dès qu'il est calculé (affichage immédiat ensuite).
  * labelOf : libellé affiché du véhicule (traduit). Les options sont celles de « Voir le plan 3D ».
  */
-export async function fleetGuides(plan, options, labelOf, lang = 'fr') {
+export async function fleetGuides(plan, options, labelOf, lang = 'fr', onPlan = null) {
   const out = [];
   for (const t of plan.trucks) {
     const r = await computePlan(t.container, t.definitions, options);
+    onPlan?.(t.index, r);
     const label = `${t.index}. ${labelOf(t.container)}`;
     out.push({ index: t.index, label, units: r.placedItems.length, floor: floorMeters(r.placedItems, t.container),
       guide: await encodePlan({ ...t.container, label }, r.placedItems, () => null, lang) });

@@ -4,10 +4,14 @@
 import { Truck, Eye, AlertCircle, Check, Camera, Lock } from 'lucide-react';
 import { t as tr, tText, numLocale } from '../../../shared/i18n/core';
 import { fmtMoney, currencySymbol, mToL, imperial, ldmToU, ldmUnit, kgToW } from '../../../shared/units/units';
-import { wU, lU, dU, vU } from '../uiHelpers';
+import { wU, lU } from '../uiHelpers';
+import { truckColor } from './truckColors';
+import TruckGlyph from './TruckGlyph';
+import { TruckBadge, truckFill, stopsText, useKeepInView } from './FleetViewer';
 
 const BLUE = '#2563EB';
 const fmtEur = (n) => fmtMoney(Math.round(n), { max: 0 });
+const num1 = (v) => v.toLocaleString(numLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtPct = (r) => `${Math.round((r ?? 0) * 100)} %`;
 const dims = (c) => { const d = imperial() ? 1 : 2; return `${mToL(c.length / 1000).toFixed(1)}×${mToL(c.width / 1000).toFixed(d)}×${mToL(c.height / 1000).toFixed(d)} ${lU()}`; };
 
@@ -40,6 +44,45 @@ export function FleetVehicles({ vehicles, onChange, note = null, costSource = nu
   );
 }
 
+/** Carte d'un véhicule : toute la surface affiche son plan. « Preuve » reste un bouton à part, au-dessus. */
+function TruckCard({ truck: t, on, many, onView, floor, floorPending, maxLength, showCost, loaded, phase }) {
+  const c = truckColor(t.index);
+  const label = tText(t.container.label);
+  const pill = 'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium';
+  return (
+    <div data-testid="truck-card" data-active={on ? '1' : '0'}
+      className={`group relative rounded-xl border-2 px-3 py-3 transition-shadow hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-1 ${many ? 'snap-start shrink-0 w-[84%] sm:w-auto' : ''}`}
+      style={{ borderColor: on ? c.solid : '#E2E8F0', background: on ? c.light : '#fff', '--tw-ring-color': c.solid }}>
+      <button type="button" onClick={() => onView(t)} aria-pressed={on} className="absolute inset-0 rounded-xl outline-none"
+        aria-label={tr('Afficher le véhicule {n} : {label}', { n: t.index, label })} />
+      <div className="flex items-center gap-2">
+        <TruckBadge index={t.index} />
+        <span className="font-bricolage font-semibold text-sm text-slate-900 flex-1 min-w-0 truncate">{label}</span>
+        {showCost && <span className="font-jetbrains text-xs font-semibold text-slate-700 shrink-0">{fmtEur(t.cost)}</span>}
+      </div>
+      <TruckGlyph container={t.container} maxLength={maxLength} fill={truckFill(t, floor)} color={c.solid} className="w-full max-w-[16rem] h-12 mt-2" />
+      <div className="font-jetbrains text-[10px] text-slate-600 mt-1.5">
+        {floor ? tr('Plancher occupé {v1} / {v2} {lu} · {v3} {mu}', { mu: imperial() ? ldmUnit() : tr('MPL'), lu: lU(), v1: num1(mToL(floor.occupiedLength)), v2: num1(mToL(floor.containerLength)), v3: num1(ldmToU(floor.ldm)) })
+          : floorPending ? <span className="text-slate-400">{tr('Plancher : calcul…')}</span> : null}</div>
+      <div className="font-jetbrains text-[10px] text-slate-500">{tr('{units} unité(s) · {v1} {wu} · volume {v2}{v3}', { units: t.units, wu: wU(), v1: Math.round(kgToW(t.weight)).toLocaleString(numLocale()), v2: fmtPct(t.volumeUtilization), v3: t.weightUtilization != null ? tr(' · poids {v1}', { v1: fmtPct(t.weightUtilization) }) : '' })}</div>
+      <div className="font-jetbrains text-[10px] text-slate-500 truncate">{stopsText(t)}{t.destinations.length ? ` · ${t.destinations.join(', ')}` : ''}{t.split ? tr(' · arrêt partagé') : ''}</div>
+      <div className="mt-2 flex items-center flex-wrap gap-2 min-h-[1.5rem]">
+        <span className="inline-flex items-center gap-1 font-jetbrains text-[11px] font-semibold" style={{ color: on ? c.solid : '#475569' }}>
+          {on ? <><Check size={12} />{' '}{tr('Affiché ci-dessous')}</> : <><Eye size={12} />{' '}{tr('Voir le plan 3D')}</>}</span>
+        {loaded ? <span className={pill} style={{ background: '#F5F3FF', color: '#6D28D9' }}>
+          <Check size={10} />{' '}{tr('Chargé')}{' '}{new Date(loaded.loadedAt).toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
+          : phase === 'todo' ? <span className={pill} style={{ background: '#FFFBEB', color: '#B45309' }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#F59E0B' }} />{' '}{tr('À charger')}</span>
+            : phase === 'plan' ? <span className={pill} style={{ background: '#F1F5F9', color: '#64748B' }}>{tr('En préparation')}</span> : null}
+        {loaded?.onProof && (
+          <button type="button" onClick={loaded.onProof} title={tr('Preuve de chargement')} className="relative ml-auto inline-flex items-center gap-1 font-jetbrains text-[11px] px-2 py-1 rounded-md text-slate-500 hover:text-violet-700 hover:bg-white">
+            <Camera size={12} />{' '}{tr('Preuve')}{loaded.photos > 1 ? ` (${loaded.photos})` : ''}</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Résultat : véhicules retenus, coût, comparaisons. props : plan, viewing (index), onView(truck)
  * trucks (espace) : { [index]: { loadedAt, by, photos, onProof } } — camions confirmés chargés par le cariste.
@@ -47,14 +90,18 @@ export function FleetVehicles({ vehicles, onChange, note = null, costSource = nu
  * truckPhase : statut des camions non confirmés — 'todo' (au quai : À charger) ou 'plan' (En préparation) ; absent = pas de statut.
  */
 /** floors (facultatif) : { [n° camion]: FloorMeters } — plancher occupé et mètres plancher de chaque véhicule. */
+/** cardsRef (facultatif) : ref des cartes (pour savoir si elles sont à l'écran). */
 /** carrierQuote (espace) : { label, amount, perVehicle } — devis du transporteur choisi, affiché comme coût de référence. */
-export function FleetResult({ plan, viewing, onView, trucks = null, locked = false, truckPhase = null, floors = null, carrierQuote = null }) {
-  const fmt1 = (v) => v.toLocaleString(numLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export function FleetResult({ plan, viewing, onView, trucks = null, locked = false, truckPhase = null, floors = null, carrierQuote = null, cardsRef = null }) {
   const allFloors = floors && plan.trucks.every((tk) => floors[tk.index]);
   const totalLdm = allFloors ? plan.trucks.reduce((s, tk) => s + floors[tk.index].ldm, 0) : null;
   // Transporteur non facturé au véhicule (messagerie, MPL…) : les variantes « au lieu de » en coûts véhicule n'ont plus de sens.
   const alt = carrierQuote && !carrierQuote.perVehicle ? [] : plan.alternatives.filter((a) => a.cost > plan.totalCost + 0.5).slice(0, 3);
   const showTruckCost = !carrierQuote || carrierQuote.perVehicle;
+  const many = plan.trucks.length > 1;
+  const maxLength = Math.max(...plan.trucks.map((t) => t.container.length));
+  const inner = useKeepInView(viewing);
+  const setCards = (el) => { inner.current = el; if (cardsRef) cardsRef.current = el; };
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
@@ -71,7 +118,7 @@ export function FleetResult({ plan, viewing, onView, trucks = null, locked = fal
                   <div className="font-bricolage font-bold text-3xl" style={{ color: BLUE }}>{fmtMoney(carrierQuote.amount, { min: Number.isInteger(carrierQuote.amount) ? 0 : 2 })}</div>
                   <div className="font-jetbrains text-[10px] text-slate-400">{tr('grille du transporteur, gazole inclus')}</div></div>
               : <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('COÛT TOTAL')}</div><div className="font-bricolage font-bold text-3xl" style={{ color: BLUE }}>{fmtEur(plan.totalCost)}</div></div>}
-            {totalLdm != null && <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('MÈTRES PLANCHER')}</div><div className="font-bricolage font-bold text-3xl text-slate-900">{fmt1(totalLdm)}</div></div>}
+            {totalLdm != null && <div><div className="font-jetbrains text-[10px] text-slate-500">{tr('MÈTRES PLANCHER')}</div><div className="font-bricolage font-bold text-3xl text-slate-900">{num1(totalLdm)}</div></div>}
             {alt.length > 0 && (
               <div className="text-[11px] text-slate-600 space-y-0.5">
                 {alt.map((a) => (
@@ -81,39 +128,11 @@ export function FleetResult({ plan, viewing, onView, trucks = null, locked = fal
             )}
           </div>
         )}
-        <div className="grid sm:grid-cols-2 gap-2">
-          {plan.trucks.map((t) => {
-            const ld = trucks?.[t.index];
-            return (
-            <div key={t.index} className="rounded-lg border px-3 py-2.5" style={viewing === t.index ? { borderColor: BLUE, background: '#EFF6FF' } : { borderColor: '#E2E8F0' }}>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-slate-800 flex items-center gap-2">{t.index}. {tText(t.container.label)}
-                  {ld ? <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: '#F5F3FF', color: '#6D28D9' }}>
-                    <Check size={10} />{' '}{tr('Chargé')}{' '}{new Date(ld.loadedAt).toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
-                    : truckPhase === 'todo' ? <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: '#FFFBEB', color: '#B45309' }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#F59E0B' }} />{' '}{tr('À charger')}</span>
-                      : truckPhase === 'plan' ? <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: '#F1F5F9', color: '#64748B' }}>{tr('En préparation')}</span> : null}
-                </div>
-                {showTruckCost && <div className="font-jetbrains text-[11px] text-slate-600">{fmtEur(t.cost)}</div>}
-              </div>
-              <div className="font-jetbrains text-[10px] text-slate-500 mt-0.5">
-                {t.stops.length > 1 ? tr('Arrêts {v1} à {v2}', { v1: t.stops[0], v2: t.stops[t.stops.length - 1] }) : tr('Arrêt {v1}', { v1: t.stops[0] })}{t.destinations.length ? ` · ${t.destinations.slice(0, 3).join(', ')}${t.destinations.length > 3 ? '…' : ''}` : ''}{t.split ? tr(' · arrêt partagé') : ''}
-              </div>
-              <div className="font-jetbrains text-[10px] text-slate-500">{tr('{units} colis · {v1} {wu} · volume {v2}{v3}', { wu: wU(), lu: lU(), du: dU(), vu: vU(),  units: t.units, v1: Math.round(kgToW(t.weight)).toLocaleString(numLocale()), v2: fmtPct(t.volumeUtilization), v3: t.weightUtilization != null ? tr(' · poids {v1}', { v1: fmtPct(t.weightUtilization) }) : '' })}</div>
-              {floors && (floors[t.index]
-                ? <div className="font-jetbrains text-[10px] text-slate-500">{tr('Plancher occupé {v1} / {v2} {lu} · {v3} {mu}', { wu: wU(), lu: lU(), du: dU(), vu: vU(), mu: imperial() ? ldmUnit() : tr('MPL'), v1: fmt1(mToL(floors[t.index].occupiedLength)), v2: fmt1(mToL(floors[t.index].containerLength)), v3: fmt1(ldmToU(floors[t.index].ldm)) })}</div>
-                : <div className="font-jetbrains text-[10px] text-slate-400">{tr('Plancher : calcul…')}</div>)}
-              <button onClick={() => onView(t)} className="mt-2 inline-flex items-center gap-1.5 font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md"
-                style={viewing === t.index ? { background: BLUE, color: '#fff' } : { background: '#F1F5F9', color: '#475569' }}>
-                {viewing === t.index ? <><Check size={11} />{' '}{tr('Plan affiché')}</> : <><Eye size={11} />{' '}{tr('Voir le plan 3D')}</>}
-              </button>
-              {ld?.onProof && (
-                <button onClick={ld.onProof} title={tr('Preuve de chargement')} className="ml-3 inline-flex items-center gap-1 font-jetbrains text-[10px] text-slate-400 hover:text-violet-700">
-                  <Camera size={11} />{' '}{tr('Preuve')}{ld.photos > 1 ? ` (${ld.photos})` : ''}</button>
-              )}
-            </div>
-            );
-          })}
+        {many && <p className="text-[11px] text-slate-500">{tr('Choisissez un véhicule pour afficher son plan de chargement.')}</p>}
+        {/* Téléphone : cartes à faire glisser, la suivante dépasse toujours un peu. Écran large : grille. */}
+        <div ref={setCards} className={`relative ${many ? 'flex overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 sm:pb-0' : 'grid'} gap-2.5 sm:grid sm:[grid-template-columns:repeat(auto-fit,minmax(250px,400px))] ${plan.trucks.length > 9 ? 'sm:max-h-[32rem] sm:overflow-y-auto' : 'sm:overflow-visible'}`}>
+          {plan.trucks.map((t) => <TruckCard key={t.index} truck={t} on={viewing === t.index} many={many} onView={onView} floor={floors?.[t.index]} floorPending={!!floors && !floors[t.index]}
+            maxLength={maxLength} showCost={showTruckCost} loaded={trucks?.[t.index]} phase={truckPhase} />)}
         </div>
         {plan.unplaced.length > 0 && (
           <div className="flex items-start gap-2 text-[11px] px-3 py-2 rounded-md" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>

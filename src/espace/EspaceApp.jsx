@@ -384,7 +384,7 @@ function Shell() {
         <Sidebar collapsed={collapsed} onToggle={toggle} admin={!!admin} />
       </aside>
       {/* Mobile : barre du haut + tiroir */}
-      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 print:hidden" style={{ background: '#0F172A' }}>
+      <div data-sticky-top className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 print:hidden" style={{ background: '#0F172A' }}>
         <div className="flex items-center gap-2"><Logo /><span className="font-bricolage font-bold text-white">Atelier <span style={{ color: '#60A5FA' }}>Logistique</span></span></div>
         <button onClick={() => setOpen(true)} className="text-white p-1.5" aria-label={t('Ouvrir le menu')}><Menu size={22} /></button>
       </div>
