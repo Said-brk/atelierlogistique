@@ -202,7 +202,7 @@ export default function Palletizer({ onBack, embedded: embeddedProp = false, onL
   const [result, setResult] = useState(() => init.plan?.base ?? null); // espace : palettes enregistrées, sans recalcul
   const [running, setRunning] = useState(false);
   const [active, setActive] = useState(0);
-  const [goodsOpen, setGoodsOpen] = useSectionOpen('pz-goods'); // tableau des colis replié / déplié (mémorisé)
+  const [goodsOpen, setGoodsOpen] = useSectionOpen(); // tableau des colis replié / déplié
   const [importOpen, setImportOpen] = useState(false);
   const [msg, setMsg] = useState(null);
 

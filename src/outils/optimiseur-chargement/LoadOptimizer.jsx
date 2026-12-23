@@ -580,7 +580,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const resultRef = useRef(null);
   const fleetRef = useRef(null);
   const [fleetFlash, setFleetFlash] = useState(false);
-  const [goodsOpen, setGoodsOpen] = useSectionOpen('lo-goods'); // tableau des marchandises replié / déplié (mémorisé)
+  const [goodsOpen, setGoodsOpen] = useSectionOpen(); // tableau des marchandises replié / déplié
   const ctaRef = useRef(null);
   const [ctaVisible, setCtaVisible] = useState(true);
   useEffect(() => {
@@ -747,7 +747,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     try { return JSON.parse(localStorage.getItem(BAL_KEY) || '{}'); } catch { return {}; }
   });
   useEffect(() => { if (!refs) try { localStorage.setItem(BAL_KEY, JSON.stringify(balanceCfg)); } catch { /* stockage indisponible */ } }, [balanceCfg, refs]);
-  const [balanceOpen, setBalanceOpen] = useState(false);
+  const [balanceOpen, setBalanceOpen] = useSectionOpen(); // sous-bloc « Essieux et arrimage »
 
 
   const axleProfile = useMemo(() => {
@@ -1267,7 +1267,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
                 )}
                 </>)}
                 <div className="border-t border-slate-100">
-                  <button onClick={() => setBalanceOpen((o) => !o)} className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left font-jetbrains text-[11px] text-slate-600 hover:text-slate-900">
+                  <button type="button" onClick={() => setBalanceOpen()} aria-expanded={balanceOpen} className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left font-jetbrains text-[11px] text-slate-600 hover:text-slate-900">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <Scale size={12} className="shrink-0" />
                       <span className="truncate">{tr('Essieux et arrimage · {v1} · µ {v2} · {stfDaN} daN', { v1: axleProfile.kind === 'TWO_SUPPORTS'
