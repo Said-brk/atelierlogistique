@@ -1,8 +1,11 @@
 // Données de démonstration d'une nouvelle entreprise (choix « Avec données de démonstration » à la création).
 // Ajoute aux tables standard (véhicules, palettes, arrimage, créées par la base) :
 //   zones, tournées, agences (adresse, GLN), sites d’expédition, articles (GTIN), réglage SSCC, 2 transporteurs (messagerie avec grille zones × tranches, affrètement au forfait),
-//   2 chargements calculés (tournée multi-arrêts, flotte), 2 palettisations calculées, et une expédition prête :
-//   palettes de la 1re palettisation dans un chargement, étiquetées SSCC (liste de colisage et DESADV).
+//   3 palettisations calculées et 4 chargements calculés :
+//     - 2 directs, sans palettisation (tournée multi-arrêts, flotte) ;
+//     - 2 remplis par une palettisation (livraison magasins étiquetée SSCC avec liste de colisage et DESADV, export).
+//   La 3e palettisation reste libre, pour essayer « Charger le camion ».
+// Volontairement peu de documents : chaque exemple montre un cas, sans noyer les données de l'entreprise.
 // Les plans sont calculés ici avec les mêmes moteurs que l'écran et l'API : ils s'ouvrent prêts à l'emploi.
 // Chargé à la demande (import dynamique) : rien dans le paquet principal.
 
@@ -116,7 +119,7 @@ export function demoReferences(lang = 'fr') {
 const L = (id, reference, quantity, length, width, height, weight, destination, stop, type = 'case', extra = {}) =>
   ({ id, reference, quantity, length, width, height, weight, destination, stop, type, ...extra });
 
-/** Deux chargements (format de l'API, convertis comme une réception WMS / ERP). */
+/** Deux chargements directs, sans palettisation (format de l'API, convertis comme une réception WMS / ERP). */
 export function demoShipments(lang = 'fr') {
   return [
     {
@@ -150,7 +153,7 @@ export function demoShipments(lang = 'fr') {
   ];
 }
 
-/** Deux palettisations (cartons → palettes). */
+/** Trois palettisations (cartons → palettes) : les deux premières alimentent un chargement (demoLinked). */
 export function demoPalletizations(lang = 'fr') {
   const row = (id, reference, quantity, length, width, height, weight, destination = '', stop = 1, extra = {}) =>
     ({ id, reference, quantity, length, width, height, weight, rotationMode: 'HORIZONTAL', stackable: true, floorOnly: false, stop, destination, ...extra });
@@ -170,15 +173,15 @@ export function demoPalletizations(lang = 'fr') {
       ],
     },
     {
-      label: T(lang, 'DÉMO · Export : 3 articles en grande quantité', 'DEMO · Export: 3 items in large quantities'),
+      label: demoExportLabel(lang),
       rows: [
-        row('b1', T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), 220, 30, 20, 30, 6.4, '', 1, lot('H2611', '03-31')),
-        row('b2', T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), 300, 40, 30, 20, 6.3, '', 1, lot('P0417', '11-15')),
-        row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2, '', 1, lot('C2203', '12-31')),
+        row('b1', T(lang, 'Carton huile 6 × 1 L', 'Oil case 6 × 1 L'), 220, 30, 20, 30, 6.4, EXPORT_DEST, 1, lot('H2611', '03-31')),
+        row('b2', T(lang, 'Carton pâtes 12 × 500 g', 'Pasta case 12 × 500 g'), 300, 40, 30, 20, 6.3, EXPORT_DEST, 1, lot('P0417', '11-15')),
+        row('b3', T(lang, 'Carton conserves 24', 'Canned food case 24'), 160, 40, 30, 15, 10.2, EXPORT_DEST, 1, lot('C2203', '12-31')),
       ],
     },
     {
-      // « Charger le camion » : palettes pour Lyon, à ajouter à un chargement de la tournée Sud du jour.
+      // Laissée libre : palettes pour Lyon, à ajouter au chargement de la tournée Sud du jour (« Charger le camion »).
       label: demoLoadTruckLabel(lang),
       rows: [
         row('c1', T(lang, 'Pack eau 6 × 1,5 L', 'Water 6 × 1.5 L'), 160, 30, 20, 33, 9.5, 'LYO', 1),
@@ -188,6 +191,8 @@ export function demoPalletizations(lang = 'fr') {
   ];
 }
 
+const EXPORT_DEST = 'MRS'; // export par le port de Marseille
+const demoExportLabel = (lang = 'fr') => T(lang, 'DÉMO · Export : 3 articles en grande quantité', 'DEMO · Export: 3 items in large quantities');
 export const demoLoadTruckLabel = (lang = 'fr') => T(lang, 'DÉMO · Réassort Lyon : palettes à charger', 'DEMO · Lyon restock: pallets to load');
 
 /** Coût du transporteur, même calcul que l'éditeur de chargement. */
@@ -217,17 +222,10 @@ export async function seedDemoData(orgId, lang = 'fr') {
   const have = new Set((existing ?? []).map((i) => `${i.kind}:${i.code}`));
   const refsToAdd = demoReferences(lang).filter((i) => !have.has(`${i.kind}:${i.code}`)).map((i) => ({ ...i, org_id: orgId }));
   if (refsToAdd.length) { const { error } = await sb.from('reference_items').insert(refsToAdd); fail(error); }
-  const { data: items, error: e1 } = await sb.from('reference_items').select('*').eq('org_id', orgId);
-  fail(e1);
-  const refs = toToolReferences(items ?? []);
-  const vehicles = refs.vehicles.filter((v) => v.active);
-  const catalog = vehicles.length ? {
-    vehicles: vehicles.map((v) => v.container),
-    costs: Object.fromEntries(vehicles.map((v) => [v.container.id, v.cost])),
-    defaultId: (vehicles.find((v) => v.container.id === 'semi') ?? vehicles[0]).container.id,
-  } : null;
+  const ctx = await demoContext(sb, orgId);
+  const { refs, catalog } = ctx;
 
-  // 2. Chargements calculés.
+  // 2. Chargements directs, calculés.
   let n = refsToAdd.length;
   for (const s of demoShipments(lang)) {
     const parsed = parseShipment(s.body, catalog);
@@ -244,21 +242,29 @@ export async function seedDemoData(orgId, lang = 'fr') {
     n += 1;
   }
 
-  // 3. Palettisations calculées (supports de l'entreprise).
-  const supports = refs.pallets.map((p) => ({ ...p }));
-  const available = supports.filter((p) => p.available && p.length > 0 && p.width > 0);
-  for (const p of demoPalletizations(lang)) {
-    await insertDemoPalletization(sb, orgId, p, available, supports);
-    n += 1;
-  }
-  n += await seedDemoDispatch(orgId, lang).catch(() => 0);
-  n += await seedDemoHistory(orgId, lang).catch(() => 0);
-  n += await seedDemoLoadTruck(orgId, lang).catch(() => 0);
+  // 3. Palettisations calculées, puis chargements remplis par les deux premières.
+  for (const p of demoPalletizations(lang)) { await insertDemoPalletization(sb, orgId, p, ctx); n += 1; }
+  n += await seedDemoLinked(orgId, lang).catch(() => 0);
   return n;
 }
 
+/** Tables de référence de l'entreprise, prêtes pour les moteurs (véhicules, supports). */
+async function demoContext(sb, orgId) {
+  const { data: items, error } = await sb.from('reference_items').select('*').eq('org_id', orgId);
+  fail(error);
+  const refs = toToolReferences(items ?? []);
+  const vehicles = refs.vehicles.filter((v) => v.active);
+  const main = vehicles.find((v) => v.container.id === 'semi') ?? vehicles[0] ?? null;
+  const supports = refs.pallets.map((p) => ({ ...p }));
+  return {
+    refs, supports, available: supports.filter((p) => p.available && p.length > 0 && p.width > 0),
+    vehicleOf: (id) => (vehicles.find((v) => v.container.id === id) ?? main)?.container ?? null,
+    catalog: main ? { vehicles: vehicles.map((v) => v.container), costs: Object.fromEntries(vehicles.map((v) => [v.container.id, v.cost])), defaultId: main.container.id } : null,
+  };
+}
+
 /** Palettisation d'exemple calculée avec les supports de l'entreprise. */
-async function insertDemoPalletization(sb, orgId, p, available, supports) {
+async function insertDemoPalletization(sb, orgId, p, { available, supports }) {
   const base = palletizeMulti(rowsToDefinitions(p.rows), available, {
     fullPalletsFirst: true, separateStops: true, oneFormatPerStop: true, oneFormatPerShipment: false, forcedByDefinition: {}, forcedByStop: {},
   });
@@ -275,129 +281,64 @@ async function insertDemoPalletization(sb, orgId, p, available, supports) {
   fail(error);
 }
 
-/** Chargements d'exemple pour « Charger le camion » (tournée Sud, départ aujourd'hui) : l'un a la place, l'autre presque plein. */
-export const demoLoadTruckShipments = (lang = 'fr') => {
-  const pal = (id, ref, n, h, kg, dest, stop) => ({ id, reference: ref, quantity: n, length: 120, width: 80, height: h, weight: kg, stop, destination: dest, rotationMode: 'HORIZONTAL', stackable: false });
-  return [
-    { label: T(lang, 'DÉMO · Tournée Sud du jour : camion à compléter', 'DEMO · Today’s South route: truck to fill up'), status: 'new',
-      rows: [pal('s1', 'PAL-LYO-PIECES', 8, 140, 520, 'LYO', 1), pal('s2', 'PAL-MRS-TEXTILE', 8, 170, 260, 'MRS', 2)] },
-    { label: T(lang, 'DÉMO · Lyon express : semi presque pleine', 'DEMO · Lyon express: semi almost full'), status: 'in_progress',
-      rows: [pal('x1', 'PAL-LYO-ELECTROMENAGER', 30, 170, 420, 'LYO', 1)] },
-  ];
-};
-
-/** Palettisation « Réassort Lyon » et ses deux chargements candidats (départ aujourd'hui, tournée Sud). Idempotent. */
-export async function seedDemoLoadTruck(orgId, lang = 'fr') {
-  const sb = await getSupabase();
-  const labels = [...demoLoadTruckShipments('fr'), ...demoLoadTruckShipments('en')].map((x) => x.label);
-  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).in('label', labels).limit(1);
-  if (done?.length) return 0;
-  let n = 0;
-  const { data: pz } = await sb.from('palletizations').select('id').eq('org_id', orgId).in('label', [demoLoadTruckLabel('fr'), demoLoadTruckLabel('en')]).limit(1);
-  if (!pz?.length) {
-    const { data: items } = await sb.from('reference_items').select('*').eq('org_id', orgId);
-    const refs = toToolReferences(items ?? []);
-    const supports = refs.pallets.map((p) => ({ ...p }));
-    await insertDemoPalletization(sb, orgId, demoPalletizations(lang).find((p) => p.label === demoLoadTruckLabel(lang)), supports.filter((p) => p.available && p.length > 0 && p.width > 0), supports);
-    n += 1;
-  }
-  for (const s of demoLoadTruckShipments(lang)) {
-    const { error } = await sb.from('shipments').insert({
-      org_id: orgId, label: s.label, source: 'web', status: s.status, departure_at: dayPlus(0), tour: 'SUD', carrier: 'DEMO-LOT',
-      input: { rows: s.rows, containerId: 'semi', vehicleMode: 'single', deliveryMode: 'STRICT' },
-    });
-    fail(error);
-    n += 1;
-  }
-  return n;
-}
-
-/** Préfixe des chargements d'historique d'exemple (tableau de bord). */
-export const demoHistoryTag = (lang = 'fr') => T(lang, 'DÉMO · Historique', 'DEMO · History');
-
 /**
- * Historique d'exemple pour le tableau de bord : 5 mois passés de chargements partis (copies des chargements
- * d'exemple, coûts et remplissages variés, la plupart facturés, quelques surfacturations) et un regroupement
- * le mois dernier (2 chargements d'origine regroupés, économie visible). Ne fait rien s'il existe déjà.
+ * Chargements remplis par une palettisation : `from` = libellé de la palettisation source (fr et en).
+ * vehicle : véhicule souhaité (sinon le principal de l'entreprise). sscc : ses palettes reçoivent leurs étiquettes (liste de colisage, DESADV).
  */
-export async function seedDemoHistory(orgId, lang = 'fr') {
-  const sb = await getSupabase();
-  const tags = [demoHistoryTag('fr'), demoHistoryTag('en')];
-  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).or(tags.map((x) => `label.like.${x}*`).join(',')).limit(1);
-  if (done?.length) return 0;
-  const labels = demoShipments('fr').concat(demoShipments('en')).map((x) => x.label);
-  const { data: src } = await sb.from('shipments').select('input, result, carrier, carrier_cost, carrier_quote, tour').eq('org_id', orgId).in('label', labels).not('result', 'is', null).limit(2);
-  if (!src?.length) return 0;
-  const now = new Date();
-  const dayOf = (monthsAgo, d) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, d, 6)).toISOString();
-  const tag = demoHistoryTag(lang);
-  const rows = [];
-  [3, 2, 4, 3, 2].forEach((perMonth, i) => {
-    const k = i + 1;
-    for (let j = 0; j < perMonth; j++) {
-      const b = src[j % src.length];
-      const factor = 0.85 + ((k * 7 + j * 3) % 10) / 30;
-      const cost = b.carrier_cost != null ? Math.round(Number(b.carrier_cost) * factor * 100) / 100 : null;
-      const fill = Math.min(0.97, (b.result.summary?.fill ?? 0.6) * (0.88 + ((k + j) % 5) / 20));
-      const over = (k + j) % 4 === 0 ? 1.07 : 1 + ((k + j) % 3) / 100;
-      const departure = dayOf(k, 3 + j * 6);
-      rows.push({
-        org_id: orgId, label: `${tag} ${String(k)}.${j + 1}`, source: 'web', status: 'loaded', input: b.input,
-        result: { ...b.result, summary: { ...b.result.summary, fill } }, departure_at: departure, created_at: departure, updated_at: departure,
-        tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
-        ...(cost != null && !(k === 1 && j === perMonth - 1) ? { invoiced_amount: Math.round(cost * over * 100) / 100, invoice_ref: `FAC-DEMO-${k}${j + 1}` } : {}),
-      });
-    }
-  });
-  const { error } = await sb.from('shipments').insert(rows);
-  fail(error);
-  // Regroupement du mois dernier : 2 chargements d'origine → 1 (au mieux : colonne merged_into requise).
-  try {
-    const b = src[0];
-    const cost = b.carrier_cost != null ? Number(b.carrier_cost) : null;
-    const departure = dayOf(1, 20);
-    const { data: target, error: e1 } = await sb.from('shipments').insert({
-      org_id: orgId, label: `${tag} · ${T(lang, 'regroupement', 'consolidation')}`, source: 'web', status: 'loaded', input: b.input, result: b.result,
-      departure_at: departure, created_at: departure, updated_at: departure, tour: b.tour, carrier: b.carrier, carrier_cost: cost, carrier_quote: b.carrier_quote,
-    }).select('code').single();
-    fail(e1);
-    const part = (x, f) => ({
-      org_id: orgId, label: `${tag} · ${T(lang, 'regroupé', 'consolidated')} ${x}`, source: 'web', status: 'cancelled', input: b.input,
-      result: { ...b.result, summary: { ...b.result.summary, fill: (b.result.summary?.fill ?? 0.6) * f } }, departure_at: departure, created_at: departure, updated_at: departure,
-      tour: b.tour, carrier: b.carrier, carrier_cost: cost != null ? Math.round(cost * (0.55 + f / 4) * 100) / 100 : null, merged_into: target.code,
-    });
-    const { error: e2 } = await sb.from('shipments').insert([part('A', 0.5), part('B', 0.45)]);
-    fail(e2);
-  } catch { /* regroupement indisponible sur cette base */ }
-  return rows.length;
-}
+export const demoLinked = (lang = 'fr') => [
+  {
+    label: demoDispatchLabel(lang), from: (l) => demoPalletizations(l).find((x) => x.externalId).label,
+    status: 'new', inDays: 1, tour: 'NORD', carrier: 'DEMO-MESS', vehicle: 'porteur19', sscc: true,
+  },
+  {
+    label: T(lang, 'DÉMO · Export Marseille : palettes de la palettisation', 'DEMO · Marseille export: pallets from palletizing'), from: demoExportLabel,
+    status: 'in_progress', inDays: 0, tour: 'SUD', carrier: 'DEMO-LOT', vehicle: 'porteur19', dest: EXPORT_DEST,
+  },
+];
 
 /** Libellé du chargement d'exemple « expédition » (liste de colisage, DESADV). */
 export const demoDispatchLabel = (lang = 'fr') => T(lang, 'DÉMO · Livraison magasins : palettes SSCC, liste de colisage', 'DEMO · Store delivery: SSCC pallets, packing list');
 
+/** Libellés d'un exemple dans les deux langues (l'espace a pu être créé en français ou en anglais). */
+const inBoth = (f) => [f('fr'), f('en')];
+
 /**
- * Expédition d'exemple : les palettes de la palettisation « Préparation magasins » sont mises dans un chargement
- * et reçoivent leurs SSCC (préfixe de démonstration). Ne fait rien si elle existe déjà ou si les tables SSCC
- * manquent (le chargement est alors créé sans SSCC). Renvoie le nombre d'éléments créés.
+ * Crée les chargements remplis par une palettisation (plan et coût calculés). Un exemple déjà présent, ou dont la
+ * palettisation source n'existe plus ou sert déjà ailleurs, est laissé tel quel. Renvoie le nombre d'éléments créés.
  */
-export async function seedDemoDispatch(orgId, lang = 'fr') {
+export async function seedDemoLinked(orgId, lang = 'fr') {
   const sb = await getSupabase();
-  const label = demoDispatchLabel(lang);
-  const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).in('label', [demoDispatchLabel('fr'), demoDispatchLabel('en')]).limit(1);
-  if (done?.length) return 0;
-  const src = demoPalletizations(lang).find((x) => x.externalId);
-  const { data: pz } = await sb.from('palletizations').select('id, code, shipment_id, result').eq('org_id', orgId).eq('label', src.label).maybeSingle();
-  const base = pz?.result?.plan?.base;
-  if (!pz || pz.shipment_id || !base?.pallets?.length) return 0;
-  const { palletRows } = await import('../data');
-  const rows = palletRows(pz.code, palletsToLoadRecords(base.pallets, base.specs, 'AUTO'));
-  const { data: ship, error } = await sb.from('shipments')
-    .insert({ org_id: orgId, label, source: 'web', status: 'new', input: { rows }, departure_at: dayPlus(1), tour: 'NORD', carrier: 'DEMO-MESS' })
-    .select('id').single();
-  fail(error);
-  const { error: e1 } = await sb.from('palletizations').update({ shipment_id: ship.id }).eq('id', pz.id);
-  fail(e1);
-  // SSCC des palettes (compteur partagé, préfixe de démonstration) : au mieux.
+  let ctx = null;
+  let n = 0;
+  for (const [i, d] of demoLinked(lang).entries()) {
+    const { data: done } = await sb.from('shipments').select('id').eq('org_id', orgId).in('label', inBoth((l) => demoLinked(l)[i].label)).limit(1);
+    if (done?.length) continue;
+    const { data: found } = await sb.from('palletizations').select('id, code, shipment_id, result').eq('org_id', orgId).is('shipment_id', null).in('label', inBoth(d.from)).limit(1);
+    const pz = found?.[0];
+    const base = pz?.result?.plan?.base;
+    if (!base?.pallets?.length) continue;
+    ctx ??= await demoContext(sb, orgId);
+    const { palletRows } = await import('../data');
+    const rows = palletRows(pz.code, palletsToLoadRecords(base.pallets, base.specs, 'AUTO')).map((r) => ({ ...r, destination: r.destination || d.dest || '' }));
+    const departure = dayPlus(d.inDays);
+    const vehicle = ctx.vehicleOf(d.vehicle);
+    const input = { rows, containerId: vehicle?.id ?? 'semi', ...(vehicle ? { vehicle } : {}), vehicleMode: 'single', deliveryMode: 'STRICT' };
+    const result = await computePlan(input);
+    const { data: ship, error } = await sb.from('shipments').insert({
+      org_id: orgId, label: d.label, source: 'web', status: d.status, input, result, departure_at: departure,
+      tour: d.tour, carrier: d.carrier, ...quoteFor(ctx.refs, d.carrier, result, rows, d.tour, departure),
+    }).select('id').single();
+    fail(error);
+    const { error: e1 } = await sb.from('palletizations').update({ shipment_id: ship.id }).eq('id', pz.id);
+    fail(e1);
+    n += 1;
+    if (d.sscc) await labelDemoPallets(sb, orgId, pz, base);
+  }
+  return n;
+}
+
+/** SSCC des palettes d'une palettisation d'exemple (compteur partagé, préfixe de démonstration) : au mieux. */
+async function labelDemoPallets(sb, orgId, pz, base) {
   try {
     const { data: first, error: e2 } = await sb.rpc('reserve_sscc_serials', { p_org: orgId, p_prefix: DEMO_GS1_PREFIX, p_count: base.pallets.length, p_min: 1 });
     fail(e2);
@@ -409,8 +350,17 @@ export async function seedDemoDispatch(orgId, lang = 'fr') {
     const { error: e3 } = await sb.from('pallet_labels').insert(labels);
     fail(e3);
   } catch { /* tables SSCC absentes : expédition sans SSCC */ }
-  return 1;
 }
+
+// ---------------------------------------------------------------- Anciens exemples (jusqu'à décembre 2026)
+// Historique de 5 mois et camions du jour : trop de documents. Plus créés ; `lightenDemoData` les retire des espaces existants.
+const OLD_HISTORY = ['DÉMO · Historique', 'DEMO · History'];
+const OLD_LABELS = [
+  'DÉMO · Tournée Sud du jour : camion à compléter', 'DEMO · Today’s South route: truck to fill up',
+  'DÉMO · Lyon express : semi presque pleine', 'DEMO · Lyon express: semi almost full',
+];
+/** Chargement d'exemple en trop (ancienne démonstration) ? */
+export const isOldDemo = (label) => OLD_LABELS.includes(label) || OLD_HISTORY.some((x) => String(label ?? '').startsWith(x));
 
 const DEMO_LABEL = /^(DÉMO|DEMO) · /;
 
@@ -418,38 +368,51 @@ const DEMO_LABEL = /^(DÉMO|DEMO) · /;
 export async function demoStatus(orgId) {
   const sb = await getSupabase();
   const [{ data: sh }, { count }, { data: refs }] = await Promise.all([
-    sb.from('shipments').select('label').eq('org_id', orgId).or('label.like.DÉMO ·*,label.like.DEMO ·*').limit(1),
+    sb.from('shipments').select('label').eq('org_id', orgId).or('label.like.DÉMO ·*,label.like.DEMO ·*').limit(200),
     sb.from('shipments').select('id', { count: 'exact', head: true }).eq('org_id', orgId),
     sb.from('reference_items').select('code').eq('org_id', orgId).in('code', ['DEMO-MESS', 'DEMO-LOT']),
   ]);
-  const present = (sh?.length ?? 0) > 0 || (refs?.length ?? 0) > 0;
+  const labels = (sh ?? []).map((x) => x.label);
+  const present = labels.length > 0 || (refs?.length ?? 0) > 0;
+  const surplus = labels.filter(isOldDemo).length;
   let ssccMissing = false;
-  if (present) {
+  if (present && !surplus) {
     // Exemples SSCC absents ou incomplets (le dernier article d'exemple ajouté sert de repère).
     const { data: s } = await sb.from('reference_items').select('code, data').eq('org_id', orgId).eq('kind', 'article').eq('code', 'HUILE-6').limit(1);
     ssccMissing = !(s?.length) || s[0].data?.length == null;
-    // Expédition d'exemple (liste de colisage, DESADV) absente : seulement si la palettisation source existe encore.
-    if (!ssccMissing) {
-      const [{ data: d }, { data: src }] = await Promise.all([
-        sb.from('shipments').select('id').eq('org_id', orgId).in('label', [demoDispatchLabel('fr'), demoDispatchLabel('en')]).limit(1),
-        sb.from('palletizations').select('id').eq('org_id', orgId).is('shipment_id', null).in('label', demoPalletizations('fr').concat(demoPalletizations('en')).filter((x) => x.externalId).map((x) => x.label)).limit(1),
-      ]);
-      ssccMissing = !(d?.length) && !!src?.length;
-    }
-    // Historique du tableau de bord absent.
-    if (!ssccMissing) {
-      const { data: h } = await sb.from('shipments').select('id').eq('org_id', orgId)
-        .or([demoHistoryTag('fr'), demoHistoryTag('en')].map((x) => `label.like.${x}*`).join(',')).limit(1);
-      ssccMissing = !(h?.length);
-    }
-    // Exemple « Charger le camion » absent.
-    if (!ssccMissing) {
-      const { data: lt } = await sb.from('shipments').select('id').eq('org_id', orgId)
-        .in('label', [...demoLoadTruckShipments('fr'), ...demoLoadTruckShipments('en')].map((x) => x.label)).limit(1);
-      ssccMissing = !(lt?.length);
+    // Chargement rempli par une palettisation absent : seulement si sa palettisation source est encore libre.
+    for (let i = 0; !ssccMissing && i < demoLinked().length; i++) {
+      if (inBoth((l) => demoLinked(l)[i].label).some((x) => labels.includes(x))) continue;
+      const { data: src } = await sb.from('palletizations').select('id').eq('org_id', orgId).is('shipment_id', null).in('label', inBoth(demoLinked()[i].from)).limit(1);
+      ssccMissing = !!src?.length;
     }
   }
-  return { present, empty: !count, ssccMissing };
+  return { present, empty: !count, ssccMissing, surplus };
+}
+
+/** Supprime des chargements d'exemple ({ id, merged_into }) ; ceux qui ont été regroupés d'abord (sinon supprimés avec leur regroupement). */
+async function deleteDemoShipments(list) {
+  const { deleteShipment } = await import('../data');
+  for (const s of [...list].sort((a, b) => Number(!!b.merged_into) - Number(!!a.merged_into))) await deleteShipment(s.id);
+}
+
+/**
+ * Allège une démonstration existante : retire les anciens exemples en trop et crée les chargements remplis par une
+ * palettisation qui manquent (au final 4 chargements et 3 palettisations d'exemple). Paramétrage et données de
+ * l'entreprise intacts ; une palettisation rattachée à un exemple retiré est détachée, jamais supprimée.
+ */
+export async function lightenDemoData(orgId, lang = 'fr') {
+  const sb = await getSupabase();
+  const { data: sh, error } = await sb.from('shipments').select('id, label, merged_into').eq('org_id', orgId);
+  fail(error);
+  const old = (sh ?? []).filter((x) => isOldDemo(x.label));
+  if (old.length) {
+    const { error: e } = await sb.from('palletizations').update({ shipment_id: null }).eq('org_id', orgId).in('shipment_id', old.map((x) => x.id));
+    fail(e);
+    await deleteDemoShipments(old);
+  }
+  await seedDemoLinked(orgId, lang);
+  return old.length;
 }
 
 /**
@@ -488,9 +451,7 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
     const { error: e } = await sb.from('reference_items').update({ data }).eq('id', cur.id);
     fail(e); n += 1;
   }
-  n += await seedDemoDispatch(orgId, lang).catch(() => 0);
-  n += await seedDemoHistory(orgId, lang).catch(() => 0);
-  n += await seedDemoLoadTruck(orgId, lang).catch(() => 0);
+  n += await seedDemoLinked(orgId, lang).catch(() => 0);
   return n;
 }
 
@@ -500,11 +461,11 @@ export async function completeDemoSscc(orgId, lang = 'fr') {
  */
 export async function removeDemoData(orgId) {
   const sb = await getSupabase();
-  const { deleteShipment, deletePalletization } = await import('../data');
+  const { deletePalletization } = await import('../data');
   const { data: pz } = await sb.from('palletizations').select('id, label').eq('org_id', orgId);
   for (const p of (pz ?? []).filter((x) => DEMO_LABEL.test(x.label ?? ''))) await deletePalletization(p.id);
-  const { data: sh } = await sb.from('shipments').select('id, label').eq('org_id', orgId);
-  for (const s of (sh ?? []).filter((x) => DEMO_LABEL.test(x.label ?? ''))) await deleteShipment(s.id);
+  const { data: sh } = await sb.from('shipments').select('id, label, merged_into').eq('org_id', orgId);
+  await deleteDemoShipments((sh ?? []).filter((x) => DEMO_LABEL.test(x.label ?? '')));
   const demo = [...demoReferences('fr'), ...demoReferences('en')];
   const keys = new Set(demo.map((i) => `${i.kind}:${i.code}:${i.label}`));
   const { data: items } = await sb.from('reference_items').select('id, kind, code, label, data').eq('org_id', orgId);
