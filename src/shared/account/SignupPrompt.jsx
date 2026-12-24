@@ -1,7 +1,7 @@
 // Invitations à créer un compte, sans bloquer l'usage libre des outils :
 //  - useSignupGate : avant d'ouvrir un outil depuis une page d'accueil, propose l'espace gratuit
-//    (« Créer mon espace » / « Non, continuer sans compte »), une fois par session de navigation.
-//    Désactivée (ASK_BEFORE_TOOL) : on laisse essayer l'outil d'abord, en français comme en anglais ;
+//    (« Créer mon espace » / « Non, continuer sans compte »), une fois par session de navigation,
+//    en français comme en anglais ;
 //  - SignupNudge : après un premier résultat dans un outil public, un encart discret
 //    « Enregistrez ce plan », au plus une fois par session et tous les 3 jours après « Plus tard ».
 // Jamais affichés à un utilisateur déjà connecté dans ce navigateur. Textes : dictionnaire du compte.
@@ -16,8 +16,6 @@ const AMBER = '#F59E0B';
 const NAVY = '#0F172A';
 const SKIP_KEY = 'al.signup.skip';
 const NUDGE_DAYS = 3;
-/** Demander l'inscription avant d'ouvrir un outil (toutes langues). false : l'outil s'ouvre directement. */
-const ASK_BEFORE_TOOL = false;
 
 /** Lien d'inscription dans la langue de la page. */
 export const signupHref = () => `/connexion?mode=inscription${getCurrentLang() === 'en' ? '&lang=en' : ''}`;
@@ -96,7 +94,7 @@ export function useSignupGate() {
   const [target, setTarget] = useState(null);
   const go = useCallback((href) => (href.startsWith('/') ? navigate(href) : window.location.assign(href)), [navigate]);
   const ask = useCallback((href) => {
-    if (!ASK_BEFORE_TOOL || !shouldInvite() || session.get(SKIP_KEY)) { go(href); return; }
+    if (!shouldInvite() || session.get(SKIP_KEY)) { go(href); return; }
     setTarget(href);
   }, [go]);
   const node = target ? (
