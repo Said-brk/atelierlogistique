@@ -31,9 +31,17 @@ export function LangToggle({ lang = 'fr', switchHref = null, className = '' }) {
   );
 }
 
+// Largeur à partir de laquelle les liens remplacent le menu burger. La barre des outils porte aussi le fil d'Ariane
+// et le choix des unités : il lui faut plus de place (sinon tout se chevauche sur tablette).
+const WIDE = {
+  site: { links: 'hidden lg:flex gap-5 xl:gap-6', narrow: 'lg:hidden', lang: 'ml-0 lg:ml-3 mr-2 lg:mr-0' },
+  compact: { links: 'hidden xl:flex gap-4', narrow: 'xl:hidden', lang: 'ml-0 xl:ml-3 mr-2 xl:mr-0' },
+};
+
 /** compact : variante pour la barre des pages outils. L'en-tête parent doit être positionné (sticky ou relative). */
 export default function SiteNav({ compact = false, lang = 'fr', switchHref = null }) {
   const links = lang === 'en' ? NAV_LINKS_EN : NAV_LINKS;
+  const wide = compact ? WIDE.compact : WIDE.site;
   // Compte (si configuré) : « Mon espace » si une session existe dans ce navigateur,
   // sinon « Se connecter » + bouton « Créer mon espace » (visible aussi sur mobile).
   const en = lang === 'en';
@@ -60,7 +68,7 @@ export default function SiteNav({ compact = false, lang = 'fr', switchHref = nul
 
   return (
     <div ref={ref} className="flex items-center">
-      <div className={`hidden md:flex items-center ${compact ? 'gap-4' : 'gap-6'} font-jetbrains text-xs text-slate-600`}>
+      <div className={`${wide.links} items-center font-jetbrains text-xs text-slate-600`}>
         {links.map((l) => <NavLink key={l.href} href={l.href} hreflang={l.hreflang} title={l.title} className="hover:text-slate-900 transition-colors">{l.label}</NavLink>)}
         {account && (
           <NavLink href={account.href} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 text-slate-700 hover:text-slate-900 hover:border-slate-400">
@@ -75,17 +83,17 @@ export default function SiteNav({ compact = false, lang = 'fr', switchHref = nul
       </div>
       {/* Mobile : le bouton d'inscription reste visible à côté du menu */}
       {signup && (
-        <NavLink href={signup.href} className="md:hidden mr-2 inline-flex items-center h-10 px-2.5 rounded-md font-jetbrains text-[11px] font-semibold whitespace-nowrap" style={{ background: '#F59E0B', color: '#0F172A' }}>
+        <NavLink href={signup.href} className={`${wide.narrow} mr-2 inline-flex items-center h-10 px-2.5 rounded-md font-jetbrains text-[11px] font-semibold whitespace-nowrap`} style={{ background: '#F59E0B', color: '#0F172A' }}>
           {signup.short}
         </NavLink>
       )}
-      <LangToggle lang={lang} switchHref={switchHref} className="ml-0 md:ml-3 mr-2 md:mr-0" />
+      <LangToggle lang={lang} switchHref={switchHref} className={wide.lang} />
       <button onClick={() => setOpen((o) => !o)} aria-label={lang === 'en' ? (open ? 'Close menu' : 'Open menu') : (open ? 'Fermer le menu' : 'Ouvrir le menu')} aria-expanded={open}
-        className="md:hidden w-10 h-10 flex items-center justify-center rounded-md border border-slate-200 text-slate-700 bg-white">
+        className={`${wide.narrow} w-10 h-10 flex items-center justify-center rounded-md border border-slate-200 text-slate-700 bg-white`}>
         {open ? <X size={18} /> : <Menu size={18} />}
       </button>
       {open && (
-        <div className="md:hidden absolute left-0 right-0 top-full bg-white border-y border-slate-200 shadow-lg px-6 py-2 z-50 font-sans">
+        <div className={`${wide.narrow} absolute left-0 right-0 top-full bg-white border-y border-slate-200 shadow-lg px-6 py-2 z-50 font-sans`}>
           {links.map((l) => (
             <NavLink key={l.href} href={l.href} hreflang={l.hreflang} onClick={() => setOpen(false)} className="block py-3 text-base text-slate-800 border-b border-slate-100 last:border-0">{l.label}</NavLink>
           ))}

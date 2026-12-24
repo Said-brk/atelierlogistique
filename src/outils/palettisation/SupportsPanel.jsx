@@ -97,7 +97,7 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
               <div className="grid grid-cols-4 gap-1.5">
                 {FIELDS.map((f) => (
                   <label key={f.key} className="block">
-                    <span className="block font-jetbrains text-[10px] text-slate-400">{tText(f.label)} {f.unit}</span>
+                    <span className="block font-jetbrains text-[10px] text-slate-400">{tText(f.label)} {unitOf(f.unit)}</span>
                     <Num value={value(s, f)} step={f.step} label={`${tText(f.label)} ${tText(s.label)}`} onChange={(v) => setField(s.id, f, v)} className="w-full" />
                   </label>
                 ))}

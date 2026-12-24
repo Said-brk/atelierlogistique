@@ -3,7 +3,7 @@
 // {x} = valeur insérée à l'affichage : la garder telle quelle dans la traduction.
 
 const en: Record<string, string> = {
-  "dimensions en {d} · poids en {w} · arrêt 1 = livré en premier": "dimensions in {d} · weight in {w} · stop 1 = delivered first",
+  "dimensions en {d} · poids en {w} · arrêt 1 = livré en premier": "dimensions: {d} · weight: {w} · stop 1 = delivered first",
   "l": "W",
   "Véhicules, dimensions et coûts proposés : Paramètres › Tables de référence. Les changements faits ici ne valent que pour ce chargement.": "Vehicles, dimensions and costs suggested: Settings › Reference tables. Changes made here apply to this load only.",
   // Visite guidée
@@ -510,7 +510,7 @@ const en: Record<string, string> = {
   "Article verre": "Glass item",
   "Article A": "Item A",
   "Produits ou colis déjà conditionnés : une ligne = un article, sa quantité et sa destination. Une destination = des palettes séparées.": "Products or cases already packed: one row = one item, its quantity and its destination. One destination = separate pallets.",
-  "dimensions du colis en {d} · poids en {w}": "case dimensions in {d} · weight in {w}",
+  "dimensions du colis en {d} · poids en {w}": "case dimensions: {d} · weight: {w}",
   "Articles": "Items",
   "Calcul 3D réel, gerbage compris.": "Real 3D calculation, stacking included.",
   "Estimation sans gerbage (surface au sol ÷ 2,40 m).": "Estimate without stacking (floor area ÷ 2.40 m).",

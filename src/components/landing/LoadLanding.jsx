@@ -19,7 +19,7 @@ import { t as tr, tText, numLocale, getCurrentLang } from '../../shared/i18n/cor
 // Liens selon la langue de la page (/chargement-palettisation ou /en).
 const isEn = () => getCurrentLang() === 'en';
 const LOAD_HREF = () => (isEn() ? '/en/truck-load-planner' : '/outils/optimiseur-chargement');
-/** Lien vers un outil : propose d'abord l'espace gratuit (« continuer sans compte » possible). */
+/** Lien vers un outil : compte le clic, puis passe par l'invitation à s'inscrire si elle est active (SignupPrompt). */
 const GateContext = createContext(null);
 function ToolLink({ to, children, ...rest }) {
   const ask = useContext(GateContext);
@@ -403,12 +403,19 @@ function TruckSimulator() {
 }
 
 // ---------------------------------------------------------------- 3. Simulateur palette
+// Tout est dans l'unité affichée : cm et palette EUR en français, pouces et palette GMA 48×40 en anglais.
+const PALLET_DEMO = {
+  fr: { unit: ' cm', pallet: { l: 120, w: 80, deck: 14.4 }, carton: { l: 40, w: 30, h: 25 }, side: [15, 80], height: [10, 60], maxH: 180, maxHRange: [80, 220, 5], cm: 1 },
+  en: { unit: ' in', pallet: { l: 48, w: 40, deck: 5.5 }, carton: { l: 16, w: 10, h: 10 }, side: [6, 32], height: [4, 24], maxH: 72, maxHRange: [32, 88, 2], cm: 2.54 },
+};
+
 function PalletSimulator() {
-  const [l, setL] = useState(40);
-  const [w, setW] = useState(30);
-  const [h, setH] = useState(25);
-  const [maxH, setMaxH] = useState(180);
-  const P = { l: 120, w: 80 };
+  const demo = PALLET_DEMO[isEn() ? 'en' : 'fr'];
+  const [l, setL] = useState(demo.carton.l);
+  const [w, setW] = useState(demo.carton.w);
+  const [h, setH] = useState(demo.carton.h);
+  const [maxH, setMaxH] = useState(demo.maxH);
+  const P = demo.pallet;
   const calc = useMemo(() => {
     const a = Math.floor(P.l / l) * Math.floor(P.w / w);
     const b = Math.floor(P.l / w) * Math.floor(P.w / l);
@@ -416,15 +423,20 @@ function PalletSimulator() {
     const nx = rot ? Math.floor(P.l / w) : Math.floor(P.l / l);
     const ny = rot ? Math.floor(P.w / l) : Math.floor(P.w / w);
     const perLayer = nx * ny;
-    const layers = Math.max(0, Math.floor((maxH - 14.4) / h));
+    const layers = Math.max(0, Math.floor((maxH - P.deck) / h));
     const total = perLayer * layers;
-    const fill = (total * l * w * h) / (P.l * P.w * Math.max(1, maxH - 14.4));
+    const fill = (total * l * w * h) / (P.l * P.w * Math.max(1, maxH - P.deck));
     return { perLayer, layers, total, fill, nx, ny, cl: rot ? w : l, cw: rot ? l : w };
-  }, [l, w, h, maxH]);
+  }, [l, w, h, maxH, P]);
 
   // Isométrie : x → droite-bas, y → gauche-bas, z → haut.
-  const S = 2.1;
-  const iso = (x, y, z) => [200 + (x - y) * S * 0.87, 260 + (x + y) * S * 0.5 - z * S];
+  // Échelle et origine calculées pour que la palette entière tienne dans le cadre (400 × 330), quelle que soit l'unité.
+  const cm = demo.cm;
+  const MAX_Z = 150 / cm, WOOD = 6 / cm, GAP = 0.8 / cm; // hauteur dessinée max., épaisseur du bois, jeu entre cartons
+  const S = Math.min(380 / ((P.l + P.w) * 0.87), 314 / ((P.l + P.w) * 0.5 + MAX_Z + WOOD));
+  const X0 = 200 + (P.w - P.l) * 0.87 * S / 2;
+  const Y0 = 322 - (WOOD + (P.l + P.w) * 0.5) * S;
+  const iso = (x, y, z) => [X0 + (x - y) * S * 0.87, Y0 + (x + y) * S * 0.5 - z * S];
   const box = (x, y, z, dx, dy, dz, color, key, delay) => {
     const p = (a, b, c) => iso(a, b, c).join(',');
     return (
@@ -442,7 +454,7 @@ function PalletSimulator() {
     for (let j = 0; j < calc.ny; j += 1) for (let i = 0; i < calc.nx; i += 1) cartons.push({ i, j, z });
   }
   cartons.sort((a, b) => a.z - b.z || (a.i + a.j) - (b.i + b.j));
-  const k = Math.min(1, 150 / Math.max(1, shownLayers * h));
+  const k = Math.min(1, MAX_Z / Math.max(1, shownLayers * h));
   const colors = ['#D19A57', '#C08A4A', '#E0AE6E'];
 
   return (
@@ -453,10 +465,10 @@ function PalletSimulator() {
           <h2 className="font-bricolage font-bold text-3xl md:text-5xl tracking-tight text-slate-900">{tr('Combien de cartons')} <span style={{ color: AMBER }}>{tr('par palette ?')}</span></h2>
           <p className="text-slate-600 mt-4">{tr('Réglez votre carton : la palette se monte sous vos yeux. L’outil complet gère les cartons mixtes, le poids, le gerbage et l’export du plan.')}</p>
           <div className="rounded-2xl border border-slate-200 p-6 mt-8 space-y-5 bg-white shadow-sm">
-            <Slider label={tr('Longueur du carton')} value={l} min={15} max={80} onChange={setL} color={AMBER} unit=" cm" />
-            <Slider label={tr('Largeur du carton')} value={w} min={15} max={80} onChange={setW} color={AMBER} unit=" cm" />
-            <Slider label={tr('Hauteur du carton')} value={h} min={10} max={60} onChange={setH} color={AMBER} unit=" cm" />
-            <Slider label={tr('Hauteur maximale de la palette')} value={maxH} min={80} max={220} step={5} onChange={setMaxH} color={BLUE} unit=" cm" />
+            <Slider label={tr('Longueur du carton')} value={l} min={demo.side[0]} max={demo.side[1]} onChange={setL} color={AMBER} unit={demo.unit} />
+            <Slider label={tr('Largeur du carton')} value={w} min={demo.side[0]} max={demo.side[1]} onChange={setW} color={AMBER} unit={demo.unit} />
+            <Slider label={tr('Hauteur du carton')} value={h} min={demo.height[0]} max={demo.height[1]} onChange={setH} color={AMBER} unit={demo.unit} />
+            <Slider label={tr('Hauteur maximale de la palette')} value={maxH} min={demo.maxHRange[0]} max={demo.maxHRange[1]} step={demo.maxHRange[2]} onChange={setMaxH} color={BLUE} unit={demo.unit} />
           </div>
         </Reveal>
         <Reveal className="lg:col-span-7" delay={100}>
@@ -466,12 +478,12 @@ function PalletSimulator() {
               {(() => { const p = (a, b, c) => iso(a, b, c).join(','); return (
                 <g>
                   <polygon points={`${p(0, 0, 0)} ${p(P.l, 0, 0)} ${p(P.l, P.w, 0)} ${p(0, P.w, 0)}`} fill="#A16207" />
-                  <polygon points={`${p(P.l, 0, -6)} ${p(P.l, P.w, -6)} ${p(P.l, P.w, 0)} ${p(P.l, 0, 0)}`} fill="#854D0E" />
-                  <polygon points={`${p(0, P.w, -6)} ${p(P.l, P.w, -6)} ${p(P.l, P.w, 0)} ${p(0, P.w, 0)}`} fill="#713F12" />
+                  <polygon points={`${p(P.l, 0, -WOOD)} ${p(P.l, P.w, -WOOD)} ${p(P.l, P.w, 0)} ${p(P.l, 0, 0)}`} fill="#854D0E" />
+                  <polygon points={`${p(0, P.w, -WOOD)} ${p(P.l, P.w, -WOOD)} ${p(P.l, P.w, 0)} ${p(0, P.w, 0)}`} fill="#713F12" />
                 </g>
               ); })()}
-              <g transform={`translate(0 ${(1 - k) * 60})`}>
-                {cartons.map((c, idx) => box(c.i * calc.cl, c.j * calc.cw, c.z * h * k, calc.cl - 0.8, calc.cw - 0.8, h * k - 0.8, colors[(c.i + c.j + c.z) % 3], `${l}-${w}-${h}-${maxH}-${idx}`, Math.min(idx, 60) * 25))}
+              <g>
+                {cartons.map((c, idx) => box(c.i * calc.cl, c.j * calc.cw, c.z * h * k, calc.cl - GAP, calc.cw - GAP, h * k - GAP, colors[(c.i + c.j + c.z) % 3], `${l}-${w}-${h}-${maxH}-${idx}`, Math.min(idx, 60) * 25))}
               </g>
             </svg>
             <div className="grid grid-cols-3 gap-3 mt-2">

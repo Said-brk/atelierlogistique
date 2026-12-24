@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Plus, Trash2, Copy, BookmarkPlus, Loader2, AlertTriangle } from 'lucide-react';
 import LineInfoDialog, { LineInfoButton, lineInfoText } from './LineInfoDialog';
-import { imperial, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
+import { cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
 import { validateRow, refColor, ROTATION_OPTIONS, STACKING_OPTIONS, stackingOf } from '../uiHelpers';
 import { t, tText, N_ } from '../../../shared/i18n/core';
 import ScrollX from '../../../shared/ui/ScrollX';
@@ -16,11 +16,12 @@ export function Th({ children, className = '', title }) {
 
 /**
  * Saisie dans les unités de l'entreprise (kind : 'dim' cm ↔ in, 'weight' kg ↔ lb) ; la ligne reste en cm / kg.
- * En US, le texte tapé est gardé tel quel pendant la saisie (« 12. ») et converti à chaque frappe.
+ * Le texte tapé est gardé tel quel pendant la saisie (« 12. ») et converti à chaque frappe ; hors saisie, la valeur
+ * est affichée à 2 décimales (18 lb saisies puis vues en kg : 8,16 et non 8,16466…), sans modifier la ligne.
  */
 function useUnitInput(value, onChange, kind) {
   const [text, setText] = useState(null);
-  if (!kind || !imperial()) return { value, onChange, onBlur: undefined };
+  if (!kind) return { value, onChange, onBlur: undefined };
   const [toUi, fromUi] = kind === 'dim' ? [cmToDim, dimToCm] : [kgToW, wToKg];
   const shown = text ?? (value === '' || value == null ? '' : String(Math.round(toUi(Number(value)) * 100) / 100));
   return {

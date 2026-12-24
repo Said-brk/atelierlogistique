@@ -404,20 +404,20 @@ function ToolTopBar({ id, lang = 'fr', units = null, onUnits = null }) {
         <div className="flex items-center gap-2 text-slate-500 min-w-0">
           <a href={en ? '/en' : '/'} className="flex items-center gap-2 text-slate-700 hover:text-slate-900 shrink-0">
             <Logo small />
-            <span className="font-bricolage font-bold tracking-tight hidden sm:inline">
+            <span className="font-bricolage font-bold tracking-tight whitespace-nowrap hidden md:inline">
               <span style={{ color: BRAND_COLORS.navy }}>ATELIER</span> <span style={{ color: BRAND_COLORS.blue }}>LOGISTIQUE</span>
             </span>
           </a>
+          <ChevronRight size={12} className="text-slate-300 shrink-0 hidden lg:block" />
+          <a href={en ? '/en/tools' : '/outils'} className="hover:text-slate-900 shrink-0 hidden lg:inline">{en ? 'Tools' : 'Outils'}</a>
           <ChevronRight size={12} className="text-slate-300 shrink-0 hidden sm:block" />
-          <a href={en ? '/en/tools' : '/outils'} className="hover:text-slate-900 shrink-0 hidden sm:inline">{en ? 'Tools' : 'Outils'}</a>
-          <ChevronRight size={12} className="text-slate-300 shrink-0" />
           {/* Outils sans titre principal propre : le nom dans le fil d'Ariane sert de <h1> (SEO). */}
           {!en && toolSeo(id) && !toolSeo(id).ownH1
             ? <h1 className="text-slate-900 truncate text-xs sm:text-sm font-semibold font-bricolage">{toolSeo(id).h1}</h1>
             : <span className="text-slate-900 truncate text-xs sm:text-sm font-semibold font-bricolage">{name}</span>}
           {(() => { const seo = en ? toolSeoEn(id) : toolSeo(id); return <InfoNote summary={seo?.summary} updated={seo?.updated} lang={lang} />; })()}
         </div>
-        <div className="shrink-0 ml-3 flex items-center gap-3">
+        <div className="shrink-0 ml-2 sm:ml-3 flex items-center gap-2 sm:gap-3">
           {units && onUnits && <UnitsToggle value={units} onChange={onUnits} lang={lang} />}
           <SiteNav compact lang={lang} switchHref={other ?? null} />
         </div>
