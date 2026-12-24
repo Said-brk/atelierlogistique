@@ -13,6 +13,7 @@ import { US_FLEET } from '../../outils/optimiseur-chargement/constants/fleet';
 import { PALLET_PRESETS } from '../../outils/palettisation/engine/presets';
 import { classForDensity } from '../../outils/classe-fret/engine';
 import { useSignupGate } from '../../shared/account/SignupPrompt';
+import { track } from '../../outils/optimiseur-chargement/analytics';
 import { t as tr, tText, numLocale, getCurrentLang } from '../../shared/i18n/core';
 
 // Liens selon la langue de la page (/chargement-palettisation ou /en).
@@ -22,7 +23,7 @@ const LOAD_HREF = () => (isEn() ? '/en/truck-load-planner' : '/outils/optimiseur
 const GateContext = createContext(null);
 function ToolLink({ to, children, ...rest }) {
   const ask = useContext(GateContext);
-  return <Link to={to} onClick={(e) => { if (ask) { e.preventDefault(); ask(to); } }} {...rest}>{children}</Link>;
+  return <Link to={to} onClick={(e) => { track('landing_tool_open'); if (ask) { e.preventDefault(); ask(to); } }} {...rest}>{children}</Link>;
 }
 const PALLET_HREF = () => (isEn() ? '/en/palletizing-calculator' : '/outils/pallet');
 
