@@ -719,7 +719,7 @@ const en: Record<string, string> = {
   "Retirer toutes les données de démonstration ? Vos propres données ne sont pas touchées.": "Remove all demo data? Your own data is not affected.",
   "Données de démonstration retirées.": "Demo data removed.",
   "Retirer les données de démonstration": "Remove demo data",
-  "Espace encore vide : ajoutez des exemples (agences, zones, transporteurs avec tarifs, 2 chargements, 2 palettisations) pour découvrir l’outil.": "Workspace still empty: add examples (locations, zones, carriers with rates, 2 loads, 2 palletizations) to discover the tool.",
+  "Espace encore vide : ajoutez des exemples (agences, zones, transporteurs avec tarifs, 4 chargements, 3 palettisations) pour découvrir l’outil.": "Workspace still empty: add examples (locations, zones, carriers with rates, 4 loads, 3 palletizations) to discover the tool.",
   "Données de démonstration ajoutées.": "Demo data added.",
   "Ajouter les données de démonstration": "Add demo data",
   "Plafond invalide.": "Invalid cap.",
@@ -1013,7 +1013,7 @@ const en: Record<string, string> = {
   "palettes identifiées": "pallets identified",
   "Sur 6 mois": "Last 6 months",
   "Mois de départ des chargements (sinon de création). Annulés exclus ; un regroupement compte pour un chargement.": "Month of departure (or creation). Cancelled loads excluded; a consolidation counts as one load.",
-  "Nouveaux exemples : historique de 6 mois pour le tableau de bord, sites, articles (GTIN) et GLN pour les étiquettes SSCC, expédition avec liste de colisage.": "New examples: 6-month history for the dashboard, sites, items (GTIN) and GLNs for SSCC labels, a shipment with a packing list.",
+  "Nouveaux exemples : sites, articles (GTIN) et GLN pour les étiquettes SSCC, chargements remplis par une palettisation avec liste de colisage.": "New examples: sites, items (GTIN) and GLNs for SSCC labels, loads filled from a palletization with a packing list.",
   "Exemples ajoutés.": "Examples added.",
   "Ajouter les nouveaux exemples": "Add the new examples",
   "pts": "pts",
@@ -1096,6 +1096,10 @@ const en: Record<string, string> = {
   "Visites de la page chargement + palettisation": "Visits to the loading + palletizing page",
   "… dont arrivées par la page d’accueil": "… of which via the home page",
   "… clics vers un outil depuis cette page": "… clicks to a tool from this page",
+  "{n} chargement(s) d’exemple en trop (historique, camions du jour). Version allégée : 4 chargements, dont 2 remplis par une palettisation, et 3 palettisations. Vos tables de référence et vos propres documents ne changent pas.": "{n} extra sample load(s) (history, today’s trucks). Light version: 4 loads, 2 of them filled from a palletization, and 3 palletizations. Your reference tables and your own documents don’t change.",
+  "Supprimer {n} chargement(s) d’exemple ? Cette suppression est définitive.": "Delete {n} sample load(s)? This can’t be undone.",
+  "Données de démonstration allégées.": "Sample data trimmed.",
+  "Alléger les données de démonstration": "Trim the sample data",
 };
 
 export default en;
