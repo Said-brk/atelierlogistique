@@ -30,6 +30,8 @@ const EspaceApp = lazy(() => import('./espace/EspaceApp.jsx'));
 const QuaiGuide = lazy(() => import('./espace/QuaiGuide.jsx'));
 const ApiDocsPage = lazy(() => import('./pages/ApiDocsPage.jsx'));
 const LoadLanding = lazy(() => import('./components/landing/LoadLanding.jsx'));
+import { homeTarget, homeArrival, withoutHomeMark } from './seo/homeRedirect';
+import { track } from './outils/optimiseur-chargement/analytics';
 import { SITE, toolSeo, ALL_TOOLS_PAGE, FEATURED_TOOLS, LOAD_LANDING_PAGE } from './seo/pages';
 import { toolSeoEn, LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from './seo/pages-en';
 import { I18nProvider } from './shared/i18n/I18nProvider.jsx';
@@ -276,7 +278,7 @@ export default function App() {
       <ScrollToTop />
       <AccountDeletedNotice />
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<HomeRoute />} />
         <Route path="/outils" element={<AllToolsPage />} />
         <Route path="/chargement-palettisation" element={<LoadLandingPage />} />
         <Route path="/outils/:id" element={<ToolRoute />} />
@@ -286,7 +288,7 @@ export default function App() {
         {/* Lien court des QR codes (v2) : la langue est dans le lien. */}
         <Route path="/g" element={<QrGuideRoute />} />
         <Route path="/q/:token" element={<Suspense fallback={null}><QuaiGuide /></Suspense>} />
-        <Route path="/en" element={<Landing lang="en" />} />
+        <Route path="/en" element={<HomeRoute lang="en" />} />
         <Route path="/en/tools" element={<AllToolsPage lang="en" />} />
         <Route path="/en/load-planning-palletizing" element={<LoadLandingPage lang="en" />} />
         <Route path="/a-propos" element={<AboutPage />} />
@@ -653,6 +655,14 @@ function LoadLandingPage({ lang = 'fr' }) {
   const seo = lang === 'en' ? LOAD_LANDING_PAGE_EN : LOAD_LANDING_PAGE;
   useSeoMeta(seo, seo.path);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  // Mesure : visites de la page, dont celles arrivées par l'accueil (repère ajouté par la redirection, retiré ici).
+  useEffect(() => {
+    const { pathname, search, hash, origin } = window.location;
+    const { marked, entry } = homeArrival(search, document.referrer, origin);
+    track('landing_view');
+    if (entry) track('landing_from_home');
+    if (marked) window.history.replaceState(window.history.state, '', withoutHomeMark(pathname, search, hash));
+  }, []);
   return (
     <I18nProvider lang={lang}>
       <div className="min-h-screen text-slate-900" style={{ background: '#FFFFFF', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -894,6 +904,13 @@ function AllToolsPage({ lang = 'fr' }) {
       <SiteFooter lang={lang} />
     </div>
   );
+}
+
+/** Accueil : page chargement + palettisation pendant le test (src/seo/homeRedirect.js), sinon « boîte à outils ». */
+function HomeRoute({ lang = 'fr' }) {
+  const { search, hash } = useLocation();
+  const to = homeTarget(lang === 'en' ? '/en' : '/', search);
+  return to ? <Navigate to={`${to}${search}${hash}`} replace /> : <Landing lang={lang} />;
 }
 
 // Accueil « boîte à outils » : / (français) et /en (anglais, même page traduite).

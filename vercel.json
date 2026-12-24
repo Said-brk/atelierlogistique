@@ -2,6 +2,18 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "missing": [{ "type": "query", "key": "tool" }],
+      "destination": "/chargement-palettisation?src=home",
+      "permanent": false
+    },
+    {
+      "source": "/en",
+      "missing": [{ "type": "query", "key": "tool" }],
+      "destination": "/en/load-planning-palletizing?src=home",
+      "permanent": false
+    },
+    {
       "source": "/outils/incoterms-2020",
       "destination": "/ressources/incoterms-2020",
       "permanent": true

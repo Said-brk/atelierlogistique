@@ -7,6 +7,8 @@ import { adminToolUsage } from './feedbackData';
 
 // Libellés des événements clés (les autres s'affichent sous leur nom technique).
 const LABELS = {
+  landing_view: 'Visites de la page chargement + palettisation', landing_from_home: '… dont arrivées par la page d’accueil',
+  landing_tool_open: '… clics vers un outil depuis cette page',
   load_plan_calculated: 'Plans de chargement calculés', container_plan_calculated: 'Plans conteneur calculés',
   ldm_calculated: 'Calculs de mètres plancher', pallet_calculated: 'Palettisations calculées',
   pdf_exported: 'Fiches PDF imprimées', load_optimizer_import: 'Imports Excel / CSV',

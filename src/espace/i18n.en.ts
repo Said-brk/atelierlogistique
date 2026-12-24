@@ -1093,6 +1093,9 @@ const en: Record<string, string> = {
   "Cochez une palettisation": "Tick a palletization",
   "{code} : aucune palette calculée. Ouvrez-la et lancez le calcul.": "{code}: no pallets calculated. Open it and run the calculation.",
   "Enregistrez d’abord ce chargement, puis réessayez.": "Save this load first, then try again.",
+  "Visites de la page chargement + palettisation": "Visits to the loading + palletizing page",
+  "… dont arrivées par la page d’accueil": "… of which via the home page",
+  "… clics vers un outil depuis cette page": "… clicks to a tool from this page",
 };
 
 export default en;

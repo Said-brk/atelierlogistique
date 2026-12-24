@@ -22,6 +22,7 @@ import { LOAD_LANDING_PAGE_EN, HOME_PAGE_EN, ALL_TOOLS_PAGE_EN } from '../src/se
 import { BRAND, aboutPage } from '../src/seo/about.js';
 import { legalPage } from '../src/seo/legal.js';
 import { COMPETITORS, ROWS, ROW_AL, VERIFIED, COMPARE_HUB, comparePath, ROUNDUP, ROUNDUP_COLS, ROUNDUP_SOURCES, ROUNDUP_VERIFIED } from '../src/seo/comparatifs.js';
+import { HOME_REDIRECTS } from '../src/seo/homeRedirect.js';
 const L_FR_PATH = '/chargement-palettisation';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -179,6 +180,19 @@ const ORG = {
   sameAs: BRAND.sameAs,
   knowsAbout: BRAND.knowsAbout,
 };
+// Le site : porté par l'accueil, et par les pages qui le remplacent pendant le test (src/seo/homeRedirect.js),
+// pour que Google garde le nom du site et la marque.
+const WEBSITE = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE}/#website`,
+  name: SITE_NAME,
+  alternateName: ['atelierlogistique.com', 'Atelier Logistique – outils supply chain'],
+  url: `${SITE}/`,
+  inLanguage: 'fr',
+  description: HOME_PAGE.description,
+  publisher: { '@id': `${SITE}/#organization` },
+};
 // Le produit lui-même : « Atelier Logistique » est un logiciel (et non un lieu).
 const APP = {
   '@context': 'https://schema.org',
@@ -200,17 +214,7 @@ const APP = {
 };
 {
   const structured = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      '@id': `${SITE}/#website`,
-      name: SITE_NAME,
-      alternateName: ['atelierlogistique.com', 'Atelier Logistique – outils supply chain'],
-      url: `${SITE}/`,
-      inLanguage: 'fr',
-      description: HOME_PAGE.description,
-      publisher: { '@id': `${SITE}/#organization` },
-    },
+    WEBSITE,
     ORG,
     APP,
     {
@@ -247,7 +251,7 @@ const APP = {
       { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE}/` },
       { '@type': 'ListItem', position: 2, name: 'Palettisation et chargement', item: SITE + L.path },
     ],
-  }];
+  }, WEBSITE, ORG, APP];
   const tools = ['optimiseur-chargement', 'pallet'].map((id) => TOOL_PAGES.find((t) => t.id === id)).filter(Boolean);
   const inner = `
     <div><h1 class="font-bold text-3xl">${esc(L.h1)}</h1><p class="text-slate-600 mt-2">${esc(L.intro)}</p></div>
@@ -305,7 +309,7 @@ const APP = {
   const structured = [{
     '@context': 'https://schema.org', '@type': 'WebPage', name: L.title, url: SITE + L.path, inLanguage: 'en', description: L.description,
     isPartOf: { '@id': `${SITE}/#website` }, about: ['Palletizing', 'Truck load planning', 'Loading meters', 'Freight invoice audit'],
-  }, { ...ORG, description: BRAND.definition.en, slogan: BRAND.slogan.en }];
+  }, WEBSITE, { ...ORG, description: BRAND.definition.en, slogan: BRAND.slogan.en }];
   const inner = `
     <div><h1 class="font-bold text-3xl">${esc(L.h1)}</h1><p class="text-slate-600 mt-2">${esc(L.intro)}</p></div>
     <section><h2 class="font-bold text-xl mb-2">The tools</h2>${links([
@@ -478,7 +482,7 @@ console.log(`Pages anglaises : ${enPaths.length + enTools.length}`);
     ...capacityPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CAPACITY_HUB.path || p === '/en/capacity' ? '0.8' : '0.6' })),
     ...cartonPaths.map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: p === CARTON_HUB.path || p === CARTON_HUB_EN.path ? '0.8' : '0.6' })),
     ...[...enPaths, ALL_TOOLS_PAGE_EN.path, LOAD_LANDING_PAGE_EN.path, ...enTools.map((p) => p.path)].map((p) => ({ loc: SITE + p, lastmod: today, freq: 'monthly', prio: '0.8' })),
-  ];
+  ].filter((e) => !HOME_REDIRECTS[e.loc.slice(SITE.length)]); // une page redirigée n'a rien à faire dans le plan du site
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries.map((e) => `  <url><loc>${e.loc}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.freq}</changefreq><priority>${e.prio}</priority></url>`).join('\n')}
