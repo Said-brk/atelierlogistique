@@ -19,7 +19,7 @@ import { t as tr, tText, numLocale, getCurrentLang } from '../../shared/i18n/cor
 // Liens selon la langue de la page (/chargement-palettisation ou /en).
 const isEn = () => getCurrentLang() === 'en';
 const LOAD_HREF = () => (isEn() ? '/en/truck-load-planner' : '/outils/optimiseur-chargement');
-/** Lien vers un outil : compte le clic, puis passe par l'invitation à s'inscrire si elle est active (SignupPrompt). */
+/** Lien vers un outil : compte le clic, puis propose d'abord l'espace gratuit (« continuer sans compte » possible). */
 const GateContext = createContext(null);
 function ToolLink({ to, children, ...rest }) {
   const ask = useContext(GateContext);
