@@ -41,7 +41,7 @@ import SeoFold from '../../shared/ui/SeoFold';
 import FloorMetersCard from './components/FloorMetersCard';
 import { DEFAULT_TAXABLE, floorMeters, goodsFacts, vehiclesOf } from './engine/floorMeters';
 import { FleetVehicles, FleetResult } from './components/FleetPanel';
-import { VehicleBanner, FleetStrip, useOnScreen } from './components/FleetViewer';
+import { VehicleBanner, FleetStrip, useScrolledPast } from './components/FleetViewer';
 import { truckColor } from './components/truckColors';
 import useStickyTop from '../../shared/ui/useStickyTop';
 import { useFleetPlanner } from './useFleetPlanner';
@@ -1016,7 +1016,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   }, [rawResult]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownTruck = vehicleMode === 'fleet' && fleetStatus === 'done' ? fleetPlan?.trucks.find((t) => t.index === viewingTruck) ?? null : null;
   const severalTrucks = !!shownTruck && fleetPlan.trucks.length > 1;
-  const cardsOnScreen = useOnScreen(fleetCardsRef, stickyTop, fleetPlan);
+  const cardsPast = useScrolledPast(fleetCardsRef, stickyTop, fleetPlan);
   const fleetReady = fleetVehicles.some((v) => v.enabled);
 
   const changeDeliveryMode = (mode) => { setDeliveryMode(mode); invalidate(); };
@@ -1426,7 +1426,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           {/* Flotte proposée + véhicule affiché : même conteneur, pour que la barre des véhicules reste collée en haut. */}
           <div>
           {severalTrucks && (
-            <FleetStrip plan={fleetPlan} viewing={viewingTruck} floors={fleetFloorsShown} top={stickyTop} visible={!cardsOnScreen}
+            <FleetStrip plan={fleetPlan} viewing={viewingTruck} floors={fleetFloorsShown} top={stickyTop} visible={cardsPast}
               onView={(t) => viewTruck(t, { scroll: false })} onBack={() => fleetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           )}
           <div className="space-y-4 sm:space-y-5">

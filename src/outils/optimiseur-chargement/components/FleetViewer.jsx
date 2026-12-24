@@ -1,6 +1,6 @@
 // Flotte proposée : le véhicule affiché et le passage de l'un à l'autre.
 //  - VehicleBanner : bandeau du véhicule affiché, au-dessus du plan 3D (nom, dimensions, remplissage, arrêts, coût) ;
-//  - FleetStrip : barre collante avec tous les véhicules, visible dès que les cartes de la flotte sortent de l'écran.
+//  - FleetStrip : barre collante avec tous les véhicules, visible dès que les cartes de la flotte sont passées au-dessus de l'écran.
 // Chaque véhicule garde sa couleur partout (truckColors).
 
 import { useEffect, useRef, useState } from 'react';
@@ -28,17 +28,25 @@ export function TruckBadge({ index, size = 24, inverted = false }) {
 
 export const stopsText = (t) => (t.stops.length > 1 ? tr('Arrêts {v1} à {v2}', { v1: t.stops[0], v2: t.stops[t.stops.length - 1] }) : tr('Arrêt {v1}', { v1: t.stops[0] }));
 
-/** Vrai tant que l'élément est au moins à moitié à l'écran, sous les barres fixes (offsetTop px). */
-export function useOnScreen(ref, offsetTop, key) {
-  const [on, setOn] = useState(true);
+/**
+ * Vrai quand l'élément est passé au-dessus de l'écran (plus de la moitié cachée sous les barres fixes, offsetTop px) ;
+ * faux s'il est à l'écran ou encore plus bas. Lu sur la position réelle, au défilement et à chaque changement de hauteur.
+ */
+export function useScrolledPast(ref, offsetTop, key) {
+  const [past, setPast] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => setOn(e.intersectionRatio >= 0.5), { rootMargin: `-${offsetTop}px 0px 0px 0px`, threshold: [0, 0.5] });
-    io.observe(el);
-    return () => io.disconnect();
+    const read = () => {
+      const r = ref.current?.getBoundingClientRect();
+      setPast(!!r && r.height > 0 && r.top + r.height / 2 < offsetTop);
+    };
+    read();
+    window.addEventListener('scroll', read, { passive: true });
+    window.addEventListener('resize', read);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    ro?.observe(document.body);
+    return () => { window.removeEventListener('scroll', read); window.removeEventListener('resize', read); ro?.disconnect(); };
   }, [ref, offsetTop, key]);
-  return on;
+  return past;
 }
 
 /** Garde l'élément actif visible dans une liste qui défile horizontalement (sans bouger la page). */
