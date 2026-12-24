@@ -3,7 +3,7 @@
 // {x} = valeur insérée à l'affichage : la garder telle quelle dans la traduction.
 
 const en: Record<string, string> = {
-  "dimensions en {d} · poids en {w} · un arrêt = des palettes séparées": "dimensions in {d} · weight in {w} · one stop = separate pallets",
+  "dimensions en {d} · poids en {w} · un arrêt = des palettes séparées": "dimensions: {d} · weight: {w} · one stop = separate pallets",
   "Choix : moins de palettes, puis moins de place au sol, puis coût. Valeurs proposées : Paramètres › Tables de référence.": "Choice: fewer pallets, then less floor space, then cost. Suggested values: Settings › Reference tables.",
   "complète": "full",
   "mono-référence": "single-SKU",
