@@ -8,6 +8,7 @@ import LineInfoDialog, { LineInfoButton, lineInfoText } from './LineInfoDialog';
 import { imperial, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit } from '../../../shared/units/units';
 import { validateRow, refColor, ROTATION_OPTIONS, STACKING_OPTIONS, stackingOf } from '../uiHelpers';
 import { t, tText, N_ } from '../../../shared/i18n/core';
+import ScrollX from '../../../shared/ui/ScrollX';
 
 export function Th({ children, className = '', title }) {
   return <th title={title} className={`font-normal text-slate-400 px-1 py-2 text-[10px] tracking-wider ${className}`}>{children}</th>;
@@ -299,7 +300,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
         )}
       </div>
 
-      <div className="hidden md:block overflow-x-auto">
+      <ScrollX className="hidden md:block">
         <table className="w-full">
           <thead>
             <tr className="border-b border-slate-100">
@@ -372,7 +373,7 @@ export default function ColisTable({ rows, updateRow, updateStacking, removeRow,
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
       <div className="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <button onClick={addRow} className="flex items-center justify-center gap-1.5 font-jetbrains text-xs px-3 py-2.5 sm:py-2 rounded-md" style={{ background: '#F1F5F9', color: '#475569' }}>
           <Plus size={13} />{' '}{tText(words.add)}</button>

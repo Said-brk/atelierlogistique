@@ -9,6 +9,7 @@ import { QUESTIONS, QUESTION, optionLabel, npsScore } from './questions';
 import { adminUsersOverview } from './feedbackData';
 import ClientErrors from './ClientErrors';
 import ToolUsage from './ToolUsage';
+import ScrollX from '../../shared/ui/ScrollX';
 
 const BLUE = '#2563EB';
 const isActive = (r) => Number(r.computed) > 0 || Number(r.palletizations) > 0 || Number(r.invoices) > 0;
@@ -106,7 +107,7 @@ export default function FeedbackAdmin({ allowed }) {
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <div className="rounded-xl border border-slate-200 bg-white overflow-clip">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-slate-100">
           <label className="flex items-center gap-2 flex-1 min-w-[200px] text-sm">
             <Search size={15} className="text-slate-400" />
@@ -114,7 +115,7 @@ export default function FeedbackAdmin({ allowed }) {
           </label>
           <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={onlyAnswered} onChange={(e) => setOnlyAnswered(e.target.checked)} className="accent-blue-600" /> {t('Avec réponse seulement')}</label>
         </div>
-        <div className="overflow-x-auto">
+        <ScrollX>
           <table className="w-full text-xs">
             <thead className="bg-slate-50 text-slate-500">
               <tr>{[t('E-mail'), t('Inscrit le'), t('Dernière connexion'), t('Entreprise'), t('Chargements'), t('Palettisations'), t('Factures'), t('Dernière activité'), t('Questionnaire'), t(QUESTION.activity.label), t(QUESTION.volume.label), 'NPS', t('Commentaire')].map((h) => (
@@ -148,7 +149,7 @@ export default function FeedbackAdmin({ allowed }) {
               {shown.length === 0 && <tr><td colSpan={13} className="px-3 py-8 text-center text-slate-400">{t('Aucun compte')}</td></tr>}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       </div>
 
       <ToolUsage />

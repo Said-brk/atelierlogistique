@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity } from 'lucide-react';
 import { useT } from '../../shared/i18n/I18nProvider.jsx';
 import { adminToolUsage } from './feedbackData';
+import ScrollX from '../../shared/ui/ScrollX';
 
 // Libellés des événements clés (les autres s'affichent sous leur nom technique).
 const LABELS = {
@@ -44,7 +45,7 @@ export default function ToolUsage() {
         : rows === null ? <div className="text-sm text-slate-400">{t('Chargement…')}</div>
           : list.length === 0 ? <div className="text-sm text-slate-500">{t('Aucun usage enregistré pour l’instant.')}</div>
             : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <ScrollX className="rounded-xl border border-slate-200 bg-white">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">{t('Événement')}</th><th className="px-3 py-2 text-right">{t('7 jours')}</th><th className="px-3 py-2 text-right">{t('30 jours')}</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
@@ -57,7 +58,7 @@ export default function ToolUsage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
             )}
     </div>
   );

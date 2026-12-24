@@ -39,7 +39,7 @@ export default function Section({ id, title, icon: Icon, summary, actions, foote
   const open = openProp ?? openState;
   const toggle = () => (onToggle ? onToggle(!open) : toggleState());
   return (
-    <section className={`rounded-xl border overflow-hidden bg-white transition-colors ${open ? 'border-slate-200' : 'border-blue-200'} ${className}`} data-tour={tour} data-section={id} data-open={open ? '1' : '0'}>
+    <section className={`rounded-xl border overflow-clip bg-white transition-colors ${open ? 'border-slate-200' : 'border-blue-200'} ${className}`} data-tour={tour} data-section={id} data-open={open ? '1' : '0'}>
       <div className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors ${open ? 'bg-slate-50 border-b border-slate-200' : 'bg-blue-50/70'} ${headerClassName}`}>
         <button type="button" onClick={toggle} aria-expanded={open}
           title={open ? tr('Réduire le bloc') : tr('Afficher le bloc')}

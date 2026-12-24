@@ -54,7 +54,7 @@ export default function CarrierInvoices() {
               {tr('Aucune facture. Saisissez la première : un transport, ou le relevé mensuel du transporteur.')}
             </div>
           ) : (
-            <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+            <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
               <ResizableTable id="carrier-invoices" rows={shown} columns={cols} onRowClick={(i) => navigate(`/app/transport/factures/${i.id}`)}
                 theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" />
             </section>

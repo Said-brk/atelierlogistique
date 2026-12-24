@@ -15,6 +15,7 @@ import { formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { kgToW, weightUnit, imperial } from '../../shared/units/units';
 import { t as tr, getCurrentLang } from '../../shared/i18n/core';
 import { printOnly, printCss } from '../../shared/print/printOnly';
+import ScrollX from '../../shared/ui/ScrollX';
 
 const WARN = {
   unlabeled: (pz) => tr('{pz} : palettes sans SSCC — imprimez leurs étiquettes depuis la palettisation.', { pz }),
@@ -180,12 +181,12 @@ export default function DispatchDialog({ doc, items, carrierLabel, onClose }) {
           )}
           {empty && <div className="py-8 text-center text-sm text-slate-500">{tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
           {d?.groups.map((g) => (
-            <section key={g.key} className="rounded-xl border border-slate-200 overflow-hidden">
+            <section key={g.key} className="rounded-xl border border-slate-200 overflow-clip">
               <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 bg-slate-50 border-b border-slate-200">
                 <h3 className="font-medium text-slate-900">{g.name}</h3>
                 <span className="text-xs text-slate-500">{[g.dest?.city, g.dest?.gln && `GLN ${g.dest.gln}`, g.orders.length && `${tr('Commande(s)')} ${g.orders.join(', ')}`].filter(Boolean).join(' · ')}</span>
               </header>
-              <div className="overflow-x-auto"><GroupTable g={g} /></div>
+              <ScrollX><GroupTable g={g} /></ScrollX>
             </section>
           ))}
         </div>

@@ -20,6 +20,7 @@ import { BILLING_LABELS, RATE_UNIT, SCOPE_LABELS, fuelFor } from '../../shared/c
 import TariffEditor, { tariffForm, tariffData } from '../TariffEditor';
 import { t as tr, N_, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, fmtWeight, fmtDim, mToL, cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit, lengthUnit, currencySymbol } from '../../shared/units/units';
+import { useBottomBar } from '../../shared/ui/bottomBars';
 
 const inputCls = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-slate-50';
 const fmt = (v, d = 0) => (v == null || v === '' ? '—' : Number(v).toLocaleString(numLocale(), { maximumFractionDigits: d }));
@@ -548,6 +549,7 @@ function Field({ f, value, onChange, onPatch, error, disabled, items = [], form 
 function EditDialog({ table, item, admin, onClose, onSaved, items }) {
   const { org } = useEspace();
   const [form, setForm] = useState(() => formOf(item, table.fields));
+  const footer = useBottomBar();
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -586,7 +588,7 @@ function EditDialog({ table, item, admin, onClose, onSaved, items }) {
               onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} onPatch={(p) => setForm((x) => ({ ...x, ...p }))} />
           ))}
         </div>
-        <div className="sticky bottom-0 bg-white px-5 py-3 border-t border-slate-200 flex items-center gap-2">
+        <div ref={footer} className="sticky bottom-0 z-10 bg-white px-5 py-3 border-t border-slate-200 flex items-center gap-2">
           {msg && <span className="text-sm text-red-700 flex-1">{msg}</span>}
           <span className="flex-1" />
           <Btn type="button" variant="ghost" onClick={onClose}>{admin ? tr('Annuler') : tr('Fermer')}</Btn>
@@ -621,7 +623,7 @@ function RefTable({ kind }) {
     && run(() => resetReferences(org.id, kind));
 
   return (
-    <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+    <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
       <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center gap-2">
         <table.icon size={17} className="text-slate-700" />
         <span className="font-semibold text-slate-900">{tr(table.title)}</span>

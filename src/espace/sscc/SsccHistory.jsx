@@ -10,6 +10,7 @@ import Pager from '../Pager';
 import { PageHeader, fmtDateTime } from '../ui';
 import { formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { t as tr, numLocale } from '../../shared/i18n/core';
+import ScrollX from '../../shared/ui/ScrollX';
 
 export default function SsccHistory() {
   const { org } = useEspace();
@@ -45,28 +46,30 @@ export default function SsccHistory() {
               {q ? tr('Aucun SSCC ne correspond.') : tr('Aucune palette étiquetée pour l’instant : ouvrez une palettisation calculée, puis « Étiquettes SSCC ».')}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-xs text-slate-500"><tr>
-                  {['SSCC', tr('Palette'), tr('Palettisation'), tr('Destination'), tr('Contenu'), tr('Poids brut'), tr('Créé le'), tr('Impressions')].map((h) => <th key={h} className="text-left font-medium px-3 py-2 whitespace-nowrap">{h}</th>)}
-                </tr></thead>
-                <tbody>
-                  {list.map((l) => (
-                    <tr key={l.id} className={`border-t border-slate-100 align-top ${l.status === 'cancelled' ? 'opacity-50' : ''}`} data-testid="sscc-row">
-                      <td className="px-3 py-2 font-jetbrains text-xs whitespace-nowrap">{formatSscc(l.sscc, 7)}
-                        {l.status === 'cancelled' && <span className="ml-1.5 text-[10px] rounded bg-slate-100 text-slate-600 px-1 py-0.5">{tr('annulé')}</span>}</td>
-                      <td className="px-3 py-2 font-jetbrains text-xs">{l.pallet_ref}</td>
-                      <td className="px-3 py-2 font-jetbrains text-xs">{l.palletization_id && l.palletization_code
-                        ? <Link to={`/app/palettisations/${l.palletization_code}`} className="text-blue-700 hover:underline">{l.palletization_code}</Link> : (l.palletization_code ?? '—')}</td>
-                      <td className="px-3 py-2">{l.destination ?? '—'}</td>
-                      <td className="px-3 py-2 text-xs text-slate-600">{(l.contents ?? []).map((c) => `${c.quantity} × ${c.reference}`).join(' · ')}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{l.gross_weight == null ? '—' : `${Number(l.gross_weight).toLocaleString(numLocale())} kg`}</td>
-                      <td className="px-3 py-2 whitespace-nowrap text-xs">{fmtDateTime(l.created_at)}</td>
-                      <td className="px-3 py-2 text-xs">{l.print_count ? `${l.print_count} · ${fmtDateTime(l.printed_at)}` : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="rounded-xl border border-slate-200 bg-white overflow-clip">
+              <ScrollX>
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-xs text-slate-500"><tr>
+                    {['SSCC', tr('Palette'), tr('Palettisation'), tr('Destination'), tr('Contenu'), tr('Poids brut'), tr('Créé le'), tr('Impressions')].map((h) => <th key={h} className="text-left font-medium px-3 py-2 whitespace-nowrap">{h}</th>)}
+                  </tr></thead>
+                  <tbody>
+                    {list.map((l) => (
+                      <tr key={l.id} className={`border-t border-slate-100 align-top ${l.status === 'cancelled' ? 'opacity-50' : ''}`} data-testid="sscc-row">
+                        <td className="px-3 py-2 font-jetbrains text-xs whitespace-nowrap">{formatSscc(l.sscc, 7)}
+                          {l.status === 'cancelled' && <span className="ml-1.5 text-[10px] rounded bg-slate-100 text-slate-600 px-1 py-0.5">{tr('annulé')}</span>}</td>
+                        <td className="px-3 py-2 font-jetbrains text-xs">{l.pallet_ref}</td>
+                        <td className="px-3 py-2 font-jetbrains text-xs">{l.palletization_id && l.palletization_code
+                          ? <Link to={`/app/palettisations/${l.palletization_code}`} className="text-blue-700 hover:underline">{l.palletization_code}</Link> : (l.palletization_code ?? '—')}</td>
+                        <td className="px-3 py-2">{l.destination ?? '—'}</td>
+                        <td className="px-3 py-2 text-xs text-slate-600">{(l.contents ?? []).map((c) => `${c.quantity} × ${c.reference}`).join(' · ')}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{l.gross_weight == null ? '—' : `${Number(l.gross_weight).toLocaleString(numLocale())} kg`}</td>
+                        <td className="px-3 py-2 whitespace-nowrap text-xs">{fmtDateTime(l.created_at)}</td>
+                        <td className="px-3 py-2 text-xs">{l.print_count ? `${l.print_count} · ${fmtDateTime(l.printed_at)}` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollX>
               <Pager page={page} pageSize={PAGE_SIZE} total={res?.total ?? 0} onPage={setPage} />
             </div>
           )}
