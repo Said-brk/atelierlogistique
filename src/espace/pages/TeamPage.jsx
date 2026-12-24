@@ -98,7 +98,7 @@ export default function TeamPage({ inSettings = false }) {
 
         {error && <div className="text-sm text-red-700">{error}</div>}
 
-        <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+        <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
           <div className="px-4 py-3 border-b border-slate-200 flex items-center gap-2 font-semibold text-slate-900"><Users size={17} /> {tr('Membres')} {members && <span className="text-slate-400 font-normal">· {members.length}</span>}</div>
           {members === null ? <div className="p-6 flex justify-center text-slate-400"><Loader2 className="animate-spin" /></div> : (
             <ResizableTable id="team-members" rows={members} rowKey={(m) => m.user_id}
@@ -124,7 +124,7 @@ export default function TeamPage({ inSettings = false }) {
         </section>
 
         {admin && invites.length > 0 && (
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
             <div className="px-4 py-3 border-b border-slate-200 flex items-center gap-2 font-semibold text-slate-900"><Clock size={17} /> {tr('Invitations en attente')} <span className="text-slate-400 font-normal">· {invites.length}</span></div>
             <ResizableTable id="team-invites" rows={invites}
               theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" tdClass={cell}

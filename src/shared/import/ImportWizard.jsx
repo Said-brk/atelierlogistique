@@ -19,6 +19,8 @@ import {
 } from './index';
 import { ACCEPTED_FILES, readFile } from './readFile';
 import { t as tr, tText, numLocale, N_ } from '../i18n/core';
+import ScrollX from '../ui/ScrollX';
+import { useBottomBar } from '../ui/bottomBars';
 
 const BLUE = '#2563EB';
 const btn = 'inline-flex items-center gap-1.5 font-jetbrains text-[11px] px-2.5 py-1.5 rounded-md';
@@ -39,6 +41,7 @@ function displayValue(field, v) {
 
 export default function ImportWizard({ schema, store, onImport, onClose, extraOptions = [], footerLinks = [], canAppend = true }) {
   const [table, setTable] = useState(null);
+  const footer = useBottomBar();
   const [sheets, setSheets] = useState([]);
   const [file, setFile] = useState(null);
   const [paste, setPaste] = useState('');
@@ -296,12 +299,12 @@ export default function ImportWizard({ schema, store, onImport, onClose, extraOp
               </section>
 
               {/* 3. Aperçu */}
-              <section className="rounded-xl border border-slate-200 overflow-hidden">
+              <section className="rounded-xl border border-slate-200 overflow-clip">
                 <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 font-jetbrains text-[11px] text-slate-600 flex flex-wrap gap-x-3">
                   <span>{tr('APERÇU APRÈS CONVERSION')}</span>
                   <span className="text-slate-500">{tr('{read} lue(s) · {length} à importer{v1}{v2}', { read: result.stats.read, length: importable.length, v1: result.stats.grouped ? tr(' · {grouped} regroupée(s)', { grouped: result.stats.grouped }) : '', v2: result.stats.skipped ? tr(' · {skipped} ignorée(s)', { skipped: result.stats.skipped }) : '' })}</span>
                 </div>
-                <div className="overflow-x-auto">
+                <ScrollX>
                   <table className="w-full text-[11px]">
                     <thead><tr className="text-left text-slate-500">
                       {schema.fields.filter((f) => mapping[f.id]?.column || f.defaultValue !== undefined).map((f) => <th key={f.id} className="px-2 py-1.5 font-normal whitespace-nowrap">{tText(f.label)}</th>)}
@@ -314,7 +317,7 @@ export default function ImportWizard({ schema, store, onImport, onClose, extraOp
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollX>
                 {(errors.length > 0 || warnings.length > 0) && (
                   <div className="px-3 py-2 border-t border-slate-100 space-y-0.5 max-h-28 overflow-y-auto">
                     {[...errors, ...warnings].slice(0, 12).map((x, i) => (
@@ -336,7 +339,7 @@ export default function ImportWizard({ schema, store, onImport, onClose, extraOp
           )}
         </div>
 
-        <div className="sticky bottom-0 bg-white border-t border-slate-200 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div ref={footer} className="sticky bottom-0 z-10 bg-white border-t border-slate-200 px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex flex-wrap gap-3">
             {footerLinks.map((l) => (
               <button key={l.label} onClick={l.onClick} className="font-jetbrains text-[11px] underline text-slate-500 hover:text-slate-800">{l.label}</button>

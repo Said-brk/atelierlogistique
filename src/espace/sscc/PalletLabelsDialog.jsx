@@ -18,6 +18,7 @@ import { makeSscc, formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { LabelView, PrintSheet } from '../../outils/etiquette-sscc/LabelView';
 import { imperial } from '../../shared/units/units';
 import { t as tr } from '../../shared/i18n/core';
+import ScrollX from '../../shared/ui/ScrollX';
 
 const WARN = {
   destUnknown: () => tr('destination absente des paramètres : adresse et GLN non repris'),
@@ -201,7 +202,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                 </div>
               )}
               {/* Écran large : tableau ; mobile : une carte par palette. */}
-              <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
+              <ScrollX className="hidden sm:block rounded-xl border border-slate-200">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-xs text-slate-500"><tr>
                     <th className="text-left font-medium px-3 py-2">{tr('Palette')}</th><th className="text-left font-medium px-3 py-2">SSCC</th>
@@ -221,7 +222,7 @@ export default function PalletLabelsDialog({ doc, items, onClose }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
               <ul className="sm:hidden space-y-2" data-testid="pl-cards">
                 {rows.map((r) => (
                   <li key={r.p.id} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm">

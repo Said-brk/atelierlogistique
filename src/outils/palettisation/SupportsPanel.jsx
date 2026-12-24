@@ -6,6 +6,7 @@ import { newCustomSupport } from './supportsStore';
 import Section from '../../shared/ui/Section.jsx';
 import { t, tText, N_ } from '../../shared/i18n/core';
 import { cmToDim, dimToCm, kgToW, wToKg, dimUnit, weightUnit, currencySymbol } from '../../shared/units/units';
+import ScrollX from '../../shared/ui/ScrollX';
 
 const BLUE = '#2563EB';
 const cm = (mm) => Math.round(mm) / 10;
@@ -47,7 +48,7 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
       actions={<div className="font-jetbrains text-[10px] text-slate-500">{t('{count} disponible(s) · choix automatique', { count: count })}</div>}>
 
       {/* Desktop */}
-      <div className="hidden md:block overflow-x-auto">
+      <ScrollX className="hidden md:block">
         <table className="w-full">
           <thead>
             <tr className="border-b border-slate-100 text-[10px] text-slate-400 font-normal">
@@ -79,7 +80,7 @@ export default function SupportsPanel({ supports, onChange, note = null }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
 
       {/* Mobile */}
       <div className="md:hidden divide-y divide-slate-100">

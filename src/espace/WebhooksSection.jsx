@@ -57,7 +57,7 @@ export default function WebhooksSection({ orgId }) {
   const toggleEvent = (id) => setEvents((ev) => (ev.includes(id) ? ev.filter((x) => x !== id) : [...ev, id]));
 
   return (
-    <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+    <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
       <div className="px-4 py-3 border-b border-slate-200 flex items-center gap-2 font-semibold text-slate-900">
         <Bell size={17} /> {tr('Notifications automatiques (webhooks)')}
         <button onClick={load} title={tr('Actualiser')} className="ml-auto text-slate-400 hover:text-slate-700"><RefreshCw size={15} /></button>
@@ -105,7 +105,7 @@ export default function WebhooksSection({ orgId }) {
         {deliveries.length > 0 && (
           <div>
             <div className="text-xs font-jetbrains text-slate-400 mb-1.5">{tr('DERNIERS ENVOIS')}</div>
-            <div className="rounded-lg border border-slate-200 overflow-hidden">
+            <div className="rounded-lg border border-slate-200 overflow-clip">
               <ResizableTable id="webhook-deliveries" rows={deliveries}
                 theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-3 py-1.5 font-medium" tdClass="px-3 py-1.5 text-slate-600"
                 columns={[

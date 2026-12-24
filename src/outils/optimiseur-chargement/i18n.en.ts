@@ -613,6 +613,8 @@ const en: Record<string, string> = {
   "Afficher le véhicule {n} : {label}": "Show vehicle {n}: {label}",
   "Affiché ci-dessous": "Shown below",
   "{units} unité(s) · {v1} {wu} · volume {v2}{v3}": "{units} unit(s) · {v1} {wu} · volume {v2}{v3}",
+  "Faire défiler le tableau de gauche à droite": "Scroll the table left and right",
+  "Glisser pour voir les autres colonnes": "Drag to see the other columns",
 };
 
 export default en;

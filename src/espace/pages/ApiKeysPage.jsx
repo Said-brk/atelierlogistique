@@ -97,7 +97,7 @@ export default function ApiKeysPage({ inSettings = false }) {
         {error && <div className="text-sm text-red-700">{error}</div>}
 
         {admin && (
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
             <div className="px-4 py-3 border-b border-slate-200 font-semibold text-slate-900">{tr('Clés')}</div>
             {keys === null ? <div className="p-6 flex justify-center text-slate-400"><Loader2 className="animate-spin" /></div>
               : keys.length === 0 ? <div className="p-6 text-sm text-slate-500">{tr('Aucune clé pour le moment.')}</div> : (

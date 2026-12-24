@@ -159,12 +159,12 @@ export default function TransportControlPage() {
               </div>
             ))}
           </div>
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
             <div className="px-4 py-3 border-b border-slate-100 font-semibold text-slate-900 text-sm">{tr('Par transporteur')}</div>
             <ResizableTable id="transport-carriers" rows={stats} rowKey={(s) => s.carrier} columns={statCols} onRowClick={(s) => setCarrier(s.carrier === carrier ? '' : s.carrier)}
               theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" />
           </section>
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
             <div className="px-4 py-3 border-b border-slate-100 font-semibold text-slate-900 text-sm">{tr('Chargements')} <span className="text-slate-400 font-normal">· {shown.length}</span></div>
             <ResizableTable id="transport-rows" rows={shown} columns={rowCols} onRowClick={(r) => navigate(`/app/chargements/${r.code}`)}
               theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" />

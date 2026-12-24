@@ -6,6 +6,7 @@
 
 import { useRef, useState } from 'react';
 import { t as tr } from '../shared/i18n/core';
+import ScrollX from '../shared/ui/ScrollX';
 
 const PREFIX = 'al.espace.cols.';
 const load = (id) => { try { return JSON.parse(localStorage.getItem(PREFIX + id)) || null; } catch { return null; } };
@@ -42,7 +43,7 @@ export default function ResizableTable({
   const clip = fixed ? ' overflow-hidden' : '';
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollX>
       <table className="w-full text-sm" style={fixed ? { tableLayout: 'fixed', minWidth: total } : undefined}>
         {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={{ width: widths[c.key] }} />)}<col /></colgroup>}
         <thead className={theadClass}>
@@ -70,6 +71,6 @@ export default function ResizableTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollX>
   );
 }

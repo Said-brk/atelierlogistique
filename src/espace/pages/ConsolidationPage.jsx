@@ -222,7 +222,7 @@ export default function ConsolidationPage() {
               )}
           {error && <div className="text-sm text-red-700">{error}</div>}
 
-          <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
             <div className="px-4 py-3 border-b border-slate-200 font-semibold text-slate-900">{tr('Chargements du jour')} <span className="text-slate-400 font-normal">· {list.length}</span></div>
             <ResizableTable id="consolidation-day" rows={list} columns={columns} onRowClick={(s) => navigate(`/app/chargements/${s.code}`)}
               theadClass="bg-slate-50 text-left text-xs text-slate-500" thClass="px-4 py-2 font-medium" />

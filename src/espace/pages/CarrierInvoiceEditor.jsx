@@ -15,6 +15,7 @@ import { checkInvoice, parseQuickLines, LINE_KINDS, STATUS } from '../transport/
 import { tolerance } from '../transport/control';
 import { t as tr, tText, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, parseNumber, currencySymbol } from '../../shared/units/units';
+import ScrollX from '../../shared/ui/ScrollX';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const prevMonth = () => { const n = new Date(); return [iso(new Date(Date.UTC(n.getFullYear(), n.getMonth() - 1, 1))), iso(new Date(Date.UTC(n.getFullYear(), n.getMonth(), 0)))]; };
@@ -218,7 +219,7 @@ export default function CarrierInvoiceEditor() {
           )}
         </section>
 
-        <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+        <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
           <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center gap-2">
             <div className="font-semibold text-slate-900 text-sm flex-1">{tr('Transports facturés')} <span className="text-slate-400 font-normal">· {tl.length}</span></div>
             <Btn variant="ghost" onClick={addPeriod} disabled={!cands?.length}><ListChecks size={15} /> {tr('Ajouter les chargements de la période')}{cands ? ` (${uninvoiced.length})` : ''}</Btn>
@@ -271,7 +272,7 @@ export default function CarrierInvoiceEditor() {
               {form.carrier ? tr('Ajoutez les chargements de la période, ou collez les lignes de la facture.') : tr('Choisissez d’abord le transporteur et la période.')}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-xs text-slate-500">
                   <tr>{[tr('Chargement'), tr('Départ'), tr('MPL'), tr('Théorique'), tr('Transport'), tr('Gazole'), tr('MPL facturés'), tr('Écart'), ''].map((h, i) => <th key={i} className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
@@ -297,11 +298,11 @@ export default function CarrierInvoiceEditor() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           )}
         </section>
 
-        <section className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+        <section className="rounded-xl bg-white border border-slate-200 overflow-clip">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
             <div className="font-semibold text-slate-900 text-sm flex-1">{tr('Frais annexes et autres lignes')} <span className="text-slate-400 font-normal">· {xl.length}</span></div>
             <Btn variant="ghost" onClick={() => { setXl((x) => [...x, { kind: 'waiting', shipment_id: '', label: '', amount: '' }]); setSaved(''); }}><Plus size={15} /> {tr('Ajouter une ligne')}</Btn>

@@ -10,6 +10,7 @@ import { Plus, X, ClipboardPaste } from 'lucide-react';
 import { parseTariffTable } from '../shared/carriers/tariff';
 import { t as tr } from '../shared/i18n/core';
 import { currencySymbol } from '../shared/units/units';
+import ScrollX from '../shared/ui/ScrollX';
 
 const cell = 'w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm font-jetbrains text-right focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-slate-50';
 const txt = (v) => (v == null ? '' : String(v));
@@ -192,7 +193,7 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
           {!disabled && free.length > 0 && (
             <button type="button" onClick={addZone} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline"><Plus size={14} /> {tr('Ajouter une zone')}</button>
           )}
-          <div className="overflow-x-auto">
+          <ScrollX>
             <table className="text-xs">
               <thead>
                 <tr className="text-slate-500">
@@ -259,7 +260,7 @@ export default function TariffEditor({ value, onChange, onFuel, billing, disable
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
           {!disabled && !ftl && <button type="button" onClick={addBand} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline"><Plus size={14} /> {tr('Ajouter une tranche')}</button>}
           {ftl && !vehicleItems.length && <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">{tr('Aucun véhicule : créez vos véhicules dans Paramètres › Véhicules.')}</div>}
           <p className="text-[11px] text-slate-400">{ftl ? tr('Prix en {c} par véhicule. Laissez vide un véhicule que ce transporteur ne fournit pas dans une zone.', { c: currencySymbol() }) : tr('Prix en {c}{u}, sauf tranches « Forfait ». Zone d’une destination : celle de l’agence, sinon celle choisie sur le chargement.', { c: currencySymbol(), u: PRICE_UNIT[billing] ?? '' })}</p>

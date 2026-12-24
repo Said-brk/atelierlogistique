@@ -75,6 +75,7 @@ import GuidedTour from '../../shared/tour/GuidedTour';
 import { mToL, cmToDim, dimToCm, kgToW, wToKg, m3ToV, imperial, ldmToU, ldmUnit, lengthUnit, fmtWeight } from '../../shared/units/units';
 import { wU, lU, dU, vU } from './uiHelpers';
 import { SignupNudge } from '../../shared/account/SignupPrompt';
+import { useBottomBar } from '../../shared/ui/bottomBars';
 
 const importProfiles = createLocalProfileStore();
 const IMPORT_EXTRA_OPTIONS = [
@@ -664,6 +665,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const [viewingTruck, setViewingTruck] = useState(null); // n° du véhicule de la flotte affiché
   const [truckChosen, setTruckChosen] = useState(false); // l'utilisateur a choisi un véhicule (le 1er s'affiche tout seul)
   const stickyTop = useStickyTop();
+  const ctaBar = useBottomBar();
   const fleetCardsRef = useRef(null);
   const { runFleet, resetFleet, restoreFleet, plan: fleetPlan, status: fleetStatus } = useFleetPlanner();
   // Mètres plancher par véhicule de la flotte ({ [n° camion]: FloorMeters }), calculés en arrière-plan.
@@ -1875,7 +1877,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
 
       {/* Mobile / tablette : action principale toujours accessible tant que le plan n'est pas calculé */}
       {status !== 'done' && !ctaVisible && rows.length > 0 && (
-        <div className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm px-4 py-3 print:hidden"
+        <div ref={ctaBar} className="xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm px-4 py-3 print:hidden"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
           <div className="max-w-xl mx-auto flex items-center gap-3">
             <div className="font-jetbrains text-[10px] text-slate-500 leading-tight shrink-0">
