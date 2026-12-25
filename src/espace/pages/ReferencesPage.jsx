@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { Truck, Package, Link2, Plus, Pencil, Trash2, RotateCcw, Loader2, X, Save, Check, MapPin, Route as RouteIcon, Combine, Receipt, Layers, Warehouse, Boxes, Tag, Upload } from 'lucide-react';
+import { Truck, Package, Link2, Plus, Pencil, Trash2, RotateCcw, Loader2, X, Save, Check, MapPin, Route as RouteIcon, Combine, Receipt, Layers, Warehouse, Boxes, Tag, Upload, FileText } from 'lucide-react';
 import { useEspace } from '../useEspace';
 import useReferences from '../useReferences';
 import { saveReference, deleteReference, resetReferences } from '../data';
@@ -117,6 +117,7 @@ const ADDRESS_FIELDS = [
   { key: 'city', label: N_('Ville'), type: 'text', optional: true },
   { key: 'country', label: N_('Pays'), type: 'text', optional: true, hint: N_('Imprimé seulement s’il diffère de celui de l’expéditeur.') },
   { key: 'gln', label: N_('GLN'), type: 'text', optional: true, digits: 13, check: glnCheck, hint: N_('Code GS1 du lieu (13 chiffres), fourni par le client ou GS1.') },
+  { key: 'contact', label: N_('Contact (nom, téléphone)'), type: 'text', optional: true, hint: N_('Imprimé sur la lettre de voiture.') },
 ];
 
 const SITE_FIELDS = [
@@ -213,6 +214,14 @@ const TOUR_FIELDS = [
 const CARRIER_FIELDS = [
   { key: 'code', label: N_('Code'), type: 'text', hint: N_('Ex. GEODIS, TRANS-SUD.') },
   { key: 'label', label: N_('Raison sociale'), type: 'text', wide: true },
+  { key: 'h_waybill', label: N_('Coordonnées (lettre de voiture)'), type: 'heading' },
+  { key: 'address', label: N_('Adresse'), type: 'area', optional: true, wide: true },
+  { key: 'postalCode', label: N_('Code postal'), type: 'text', optional: true },
+  { key: 'city', label: N_('Ville'), type: 'text', optional: true },
+  { key: 'country', label: N_('Pays'), type: 'text', optional: true },
+  { key: 'regId', label: N_('SIREN ou n° de TVA'), type: 'text', optional: true, hint: N_('Mention obligatoire en France. États-Unis : n° USDOT.') },
+  { key: 'contact', label: N_('Contact (nom, téléphone)'), type: 'text', optional: true, wide: true },
+  { key: 'h_billing', label: N_('Facturation'), type: 'heading' },
   { key: 'billing', label: N_('Mode de facturation'), type: 'select', wide: true, options: Object.entries(BILLING_LABELS) },
   { key: 'tariff', label: N_('Grille par zones et tranches'), type: 'tariff', wide: true },
   { key: 'rate', label: N_('Tarif de base'), type: 'num', optional: true, if: (f) => f.billing !== 'ftl' && !f.tariff?.on, unitOf: (f) => RATE_UNIT[f.billing], hint: N_('Pour les destinations absentes de la grille (vide = grille seulement).') },
@@ -682,7 +691,17 @@ const SSCC_SETTING_FIELDS = [
   { key: 'shipBarcodes', label: N_('Coder aussi commande, GLN et code postal de livraison (AI 400, 410, 420)'), type: 'bool' },
 ];
 
+const WAYBILL_FIELDS = [
+  { key: 'nature', label: N_('Nature de la marchandise par défaut'), type: 'text', optional: true, wide: true, hint: N_('Pour les lignes dont la référence n’est pas un article connu. Ex. produits alimentaires secs sur palettes.') },
+  { key: 'copies', label: N_('Exemplaires par lettre'), type: 'num', optional: true, hint: N_('Vide = 3 pour une lettre nationale, 4 pour une CMR.') },
+  { key: 'payment', label: N_('Port à la charge de'), type: 'select', options: [['sender', N_('l’expéditeur (port payé)')], ['receiver', N_('le destinataire (port dû)')]] },
+  { key: 'instructions', label: N_('Instructions permanentes au transporteur'), type: 'area', optional: true, wide: true, hint: N_('Ex. hayon obligatoire, palettes à échanger, prise de rendez-vous.') },
+];
+
 const SETTINGS = {
+  waybill: { title: N_('Lettre de voiture'), icon: FileText, fields: WAYBILL_FIELDS,
+    defaultItem: { kind: 'setting', code: 'waybill', label: 'Lettre de voiture', active: true, sort: 40, data: { nature: '', copies: null, payment: 'sender', instructions: '' } },
+    intro: N_('Repris sur chaque lettre de voiture (chargement › Actions › Lettre de voiture). Le reste vient des sites, des destinations, des transporteurs et des articles.') },
   sscc: { title: N_('Étiquettes SSCC'), icon: Tag, fields: SSCC_SETTING_FIELDS, extra: SsccCounter,
     defaultItem: { kind: 'setting', code: 'sscc', label: 'Étiquettes SSCC', active: true, sort: 30, data: { prefix: '', extension: '0', internalPrefix: 'PAL-', format: 'A5', copies: 2, dateKind: '15', shipBarcodes: false } },
     intro: N_('Repris automatiquement sur chaque étiquette palette : préfixe GS1, format, exemplaires. Le compteur est partagé par toute l’équipe : jamais deux palettes avec le même SSCC.') },
@@ -748,6 +767,7 @@ const SUB = [
   { to: `${BASE}/sites`, label: N_('Sites d’expédition'), icon: Warehouse },
   { to: `${BASE}/articles`, label: N_('Articles'), icon: Boxes },
   { to: `${BASE}/sscc`, label: N_('Étiquettes SSCC'), icon: Tag },
+  { to: `${BASE}/lettre-voiture`, label: N_('Lettre de voiture'), icon: FileText },
   { to: `${BASE}/regroupement`, label: N_('Regroupement'), icon: Combine },
   { to: `${BASE}/arrimage`, label: N_('Arrimage'), icon: Link2 },
 ];
@@ -775,6 +795,7 @@ export default function ReferencesPage() {
         <Route path="sites" element={<RefTable kind="site" />} />
         <Route path="articles" element={<RefTable kind="article" />} />
         <Route path="sscc" element={<SettingSection key="sscc" code="sscc" />} />
+        <Route path="lettre-voiture" element={<SettingSection key="waybill" code="waybill" />} />
         <Route path="regroupement" element={<SettingSection key="consolidation" code="consolidation" />} />
         <Route path="arrimage" element={<SettingSection key="lashing" code="lashing" />} />
         <Route path="*" element={<Navigate to={`${BASE}/vehicules`} replace />} />
