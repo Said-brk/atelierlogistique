@@ -67,6 +67,7 @@ export function demoReferences(lang = 'fr') {
     {
       code: 'DEMO-MESS', label: T(lang, 'Messagerie Démo', 'Demo LTL carrier'),
       data: {
+        address: '14 rue des Transporteurs', postalCode: '93290', city: 'Tremblay-en-France', country: 'FR', regId: T(lang, '000 000 000 (fictif)', '000 000 000 (fictitious)'),
         billing: 'weight', rate: null, kgPerM3: 250, kgPerLdm: 1750, minCharge: 35, fuelPct: 18, fuelByMonth: {}, zones: [], prices: {}, stopFee: null,
         tariff: {
           mode: 'per_dest',
@@ -90,6 +91,7 @@ export function demoReferences(lang = 'fr') {
     {
       code: 'DEMO-LOT', label: T(lang, 'Affrètement Démo', 'Demo FTL carrier'),
       data: {
+        address: T(lang, 'ZI Nord, 3 rue du Port', 'North industrial park, 3 rue du Port'), postalCode: '69200', city: 'Vénissieux', country: 'FR', regId: T(lang, '000 000 000 (fictif)', '000 000 000 (fictitious)'),
         billing: 'ftl', rate: null, prices: { semi: 980, porteur19: 690, fourgon20: 390 }, minCharge: null, fuelPct: 12, fuelByMonth: {}, zones: [], stopFee: 40,
         // Tarification simplifiée : forfait par type de camion et par zone (pas de tranches).
         tariff: {

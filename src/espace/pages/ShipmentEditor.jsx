@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Loader2, QrCode, PackageCheck, X, Copy, Trash2, CheckCircle2, RotateCcw, ClipboardList } from 'lucide-react';
+import { Loader2, QrCode, PackageCheck, X, Copy, Trash2, CheckCircle2, RotateCcw, ClipboardList, FileText } from 'lucide-react';
 import LoadOptimizer from '../../outils/optimiseur-chargement/LoadOptimizer.jsx';
 import { useEspace } from '../useEspace';
 import { getShipment, createShipment, updateShipment, palletizationsOfShipment, shareUrlOf, shipmentStatus, markShipmentLoaded, deleteShipment, duplicateShipment, mergedCount, pullPalletizations, DOCK_STATUSES, OPEN_STATUSES, SOURCE } from '../data';
@@ -17,6 +17,7 @@ import { quote, factsOf, routeOf, rankCarriers, vehicleSizesOf, ftlPrices } from
 import CarrierCompare from '../CarrierCompare';
 import PickPalletizationDialog from '../PickPalletizationDialog';
 import DispatchDialog from '../sscc/DispatchDialog';
+import WaybillDialog from '../waybill/WaybillDialog';
 import { tolerance } from '../transport/control';
 import { t as tr, numLocale } from '../../shared/i18n/core';
 import { fmtMoney, fmtWeight, parseNumber } from '../../shared/units/units';
@@ -85,6 +86,7 @@ export default function ShipmentEditor() {
   const [pzs, setPzs] = useState([]);
   const [quaiOpen, setQuaiOpen] = useState(false);
   const [dispatchOf, setDispatchOf] = useState(null); // chargement enregistré : liste de colisage et DESADV
+  const [waybillOf, setWaybillOf] = useState(null); // chargement enregistré : lettre(s) de voiture
   const [picking, setPicking] = useState(false); // choix des palettisations à reprendre
   const [proofOf, setProofOf] = useState(undefined); // undefined = fermé ; null = toutes ; n = camion n
   // Arrivée depuis « Charger le camion » d'une palettisation : palettes déjà écrites dans ce chargement.
@@ -191,11 +193,14 @@ export default function ShipmentEditor() {
       <PackageCheck size={15} /> {tr('Marquer chargé')}</Btn>,
     reopen: <Btn variant="ghost" onClick={doReopen} disabled={ed.saving}><RotateCcw size={15} /> {tr('Rouvrir')}</Btn>,
   }[step];
-  // Liste de colisage / DESADV : à partir de la version enregistrée (enregistrée d'abord si besoin).
-  const openDispatch = async () => {
+  // Documents de transport (liste de colisage / DESADV, lettre de voiture) : à partir de la version enregistrée
+  // (enregistrée d'abord si besoin).
+  const openDocument = async (show) => {
     const d = ed.dirty ? await ed.save() : ed.doc;
-    if (d) setDispatchOf(d);
+    if (d) show(d);
   };
+  const openDispatch = () => openDocument(setDispatchOf);
+  const openWaybill = () => openDocument(setWaybillOf);
   // Reprendre des palettisations : on enregistre la saisie, leurs palettes sont ajoutées en base, puis on relit.
   const pickPallets = async (codes) => {
     const d = ed.dirty ? await ed.save() : ed.doc;
@@ -239,6 +244,7 @@ export default function ShipmentEditor() {
           step !== 'loaded' && st !== 'loaded' && { label: tr('Marquer chargé (sans QR code)'), icon: PackageCheck, color: '#6D28D9', onClick: markLoaded, disabled: !s, hint: s ? '' : noPlan },
           step !== 'reopen' && reopenable && { label: tr('Rouvrir'), icon: RotateCcw, onClick: doReopen },
           { label: tr('Liste de colisage et DESADV'), icon: ClipboardList, onClick: openDispatch },
+          { label: tr('Lettre de voiture'), icon: FileText, onClick: openWaybill },
           { divider: true },
           { label: tr('Dupliquer'), icon: Copy, onClick: duplicate },
           { label: tr('Supprimer…'), icon: Trash2, danger: true, onClick: remove },
@@ -325,6 +331,7 @@ export default function ShipmentEditor() {
       <LoadOptimizer key={`${ed.doc.id}:${ed.instance}`} workspace={{ initial: initialOf(ed.doc), references: refs.tools, agencies, onPickPallets: OPEN_STATUSES.includes(ed.doc.status) ? () => setPicking(true) : null, onChange: onToolChange, shareUrl, locked, trucks, truckPhase: DOCK_STATUSES.includes(ed.doc.status) ? 'todo' : 'plan', vehicleCosts, carrierQuote }} />
       {picking && <PickPalletizationDialog orgId={org.id} shipment={ed.doc} onPick={pickPallets} onClose={() => setPicking(false)} />}
       {dispatchOf && <DispatchDialog doc={dispatchOf} items={refs.items} carrierLabel={carriers.find((c) => c.code === dispatchOf.carrier)?.label ?? ''} onClose={() => setDispatchOf(null)} />}
+      {waybillOf && <WaybillDialog doc={waybillOf} items={refs.items} orgName={org.name} onClose={() => setWaybillOf(null)} />}
       {proofOf !== undefined && <ProofViewer proofs={proofs} truck={proofOf} onClose={() => setProofOf(undefined)} />}
       {quaiOpen && <GuideQrModal url={shareUrlOf(ed.doc)} onClose={() => setQuaiOpen(false)} title={`${ed.doc.code} · ${tr('plan pas à pas pour le cariste')}`}
         note={tr('Lien permanent : il affiche toujours la dernière version enregistrée. Si vous modifiez le plan, enregistrez : le cariste voit la nouvelle version.')} />}

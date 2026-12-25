@@ -24,9 +24,14 @@ export default function ScrollX({ children, className = '' }) {
   const geo = { ...m, track: m.view };
   const thumb = thumbOf(geo);
 
+  // Dernière mesure gardée à part : comparer dans setM(o => …) bouclait sans fin quand un tableau caché réapparaissait
+  // (mise à jour du ResizeObserver encore en attente pendant que l'effet ci-dessous relance un rendu).
+  const last = useRef(NONE);
   const read = () => {
-    const b = box.current;
-    if (b) setM((o) => (o.x === b.scrollLeft && o.view === b.clientWidth && o.full === b.scrollWidth ? o : { x: b.scrollLeft, view: b.clientWidth, full: b.scrollWidth }));
+    const b = box.current, o = last.current;
+    if (!b || (o.x === b.scrollLeft && o.view === b.clientWidth && o.full === b.scrollWidth)) return;
+    last.current = { x: b.scrollLeft, view: b.clientWidth, full: b.scrollWidth };
+    setM(last.current);
   };
   useLayoutEffect(read); // le contenu a pu changer (lignes, colonnes)
   useEffect(() => {

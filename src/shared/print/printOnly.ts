@@ -5,12 +5,16 @@
 // Sans cet arbitrage, chaque feuille masquait toutes les autres : page blanche dès que deux feuilles coexistaient.
 // Android : window.print() rend la main tout de suite ; la clé n'est retirée qu'à « afterprint ».
 
-export type PrintKey = 'load' | 'pallets' | 'sscc' | 'packing';
+export type PrintKey = 'load' | 'pallets' | 'sscc' | 'packing' | 'waybill';
 
-export function printOnly(key: PrintKey): void {
+/** `title` : nom proposé pour le PDF (titre de la page pendant l'impression). */
+export function printOnly(key: PrintKey, title = ''): void {
   const html = document.documentElement;
+  const before = document.title;
   html.dataset.alPrint = key;
+  if (title) document.title = title;
   const done = () => {
+    if (title && document.title === title) document.title = before;
     if (html.dataset.alPrint === key) delete html.dataset.alPrint;
     window.removeEventListener('afterprint', done);
   };
