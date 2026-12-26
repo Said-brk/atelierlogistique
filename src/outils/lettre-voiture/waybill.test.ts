@@ -91,6 +91,10 @@ describe('lettres de voiture', () => {
     const [w] = build(load(rows), { palletizations: [pz], listDoc: 'Liste de colisage' });
     expect(w.lines).toEqual([{ id: 'pz:PZ-1', marks: 'PZ-1', packages: 2, packaging: 'Palette EUR 120×80', nature: 'Café 1 kg, Pack eau', weightKg: 500, volumeM3: 1.92, units: 70 }]);
     expect([w.orders, w.docs]).toEqual([['CMD-9'], 'Liste de colisage']);
+    // Une palette retirée du camion : la nature et le nombre de colis sont ceux de la palette restante.
+    const both = [row('x', { quantity: 2, origin: 'PZ-1', unitIds: ['P1', 'P2'] })];
+    const [left] = build(load(both, { base: { placedItems: [{ id: 'x#1', definitionId: 'x' }] } }), { palletizations: [pz] });
+    expect(left.lines[0]).toMatchObject({ packages: 1, nature: 'Pack eau', units: 30 });
   });
 
   it('nature : article, sinon référence rédigée, sinon réglage ; un code n’est jamais pris pour une nature', () => {

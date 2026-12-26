@@ -1,5 +1,11 @@
 // Traductions anglaises du générateur d'étiquettes palettes SSCC.
 const en: Record<string, string> = {
+  "Plan non calculé : toutes les lignes saisies sont reprises. Calculez le plan pour ne lister que ce qui est chargé.": "Plan not calculated: all entered lines are included. Calculate the plan to list only what is loaded.",
+  "{pz} : palettes non chargées, absentes de la liste et du DESADV : {refs}.": "{pz}: pallets not loaded, left out of the list and the DESADV: {refs}.",
+  "{n} colis non chargé(s) dans le plan : absents de la liste et du DESADV.": "{n} package(s) not loaded in the plan: left out of the list and the DESADV.",
+  "{pz} : {n} palettes chargées sur {m}, réparties entre plusieurs camions. Vérifiez lesquelles avant d’envoyer le DESADV.": "{pz}: {n} of {m} pallets loaded, split across several trucks. Check which ones before sending the DESADV.",
+  "On ne sait pas exactement quelles palettes sont chargées (voir l’alerte en jaune). Créer quand même le DESADV ?": "It is not known exactly which pallets are loaded (see the yellow alert). Create the DESADV anyway?",
+  "Rien n’est chargé dans le plan : ni liste de colisage, ni DESADV.": "Nothing is loaded in the plan: no packing list, no DESADV.",
   "1 · IDENTIFICATION DES PALETTES": "1 · PALLET IDENTIFICATION",
   "17 chiffres (calcul) ou 18 (vérification)": "17 digits (calculate) or 18 (verify)",
   "18 chiffres, (00) facultatif": "18 digits, (00) optional",
