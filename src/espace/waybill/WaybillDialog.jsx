@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { shipmentDispatchData } from '../data';
 import { Btn } from '../ui';
 import { ssccRefs } from '../../outils/etiquette-sscc/workspace';
-import { applyEdits, buildWaybills, copiesOf, countryCode, issuesOf, kindOf, notLoaded, numberOf, totalsOf, waybillSettings } from '../../outils/lettre-voiture/waybill';
+import { applyEdits, buildWaybills, copiesOf, countryCode, isPlanned, issuesOf, kindOf, notLoaded, numberOf, totalsOf, waybillSettings } from '../../outils/lettre-voiture/waybill';
 import { kgToW, wToKg, m3ToV, volumeUnit, weightUnit, imperial, parseNumber } from '../../shared/units/units';
 import { t as tr, N_, numLocale } from '../../shared/i18n/core';
 import { printOnly, printCss } from '../../shared/print/printOnly';
@@ -173,6 +173,7 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
   const dirty = state !== EMPTY && (Object.keys(state.edits).length > 0 || state.kind !== 'auto' || state.copies != null || state.site != null);
   const stale = dirty && state.base && built && state.base !== base && Object.values(state.edits.letters ?? {}).some((l) => l.lines);
   const missing = useMemo(() => (built ? notLoaded(doc) : 0), [built, doc]);
+  const planned = useMemo(() => isPlanned(doc), [doc]);
   const warns = new Set((sel?.issues ?? []).flatMap((i) => WARNS[i] ?? []));
   const nCopies = (kind) => state.copies ?? copiesOf(kind, settings);
   const letterPaper = imperial();
@@ -203,7 +204,9 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
         <div className="overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
           {!built && <div className="py-10 flex justify-center text-slate-400"><Loader2 className="animate-spin" /></div>}
           {error && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-          {built && !letters.length && <div className="py-8 text-center text-sm text-slate-500">{tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
+          {built && !letters.length && <div className="py-8 text-center text-sm text-slate-500" data-testid="waybill-empty">{missing > 0
+            ? tr('Rien n’est chargé dans le plan ({n} palette(s) ou colis restent à charger) : aucune lettre de voiture à établir.', { n: missing })
+            : tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
           {letters.length > 1 && (
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={tr('Lettres de voiture')}>
               {letters.map((l) => (
@@ -214,12 +217,13 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
               ))}
             </div>
           )}
-          {sel && (sel.issues.length > 0 || missing > 0 || stale || usOnly) && (
+          {sel && (!planned || sel.issues.length > 0 || missing > 0 || stale || usOnly) && (
             <ul className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 space-y-1" data-testid="waybill-issues">
               {sel.issues.map((i) => (
                 <li key={i} className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{tr(ISSUES[i][0])}
                   {ISSUES[i][1] && <> <button type="button" onClick={() => goSettings(ISSUES[i][1])} className="font-medium underline">{tr('Compléter dans les paramètres')}</button></>}</span></li>
               ))}
+              {!planned && <li className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{tr('Plan non calculé : toutes les lignes saisies sont reprises. Calculez le plan pour n’imprimer que ce qui est chargé.')}</span></li>}
               {missing > 0 && <li className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{tr('{n} palette(s) ou colis non chargé(s) dans le plan : absents des lettres.', { n: missing })}</span></li>}
               {stale && <li className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{tr('Le chargement a changé depuis vos corrections : vérifiez les quantités.')}</span></li>}
               {usOnly && <li className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" /><span>{tr('Trajet aux États-Unis : ce modèle européen ne remplace pas un Bill of Lading.')}</span></li>}

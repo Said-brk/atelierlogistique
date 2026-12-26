@@ -4,7 +4,8 @@
 //  • Type : nationale (même pays au départ et à l'arrivée) ou CMR (transport international), déduit des adresses.
 //      nationale : mentions de l'article 4 de l'arrêté français du 9 novembre 1999 ;
 //      CMR       : mentions de l'article 6 de la convention de Genève du 19 mai 1956.
-//  • Marchandise : ce qui est réellement placé dans le plan (sinon les lignes saisies). Palettes issues d'une
+//  • Marchandise : ce qui est réellement placé dans le plan ; les lignes saisies seulement si aucun plan n'est
+//    calculé (isPlanned). Palettes issues d'une
 //    palettisation : une ligne par palettisation, nature = articles qu'elles contiennent. Palettes saisies directement :
 //    une ligne chacune, nature = article reconnu, sinon la référence si elle décrit la marchandise, sinon la nature
 //    par défaut de l'entreprise.
@@ -53,7 +54,8 @@ interface Plan {
 }
 export interface WaybillShipment {
   code: string; external_id?: string | null; departure_at?: string | null; carrier?: string | null;
-  input?: { rows?: Row[] } | null; result?: { summary?: { vehicle?: string } | null; plan?: Plan | null } | null;
+  input?: { rows?: Row[]; excludedStops?: number[] } | null;
+  result?: { summary?: { vehicle?: string; packed?: number; unpacked?: number } | null; plan?: Plan | null } | null;
 }
 
 const s = (v: unknown) => (v == null ? '' : String(v).trim());
@@ -109,27 +111,41 @@ export const cityLine = (p: WaybillParty) => (['US', 'CA', 'GB', 'IE'].includes(
   ? [p.city, p.postalCode].filter(Boolean).join(', ') : [p.postalCode, p.city].filter(Boolean).join(' '));
 
 // ---------------------------------------------------------------- Construction
-/** Véhicules du plan : quantité placée par ligne. Sans plan exploitable : un véhicule avec toutes les lignes. */
-function trucksOf(doc: WaybillShipment, rows: Row[]): { index: number | null; label: string; qty: Map<string, number> }[] {
+interface Loading { planned: boolean; trucks: { index: number | null; label: string; qty: Map<string, number> }[] }
+/**
+ * Ce qui est chargé, par véhicule : quantité par ligne. `planned` : les quantités viennent d'un calcul.
+ *  • Plan calculé : il fait foi, MÊME VIDE (tout retiré à la main, ou rien ne rentre) : aucune lettre.
+ *  • Pas de plan (jamais calculé, ou calculé pour d'autres lignes) : toutes les lignes saisies, sauf les arrêts
+ *    retirés du camion ; l'écran le signale.
+ */
+function loadingOf(doc: WaybillShipment, rows: Row[]): Loading {
   const ids = new Set(rows.map((r) => r.id));
-  const plan = doc.result?.plan;
-  const fleet = plan?.fleet?.trucks ?? [];
-  if (fleet.length) {
-    const list = fleet.map((t) => {
+  /** Plan de ces lignes-ci : vide, ou dont au moins un colis correspond. */
+  const matches = (list: string[]) => !list.length || list.some((id) => ids.has(id));
+  const plan = doc.result?.plan, summary = doc.result?.summary;
+  const label = s(summary?.vehicle);
+
+  const fleet = plan?.fleet?.trucks;
+  if (fleet?.length && matches(fleet.flatMap((t) => (t.definitions ?? []).map((d) => d.id)))) {
+    return { planned: true, trucks: fleet.map((t) => {
       const qty = new Map<string, number>();
       for (const d of t.definitions ?? []) qty.set(d.id, (qty.get(d.id) ?? 0) + n(d.quantity));
       return { index: fleet.length > 1 ? t.index : null, label: s(t.container?.label), qty };
-    });
-    if (list.some((t) => [...t.qty.keys()].some((id) => ids.has(id)))) return list;
+    }) };
   }
   const placed = plan?.manual?.placed ?? plan?.base?.placedItems;
-  if (placed?.some((p) => ids.has(p.definitionId))) {
+  if (placed && matches(placed.map((p) => p.definitionId))) {
     const qty = new Map<string, number>();
     for (const p of placed) qty.set(p.definitionId, (qty.get(p.definitionId) ?? 0) + 1);
-    return [{ index: null, label: s(doc.result?.summary?.vehicle), qty }];
+    return { planned: true, trucks: [{ index: null, label, qty }] };
   }
-  return [{ index: null, label: s(doc.result?.summary?.vehicle), qty: new Map(rows.map((r) => [r.id, Math.max(0, Math.floor(n(r.quantity)))])) }];
+  // Résumé enregistré sans le détail du plan : il suffit quand tout est chargé, ou quand rien ne l'est.
+  const nothing = !plan && summary?.packed === 0, everything = !plan && summary?.unpacked === 0;
+  const out = new Set(doc.input?.excludedStops ?? []);
+  const qty = new Map(rows.map((r) => [r.id, nothing || out.has(r.stop ?? 1) ? 0 : Math.max(0, Math.floor(n(r.quantity)))]));
+  return { planned: nothing || everything, trucks: [{ index: null, label, qty }] };
 }
+const rowsOf = (doc: WaybillShipment) => (doc.input?.rows ?? []).filter((r) => r.reference || n(r.length));
 
 const MAX_NATURES = 4;
 /** « Pack eau, Carton café, Lessive… » : 4 articles au plus, puis « + 3 ». */
@@ -153,7 +169,7 @@ const GENERIC = /\b(palettes?|pallets?|colis|cartons?|caisses?|box(es)?|cases?|l
 export const describes = (ref: string) => /\p{Ll}{3,}/u.test(ref.replace(GENERIC, ''));
 
 export function buildWaybills(o: BuildInput): Waybill[] {
-  const rows = (o.shipment.input?.rows ?? []).filter((r) => r.reference || n(r.length));
+  const rows = rowsOf(o.shipment);
   const set = waybillSettings(o.items);
   const word = o.palletWord ?? 'Palette', caseWord = o.caseWord ?? 'Colis';
   const byCode = (kind: string, code: string) => o.items.find((i) => i.kind === kind && i.code === code) ?? null;
@@ -163,7 +179,7 @@ export function buildWaybills(o: BuildInput): Waybill[] {
   const pzOf = new Map(o.palletizations.map((p) => [p.code, p]));
 
   const out: Waybill[] = [];
-  for (const truck of trucksOf(o.shipment, rows)) {
+  for (const truck of loadingOf(o.shipment, rows).trucks) {
     const groups = new Map<string, { dest: Destination | null; raw: string; stop: number; rows: { r: Row; qty: number }[] }>();
     for (const r of rows) {
       const qty = truck.qty.get(r.id) ?? 0;
@@ -291,7 +307,10 @@ export function issuesOf(w: Waybill, kind: WaybillKind): WaybillIssue[] {
 
 /** Colis saisis mais absents du plan (non chargés) : ils ne figurent pas sur les lettres. */
 export function notLoaded(doc: WaybillShipment): number {
-  const rows = (doc.input?.rows ?? []).filter((r) => r.reference || n(r.length));
-  const trucks = trucksOf(doc, rows);
+  const rows = rowsOf(doc);
+  const { trucks } = loadingOf(doc, rows);
   return rows.reduce((t, r) => t + Math.max(0, Math.floor(n(r.quantity)) - trucks.reduce((q, x) => q + (x.qty.get(r.id) ?? 0), 0)), 0);
 }
+
+/** Les quantités viennent-elles d'un plan calculé ? Sinon les lettres reprennent toutes les lignes saisies. */
+export const isPlanned = (doc: WaybillShipment) => loadingOf(doc, rowsOf(doc)).planned;

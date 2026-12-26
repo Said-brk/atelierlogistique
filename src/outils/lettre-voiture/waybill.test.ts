@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ssccRefs } from '../etiquette-sscc/workspace';
-import { applyEdits, buildWaybills, cityLine, copiesOf, countryCode, describes, issuesOf, kindOf, maxLines, notLoaded, numberOf, printedLines, totalsOf, waybillSettings, type WaybillShipment } from './waybill';
+import { applyEdits, buildWaybills, cityLine, copiesOf, countryCode, describes, isPlanned, issuesOf, kindOf, maxLines, notLoaded, numberOf, printedLines, totalsOf, waybillSettings, type WaybillShipment } from './waybill';
 
 const item = (kind: string, code: string, label: string, data: Record<string, unknown> = {}) => ({ kind, code, label, data, active: true, sort: 1 });
 const items = [
@@ -43,6 +43,37 @@ describe('lettres de voiture', () => {
     const m = load([row('a'), row('b')], { base, manual: { placed: [{ definitionId: 'a' }] } });
     expect(build(m)[0].lines.map((l) => [l.id, l.packages])).toEqual([['row:a', 1]]);
     expect(notLoaded(load([row('a')]))).toBe(0); // pas de plan : tout est repris
+  });
+
+  it('plan calculé mais vide : aucune lettre, tout est signalé comme non chargé', () => {
+    const base = { placedItems: Array.from({ length: 10 }, () => ({ definitionId: 'a' })) };
+    const rows = [row('a', { quantity: 10 })];
+    const emptied = load(rows, { base, manual: { placed: [] } });          // les 10 retirés à la main
+    expect([build(emptied), notLoaded(emptied)]).toEqual([[], 10]);
+    const one = load(rows, { base, manual: { placed: [{ definitionId: 'a' }] } });
+    expect([totalsOf(build(one)[0]).packages, notLoaded(one)]).toEqual([1, 9]);
+    const nothingFits = load(rows, { base: { placedItems: [] }, manual: null }); // rien ne rentre
+    expect([build(nothingFits), notLoaded(nothingFits)]).toEqual([[], 10]);
+    const fleet = load(rows, { fleet: { trucks: [{ index: 1, definitions: [] }] } });
+    expect([build(fleet), notLoaded(fleet)]).toEqual([[], 10]);
+  });
+
+  it('sans plan : toutes les lignes, sauf les arrêts retirés, et l’écran en est averti', () => {
+    const rows = [row('a'), row('b', { destination: 'BRU', stop: 2 })];
+    const none = load(rows, null, { result: null });
+    expect([build(none).length, notLoaded(none), isPlanned(none)]).toEqual([2, 0, false]);
+    const without = { ...none, input: { rows: rows as never, excludedStops: [2] } };
+    expect([build(without).map((w) => w.receiver.name), notLoaded(without)]).toEqual([['Lille Lesquin'], 2]);
+    const other = load(rows, { base: { placedItems: [{ definitionId: 'ancienne-ligne' }] } }); // plan d'autres lignes
+    expect([build(other).length, isPlanned(other)]).toEqual([2, false]);
+    expect(isPlanned(load(rows, { base: { placedItems: [] } }))).toBe(true);
+  });
+
+  it('résumé enregistré sans le détail du plan', () => {
+    const summary = (packed: number, unpacked: number) => load([row('a')], null, { result: { summary: { vehicle: 'Semi', packed, unpacked }, plan: null } });
+    expect([build(summary(0, 2)), isPlanned(summary(0, 2))]).toEqual([[], true]);                                    // rien de chargé
+    expect([totalsOf(build(summary(2, 0))[0]).packages, isPlanned(summary(2, 0))]).toEqual([2, true]);               // tout est chargé
+    expect([totalsOf(build(summary(1, 1))[0]).packages, isPlanned(summary(1, 1))]).toEqual([2, false]);              // on ne sait pas lesquels
   });
 
   it('flotte : une lettre par camion et par destination', () => {
