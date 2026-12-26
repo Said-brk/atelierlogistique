@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ssccRefs } from '../workspace';
 import { buildDispatch, dispatchCsv, desadvEdifact, toLatin1, latin1Bytes } from '../dispatch';
+import { loadingOf } from '../../optimiseur-chargement/loaded';
 
 const item = (kind: string, code: string, label: string, data: Record<string, unknown>) => ({ kind, code, label, data, active: true, sort: 1 });
 const refs = ssccRefs([
@@ -93,5 +94,51 @@ describe('liste de colisage', () => {
   it('jeu de caractères UNOC : accents gardés, le reste converti ; octets Latin-1', () => {
     expect(toLatin1('Bœuf 5 € — Ünïcode ✓ é')).toBe('Boeuf 5 EUR - Ünïcode ? é');
     expect([...latin1Bytes('é×')]).toEqual([0xe9, 0xd7]);
+  });
+});
+
+describe('liste de colisage et DESADV : seulement ce qui est chargé', () => {
+  // Ligne « p1 » : les 2 palettes de PZ-1 ; « x1 » : 3 colis hors palettisation.
+  const rows = [{ ...shipment.rows[0], quantity: 2, unitIds: ['PAL-001', 'PAL-002'] }, shipment.rows[1]];
+  const both = labels.map((l) => ({ ...l, status: 'active' }));
+  const at = (...ids: string[]) => ids.map((id) => ({ id, definitionId: id.split('#')[0] }));
+  const base = { placedItems: at('p1#0', 'p1#1', 'x1#0', 'x1#1', 'x1#2') };
+  const build = (plan: unknown) => buildDispatch({ shipment: { ...shipment, rows }, palletizations: [pz], labels: both, refs, site, loaded: loadingOf({ input: { rows }, result: plan ? { plan: plan as never } : null }) });
+  const edi = (d: ReturnType<typeof build>) => desadvEdifact(d).files.map((f) => f.edi).join('');
+
+  it('tout est chargé : comme avant, sans alerte de plus', () => {
+    const d = build({ base });
+    expect(d.totals).toEqual({ pallets: 2, units: 103, grossKg: 1034.3 });
+    expect(d.warnings.filter((w) => /noPlan|leftOut|unsure/.test(w))).toEqual([]);
+  });
+
+  it('palette retirée du camion : ni dans la liste, ni dans le DESADV, et nommée', () => {
+    const d = build({ base, manual: { placed: at('p1#1', 'x1#0') } });
+    expect(d.groups.map((g) => [g.name, g.pallets.map((p) => p.ref), g.loose.map((l) => l.qty)])).toEqual([['Plateforme Lyon', ['PAL-002'], []], ['Magasin Nantes', [], [1]]]);
+    expect(d.warnings).toEqual(expect.arrayContaining(['leftOut:PZ-1:PAL-001', 'leftOutLoose:2']));
+    expect(edi(d)).toContain('330123450000000024'); expect(edi(d)).not.toContain('330123450000000017');
+    expect(dispatchCsv(d)).not.toContain('PAL-001');
+    expect(d.unsure).toBe(false);
+  });
+
+  it('camion vide : rien à expédier, aucun DESADV', () => {
+    const d = build({ base, manual: { placed: [] } });
+    expect([d.groups, d.totals.pallets, desadvEdifact(d).files]).toEqual([[], 0, []]);
+  });
+
+  it('pas de plan calculé : tout est repris, et signalé', () => {
+    const d = build(null);
+    expect([d.totals.pallets, d.warnings.includes('noPlan')]).toEqual([2, true]);
+  });
+
+  it('ligne répartie entre deux camions et chargée en partie : nombre juste, palettes à vérifier', () => {
+    const fleet = { trucks: [{ index: 1, definitions: [], edit: { placed: [], computed: { definitions: [{ id: 'p1', quantity: 1 }] } } }, { index: 2, definitions: [{ id: 'p1', quantity: 1 }, { id: 'x1', quantity: 3 }] }] };
+    const d = build({ fleet });
+    expect([d.totals.pallets, d.unsure, d.warnings.includes('unsure:PZ-1:1:2')]).toEqual([1, true, true]);
+  });
+
+  it('palettes absentes des lignes du chargement : pas expédiées', () => {
+    const d = buildDispatch({ shipment: { ...shipment, rows: [rows[1]] }, palletizations: [pz], labels: both, refs, site, loaded: loadingOf({ input: { rows: [rows[1]] }, result: null }) });
+    expect([d.totals.pallets, d.warnings.includes('leftOut:PZ-1:PAL-001, PAL-002')]).toEqual([0, true]);
   });
 });

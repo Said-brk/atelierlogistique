@@ -1,6 +1,6 @@
 // Chargement › Liste de colisage et avis d'expédition (DESADV).
 // Palettes des palettisations reliées (SSCC, articles, lots, dates, poids) + colis saisis directement,
-// groupés par destination. Sorties : liste de colisage A4 imprimable (une page par destination, à signer),
+// groupés par destination, limités à ce qui est chargé dans le plan. Sorties : liste de colisage A4 imprimable (une page par destination, à signer),
 // tableur CSV (WMS / ERP / Excel) et fichier EDI DESADV EANCOM D96A (plateforme EDI de la centrale).
 
 import { useEffect, useMemo, useState } from 'react';
@@ -11,6 +11,7 @@ import { shipmentDispatchData } from '../data';
 import { Btn, fmtDate } from '../ui';
 import { ssccRefs, addressBlock } from '../../outils/etiquette-sscc/workspace';
 import { buildDispatch, dispatchCsv, desadvEdifact, latin1Bytes } from '../../outils/etiquette-sscc/dispatch';
+import { loadingOf } from '../../outils/optimiseur-chargement/loaded';
 import { formatSscc } from '../../outils/etiquette-sscc/gs1';
 import { kgToW, weightUnit, imperial } from '../../shared/units/units';
 import { t as tr, getCurrentLang } from '../../shared/i18n/core';
@@ -18,11 +19,17 @@ import { printOnly, printCss } from '../../shared/print/printOnly';
 import ScrollX from '../../shared/ui/ScrollX';
 
 const WARN = {
+  noPlan: () => tr('Plan non calculé : toutes les lignes saisies sont reprises. Calculez le plan pour ne lister que ce qui est chargé.'),
+  leftOut: (v) => { const [pz, refs] = split(v); return tr('{pz} : palettes non chargées, absentes de la liste et du DESADV : {refs}.', { pz, refs }); },
+  leftOutLoose: (n) => tr('{n} colis non chargé(s) dans le plan : absents de la liste et du DESADV.', { n }),
+  unsure: (v) => { const [pz, n, m] = v.split(':'); return tr('{pz} : {n} palettes chargées sur {m}, réparties entre plusieurs camions. Vérifiez lesquelles avant d’envoyer le DESADV.', { pz, n, m }); },
   unlabeled: (pz) => tr('{pz} : palettes sans SSCC — imprimez leurs étiquettes depuis la palettisation.', { pz }),
   lotsUnknown: (ref) => tr('{r} : plusieurs lots sur la ligne, répartition par palette inconnue (cochez « Palettes complètes par lot » dans la palettisation).', { r: ref }),
   noGln: (name) => tr('{d} : pas de GLN, exclue du DESADV (Paramètres › Agences).', { d: name }),
   noSiteGln: () => tr('Site expéditeur sans GLN : DESADV impossible (Paramètres › Sites).'),
 };
+/** « PZ-1:PAL-001, PAL-002 » → [« PZ-1 », « PAL-001, PAL-002 »] */
+function split(v) { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }
 const warnText = (w) => { const [k, ...v] = w.split(':'); return WARN[k]?.(v.join(':')) ?? w; };
 const DATE_KIND = { 15: () => tr('DDM'), 17: () => tr('DLC') };
 const fmtW = (kg) => `${(Math.round(kgToW(kg) * 10) / 10).toLocaleString(getCurrentLang() === 'en' ? 'en-US' : 'fr-FR')} ${weightUnit()}`;
@@ -133,14 +140,18 @@ export default function DispatchDialog({ doc, items, carrierLabel, onClose }) {
   const site = refs.sites.find((s) => s.code === siteCode) ?? null;
   const d = useMemo(() => (data ? buildDispatch({
     shipment: { code: doc.code, label: doc.label, external_id: doc.external_id, departure_at: doc.departure_at, carrier: carrierLabel || doc.carrier, vehicle: doc.result?.summary?.vehicle, rows: doc.input?.rows ?? [] },
-    palletizations: data.palletizations, labels: data.labels, refs, site,
+    palletizations: data.palletizations, labels: data.labels, refs, site, loaded: loadingOf(doc),
   }) : null), [data, doc, refs, site, carrierLabel]);
   const edi = useMemo(() => (d ? desadvEdifact(d) : null), [d]);
   const vehicle = doc.result?.summary?.vehicle ?? '';
 
   const print = async () => { setPrinting(true); await new Promise((r) => setTimeout(r, 150)); printOnly('packing'); setPrinting(false); };
   const csv = () => download(`colisage-${doc.code}.csv`, dispatchCsv(d, getCurrentLang() === 'en' ? 'en' : 'fr'), 'text/csv;charset=utf-8');
-  const desadv = () => edi.files.forEach((f, i) => download(`desadv-${doc.code}${edi.files.length > 1 ? `-${i + 1}` : ''}.edi`, latin1Bytes(f.edi), 'application/edifact'));
+  const desadv = () => {
+    // Palettes supposées : le nombre est juste, pas forcément les SSCC ; l'utilisateur décide.
+    if (d.unsure && !window.confirm(tr('On ne sait pas exactement quelles palettes sont chargées (voir l’alerte en jaune). Créer quand même le DESADV ?'))) return; // eslint-disable-line no-alert
+    edi.files.forEach((f, i) => download(`desadv-${doc.code}${edi.files.length > 1 ? `-${i + 1}` : ''}.edi`, latin1Bytes(f.edi), 'application/edifact'));
+  };
   const goSettings = (page) => { onClose(); navigate(`/app/parametres/references/${page}`); };
   const empty = d && !d.groups.length;
   const ediHint = !edi?.files.length ? tr('Il faut un GLN pour le site expéditeur et pour au moins une destination.') : tr('{n} destination(s) : {d}', { n: edi.files.reduce((n, f) => n + f.names.length, 0), d: edi.files.flatMap((f) => f.names).join(', ') });
@@ -179,7 +190,8 @@ export default function DispatchDialog({ doc, items, carrierLabel, onClose }) {
               ))}
             </ul>
           )}
-          {empty && <div className="py-8 text-center text-sm text-slate-500">{tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
+          {empty && <div className="py-8 text-center text-sm text-slate-500" data-testid="dispatch-empty">{d.warnings.some((w) => w.startsWith('leftOut'))
+            ? tr('Rien n’est chargé dans le plan : ni liste de colisage, ni DESADV.') : tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
           {d?.groups.map((g) => (
             <section key={g.key} className="rounded-xl border border-slate-200 overflow-clip">
               <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 bg-slate-50 border-b border-slate-200">

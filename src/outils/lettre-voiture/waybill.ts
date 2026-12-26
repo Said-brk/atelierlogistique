@@ -14,6 +14,9 @@
 import type { SsccRefs, Site, Destination } from '../etiquette-sscc/workspace';
 import { findArticle, findDestination, type PlanPallet } from '../etiquette-sscc/pallets';
 import { baseRowId } from '../palettisation/lots';
+import { loadingOf, rowsOf, type LoadDoc, type LoadRow } from '../optimiseur-chargement/loaded';
+
+export { isPlanned, notLoaded } from '../optimiseur-chargement/loaded';
 
 export type WaybillKind = 'national' | 'cmr';
 
@@ -40,22 +43,13 @@ export interface Waybill {
 export interface WaybillSettings { nature: string; copies: number | null; payment: 'sender' | 'receiver'; instructions: string }
 
 interface Item { kind: string; code: string; label: string; data?: Record<string, unknown>; active?: boolean }
-interface Row {
-  id: string; reference?: string; quantity?: number | string; length?: number | string; width?: number | string; height?: number | string;
-  weight?: number | string; destination?: string; stop?: number; origin?: string; unitIds?: string[];
-}
+interface Row extends LoadRow { width?: number | string; height?: number | string; weight?: number | string; destination?: string }
 interface Pz {
   id: string; code: string; external_id?: string | null; rows: { id: string; reference?: string }[];
   pallets: PlanPallet[]; specs?: { id: string; label: string }[];
 }
-interface Truck { index: number; container?: { label?: string }; definitions?: { id: string; quantity: number }[] }
-interface Plan {
-  base?: { placedItems?: { definitionId: string }[] }; manual?: { placed?: { definitionId: string }[] } | null; fleet?: { trucks?: Truck[] };
-}
-export interface WaybillShipment {
+export interface WaybillShipment extends LoadDoc<Row> {
   code: string; external_id?: string | null; departure_at?: string | null; carrier?: string | null;
-  input?: { rows?: Row[]; excludedStops?: number[] } | null;
-  result?: { summary?: { vehicle?: string; packed?: number; unpacked?: number } | null; plan?: Plan | null } | null;
 }
 
 const s = (v: unknown) => (v == null ? '' : String(v).trim());
@@ -111,42 +105,6 @@ export const cityLine = (p: WaybillParty) => (['US', 'CA', 'GB', 'IE'].includes(
   ? [p.city, p.postalCode].filter(Boolean).join(', ') : [p.postalCode, p.city].filter(Boolean).join(' '));
 
 // ---------------------------------------------------------------- Construction
-interface Loading { planned: boolean; trucks: { index: number | null; label: string; qty: Map<string, number> }[] }
-/**
- * Ce qui est chargé, par véhicule : quantité par ligne. `planned` : les quantités viennent d'un calcul.
- *  • Plan calculé : il fait foi, MÊME VIDE (tout retiré à la main, ou rien ne rentre) : aucune lettre.
- *  • Pas de plan (jamais calculé, ou calculé pour d'autres lignes) : toutes les lignes saisies, sauf les arrêts
- *    retirés du camion ; l'écran le signale.
- */
-function loadingOf(doc: WaybillShipment, rows: Row[]): Loading {
-  const ids = new Set(rows.map((r) => r.id));
-  /** Plan de ces lignes-ci : vide, ou dont au moins un colis correspond. */
-  const matches = (list: string[]) => !list.length || list.some((id) => ids.has(id));
-  const plan = doc.result?.plan, summary = doc.result?.summary;
-  const label = s(summary?.vehicle);
-
-  const fleet = plan?.fleet?.trucks;
-  if (fleet?.length && matches(fleet.flatMap((t) => (t.definitions ?? []).map((d) => d.id)))) {
-    return { planned: true, trucks: fleet.map((t) => {
-      const qty = new Map<string, number>();
-      for (const d of t.definitions ?? []) qty.set(d.id, (qty.get(d.id) ?? 0) + n(d.quantity));
-      return { index: fleet.length > 1 ? t.index : null, label: s(t.container?.label), qty };
-    }) };
-  }
-  const placed = plan?.manual?.placed ?? plan?.base?.placedItems;
-  if (placed && matches(placed.map((p) => p.definitionId))) {
-    const qty = new Map<string, number>();
-    for (const p of placed) qty.set(p.definitionId, (qty.get(p.definitionId) ?? 0) + 1);
-    return { planned: true, trucks: [{ index: null, label, qty }] };
-  }
-  // Résumé enregistré sans le détail du plan : il suffit quand tout est chargé, ou quand rien ne l'est.
-  const nothing = !plan && summary?.packed === 0, everything = !plan && summary?.unpacked === 0;
-  const out = new Set(doc.input?.excludedStops ?? []);
-  const qty = new Map(rows.map((r) => [r.id, nothing || out.has(r.stop ?? 1) ? 0 : Math.max(0, Math.floor(n(r.quantity)))]));
-  return { planned: nothing || everything, trucks: [{ index: null, label, qty }] };
-}
-const rowsOf = (doc: WaybillShipment) => (doc.input?.rows ?? []).filter((r) => r.reference || n(r.length));
-
 const MAX_NATURES = 4;
 /** « Pack eau, Carton café, Lessive… » : 4 articles au plus, puis « + 3 ». */
 const natureOf = (labels: string[]) => {
@@ -169,7 +127,7 @@ const GENERIC = /\b(palettes?|pallets?|colis|cartons?|caisses?|box(es)?|cases?|l
 export const describes = (ref: string) => /\p{Ll}{3,}/u.test(ref.replace(GENERIC, ''));
 
 export function buildWaybills(o: BuildInput): Waybill[] {
-  const rows = rowsOf(o.shipment);
+  const rows = rowsOf<Row>(o.shipment);
   const set = waybillSettings(o.items);
   const word = o.palletWord ?? 'Palette', caseWord = o.caseWord ?? 'Colis';
   const byCode = (kind: string, code: string) => o.items.find((i) => i.kind === kind && i.code === code) ?? null;
@@ -179,7 +137,7 @@ export function buildWaybills(o: BuildInput): Waybill[] {
   const pzOf = new Map(o.palletizations.map((p) => [p.code, p]));
 
   const out: Waybill[] = [];
-  for (const truck of loadingOf(o.shipment, rows).trucks) {
+  for (const truck of loadingOf(o.shipment).trucks) {
     const groups = new Map<string, { dest: Destination | null; raw: string; stop: number; rows: { r: Row; qty: number }[] }>();
     for (const r of rows) {
       const qty = truck.qty.get(r.id) ?? 0;
@@ -204,7 +162,10 @@ export function buildWaybills(o: BuildInput): Waybill[] {
         l.packages += qty; l.weightKg += n(r.weight) * qty; l.volumeM3 += vol * qty;
         if (!pz) { const ref = s(r.reference); l.natures.push(findArticle(o.refs, ref)?.label ?? (describes(ref) ? ref : set.nature)); continue; }
         if (pz.external_id) orders.push(pz.external_id);
-        const pallets = pz.pallets.filter((p) => r.unitIds?.includes(p.id));
+        // Palettes chargées ici ; quand on ne sait pas lesquelles, toutes celles de la ligne (nature seulement).
+        const known = truck.units.get(r.id);
+        const ids = known ? known.map((k) => r.unitIds?.[k]) : r.unitIds ?? [];
+        const pallets = pz.pallets.filter((p) => ids.includes(p.id));
         for (const p of pallets) {
           l.supports.push(pz.specs?.find((x) => x.id === p.specId)?.label ?? '');
           for (const c of p.contents) {
@@ -212,9 +173,8 @@ export function buildWaybills(o: BuildInput): Waybill[] {
             l.natures.push(findArticle(o.refs, ref)?.label ?? ref);
           }
         }
-        // Colis sur palettes : seulement si toutes les palettes de la ligne sont dans ce véhicule (sinon on ne sait pas lesquelles).
-        const all = pallets.length === qty && qty === Math.floor(n(r.quantity));
-        l.units = l.units == null || !all ? null : l.units + pallets.reduce((t, p) => t + p.contents.reduce((u, c) => u + c.quantity, 0), 0);
+        // Colis sur palettes : seulement si on sait quelles palettes sont dans ce véhicule.
+        l.units = l.units == null || !known || pallets.length !== qty ? null : l.units + pallets.reduce((t, p) => t + p.contents.reduce((u, c) => u + c.quantity, 0), 0);
       }
       const index = out.length + 1;
       out.push({
@@ -304,13 +264,3 @@ export function issuesOf(w: Waybill, kind: WaybillKind): WaybillIssue[] {
   if (kind === 'national' && by && from && by !== from && (!w.plate || !w.deliveryDate)) out.push('cabotage');
   return out;
 }
-
-/** Colis saisis mais absents du plan (non chargés) : ils ne figurent pas sur les lettres. */
-export function notLoaded(doc: WaybillShipment): number {
-  const rows = rowsOf(doc);
-  const { trucks } = loadingOf(doc, rows);
-  return rows.reduce((t, r) => t + Math.max(0, Math.floor(n(r.quantity)) - trucks.reduce((q, x) => q + (x.qty.get(r.id) ?? 0), 0)), 0);
-}
-
-/** Les quantités viennent-elles d'un plan calculé ? Sinon les lettres reprennent toutes les lignes saisies. */
-export const isPlanned = (doc: WaybillShipment) => loadingOf(doc, rowsOf(doc)).planned;

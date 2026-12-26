@@ -4,6 +4,8 @@
 //  • Palettes : celles des palettisations reliées au chargement (et aux chargements regroupés dedans),
 //    avec leur SSCC (étiquettes imprimées), leur contenu par article et par lot, leur poids brut.
 //  • Colis hors palettisation : lignes du chargement saisies directement (sans SSCC).
+//  • Seulement ce qui est chargé dans le plan (loaded) : une palette retirée du camion n'est ni dans la liste ni dans
+//    le DESADV ; elle est nommée dans les alertes.
 //  • Un groupe par destination : une liste de colisage et un message DESADV par lieu de livraison.
 //
 // DESADV : EANCOM D96A (EAN005), structure palette → article (CPS / PAC / GIN+BJ / LIN / QTY+12),
@@ -13,11 +15,12 @@ import type { SsccRefs, Destination, Site, Article } from './workspace';
 import { findArticle, findDestination, type PlanPallet } from './pallets';
 import { baseRowId, lotsOfContent, type LotRow } from '../palettisation/lots';
 import { toGtin14 } from './gs1';
+import type { Loaded } from '../optimiseur-chargement/loaded';
 
 export interface DispatchShipment {
   code: string; label?: string | null; external_id?: string | null; departure_at?: string | null;
   carrier?: string | null; vehicle?: string | null;
-  rows?: (LotRow & { origin?: string; destination?: string; weight?: number | string; length?: number | string })[];
+  rows?: (LotRow & { origin?: string; unitIds?: string[]; destination?: string; weight?: number | string; length?: number | string })[];
 }
 export interface DispatchPalletization {
   id: string; code: string; label?: string | null; external_id?: string | null;
@@ -41,7 +44,11 @@ export interface DispatchGroup {
 export interface Dispatch {
   shipment: DispatchShipment; site: Site | null; groups: DispatchGroup[];
   totals: { pallets: number; units: number; grossKg: number };
-  warnings: string[];     // codes : unlabeled:<pz>, lotsUnknown:<ref>, noGln:<dest>, noSiteGln
+  /** Palettes dont on n'est pas sûr (ligne répartie entre plusieurs camions, chargée en partie) : à vérifier avant le DESADV. */
+  unsure: boolean;
+  // codes : noPlan, leftOut:<pz>:<palettes>, leftOutLoose:<n>, unsure:<pz>:<chargées>:<total>, unlabeled:<pz>,
+  //         lotsUnknown:<ref>, noGln:<dest>, noSiteGln
+  warnings: string[];
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -74,9 +81,31 @@ function palletLines(p: PlanPallet, pz: DispatchPalletization, refs: SsccRefs, w
   return out;
 }
 
-/** Liste de colisage du chargement, groupée par destination. */
-export function buildDispatch(o: { shipment: DispatchShipment; palletizations: DispatchPalletization[]; labels: DispatchLabel[]; refs: SsccRefs; site: Site | null }): Dispatch {
-  const warnings: string[] = [];
+/** Palettes d'une palettisation présentes dans le chargement ; unsure : le nombre est juste, le choix est supposé. */
+function loadedPallets(pz: DispatchPalletization, rows: NonNullable<DispatchShipment['rows']>, loaded: Loaded): { pallets: PlanPallet[]; unsure: boolean } {
+  const mine = rows.filter((r) => r.origin === pz.code);
+  const on = new Set<string>();
+  let unnamed = 0, unsure = false; // unnamed : unités chargées dont la ligne ne nomme pas les palettes
+  for (const r of mine) {
+    const { qty, units } = loaded.of(r.id);
+    if (!r.unitIds?.length) { unnamed += qty; continue; }
+    if (!units) unsure = true;
+    (units ? units.map((k) => r.unitIds![k]) : r.unitIds.slice(0, qty)).forEach((id) => id && on.add(id));
+  }
+  if (unnamed) {
+    const named = new Set(mine.flatMap((r) => r.unitIds ?? []));
+    const rest = pz.pallets.filter((p) => !named.has(p.id));
+    if (unnamed < rest.length) unsure = true;
+    rest.slice(0, unnamed).forEach((p) => on.add(p.id));
+  }
+  return { pallets: pz.pallets.filter((p) => on.has(p.id)), unsure };
+}
+
+/** Liste de colisage du chargement, groupée par destination. loaded : ce qui est chargé (loadingOf) ; absent = tout. */
+export function buildDispatch(o: { shipment: DispatchShipment; palletizations: DispatchPalletization[]; labels: DispatchLabel[]; refs: SsccRefs; site: Site | null; loaded?: Loaded }): Dispatch {
+  const { loaded } = o;
+  const warnings: string[] = loaded && !loaded.planned ? ['noPlan'] : [];
+  let unsure = false;
   const groups = new Map<string, DispatchGroup>();
   const groupOf = (raw: string) => {
     const dest = findDestination(o.refs, raw);
@@ -92,7 +121,10 @@ export function buildDispatch(o: { shipment: DispatchShipment; palletizations: D
 
   for (const pz of o.palletizations) {
     let unlabeled = 0;
-    for (const p of pz.pallets) {
+    const on = loaded ? loadedPallets(pz, o.shipment.rows ?? [], loaded) : { pallets: pz.pallets, unsure: false };
+    if (on.unsure) { unsure = true; warnings.push(`unsure:${pz.code}:${on.pallets.length}:${pz.pallets.length}`); }
+    else if (on.pallets.length < pz.pallets.length) warnings.push(`leftOut:${pz.code}:${pz.pallets.filter((p) => !on.pallets.includes(p)).map((p) => p.id).join(', ')}`);
+    for (const p of on.pallets) {
       const lab = sscc.get(`${pz.id}|${p.id}`);
       if (!lab) unlabeled++;
       const g = groupOf(p.destination ?? '');
@@ -104,17 +136,25 @@ export function buildDispatch(o: { shipment: DispatchShipment; palletizations: D
   }
 
   // Colis saisis directement dans le chargement (lignes qui ne viennent pas d'une palettisation).
+  let looseOut = 0;
   for (const r of o.shipment.rows ?? []) {
     if (r.origin || !(r.reference || Number(r.length))) continue;
-    const qty = Math.max(0, Math.floor(Number(r.quantity) || 0));
+    const entered = Math.max(0, Math.floor(Number(r.quantity) || 0));
+    const qty = loaded ? loaded.of(r.id).qty : entered;
+    looseOut += Math.max(0, entered - qty);
     if (!qty) continue;
     const g = groupOf(r.destination ?? '');
     const article = findArticle(o.refs, r.reference);
     const lots = lotsOfContent(r.id, r);
     if (lots.length && lots.reduce((s, l) => s + l.qty, 0) === qty) lots.forEach((l) => g.loose.push(lineOf(r.reference, article, l.qty, l)));
-    else g.loose.push(lineOf(r.reference, article, qty, lots.length === 1 ? lots[0] : undefined));
+    else {
+      if (lots.length > 1) warnings.push(`lotsUnknown:${r.reference}`);
+      g.loose.push(lineOf(r.reference, article, qty, lots.length === 1 ? lots[0] : undefined));
+    }
     g.totals.grossKg += (Number(r.weight) || 0) * qty;
   }
+
+  if (looseOut) warnings.push(`leftOutLoose:${looseOut}`);
 
   const list = [...groups.values()];
   for (const g of list) {
@@ -129,7 +169,7 @@ export function buildDispatch(o: { shipment: DispatchShipment; palletizations: D
     units: list.reduce((s, g) => s + g.totals.units, 0),
     grossKg: round1(list.reduce((s, g) => s + g.totals.grossKg, 0)),
   };
-  return { shipment: o.shipment, site: o.site, groups: list, totals, warnings: uniq(warnings) };
+  return { shipment: o.shipment, site: o.site, groups: list, totals, unsure, warnings: uniq(warnings) };
 }
 
 // ---------------------------------------------------------------- Export tableur (CSV)
