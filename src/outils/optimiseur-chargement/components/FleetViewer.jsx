@@ -26,7 +26,7 @@ export function TruckBadge({ index, size = 24, inverted = false }) {
   );
 }
 
-export const stopsText = (t) => (t.stops.length > 1 ? tr('Arrêts {v1} à {v2}', { v1: t.stops[0], v2: t.stops[t.stops.length - 1] }) : tr('Arrêt {v1}', { v1: t.stops[0] }));
+export const stopsText = (t) => (!t.stops.length ? tr('Camion vide') : t.stops.length > 1 ? tr('Arrêts {v1} à {v2}', { v1: t.stops[0], v2: t.stops[t.stops.length - 1] }) : tr('Arrêt {v1}', { v1: t.stops[0] }));
 
 /**
  * Vrai quand l'élément est passé au-dessus de l'écran (plus de la moitié cachée sous les barres fixes, offsetTop px) ;

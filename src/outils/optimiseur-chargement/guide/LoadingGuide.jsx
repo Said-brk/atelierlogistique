@@ -72,7 +72,7 @@ export default function LoadingGuide({ payload: given = null, notice = null, war
 
   const total = steps.length;
   const nItems = plan?.items.length ?? 0;
-  const done = total > 0 && pos >= nItems;
+  const done = !!plan && pos >= nItems; // camion vidé à la main : rien à charger, on confirme directement
   const cur = done ? total : Math.max(0, steps.findIndex((st) => pos >= st.from && pos < st.to));
   useEffect(() => { try { localStorage.setItem(key, String(pos)); } catch { /* stockage indisponible */ } }, [key, pos]);
   const next = () => { if (!done) setPos(steps[cur].to); };

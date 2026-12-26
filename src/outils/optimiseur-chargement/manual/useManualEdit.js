@@ -2,24 +2,32 @@
 // Repart du plan calculé à chaque nouveau calcul. Réutilisable par tout outil qui affiche un plan
 // (camion, palette) : il suffit du contenant, des colis placés et des règles par colis.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { moveItem, dropAt, settleItem, rotateItem, removeItem, findSpot, checkPlan, DEFAULT_RULES } from './editPlan';
 
 const MAX_HISTORY = 100;
 const fresh = (placed) => ({ placed: placed ?? [], staged: [], touched: new Set() });
 
-export default function useManualEdit(container, basePlaced, rulesOf = () => DEFAULT_RULES) {
-  // h.cur = plan affiché ; h.past / h.future = historique (annuler / rétablir).
-  const [h, setH] = useState(() => ({ cur: fresh(basePlaced), past: [], future: [] }));
+const withSaved = (basePlaced, saved) => ({
+  base: basePlaced, cur: { placed: saved.placed, staged: saved.staged ?? [], touched: new Set(saved.touched ?? []) }, past: [fresh(basePlaced)], future: [],
+});
+const start = (basePlaced, saved) => (saved?.placed ? withSaved(basePlaced, saved) : { base: basePlaced, cur: fresh(basePlaced), past: [], future: [] });
+
+/** saved (facultatif) : retouches déjà faites sur ce plan ({ placed, staged, touched[] }), reprises dès qu'il s'affiche. */
+export default function useManualEdit(container, basePlaced, rulesOf = () => DEFAULT_RULES, saved = null) {
+  // h.cur = plan affiché ; h.past / h.future = historique (annuler / rétablir) ; h.base = plan calculé d'où l'on part.
+  const [state, setH] = useState(() => start(basePlaced, saved));
   const [selectedId, setSelectedId] = useState(null);
 
-  // Nouveau calcul : on oublie les modifications.
-  useEffect(() => { setH({ cur: fresh(basePlaced), past: [], future: [] }); setSelectedId(null); }, [basePlaced]);
+  // Nouveau plan : on repart de lui (ou de ses retouches). Pendant le rendu, pas dans un effet : les retouches d'un
+  // plan ne s'affichent ni ne s'enregistrent jamais, même un instant, avec un autre.
+  let h = state;
+  if (state.base !== basePlaced) { h = start(basePlaced, saved); setH(h); setSelectedId(null); }
 
   const commit = useCallback((fn) => setH((s) => {
     const next = fn(s.cur);
     if (!next || next === s.cur) return s;
-    return { cur: next, past: [...s.past.slice(-MAX_HISTORY + 1), s.cur], future: [] };
+    return { base: s.base, cur: next, past: [...s.past.slice(-MAX_HISTORY + 1), s.cur], future: [] };
   }), []);
 
   const touch = (c, id, placed, extra = {}) => ({ ...c, placed, touched: new Set([...c.touched, id]), ...extra });
@@ -37,13 +45,13 @@ export default function useManualEdit(container, basePlaced, rulesOf = () => DEF
       const { placed, removed } = removeItem(c.placed, id);
       return removed ? { ...c, placed, staged: [...c.staged, removed] } : c;
     }),
-    undo: () => setH((s) => (s.past.length ? { cur: s.past[s.past.length - 1], past: s.past.slice(0, -1), future: [s.cur, ...s.future] } : s)),
-    redo: () => setH((s) => (s.future.length ? { cur: s.future[0], past: [...s.past, s.cur], future: s.future.slice(1) } : s)),
-    reset: () => { setH({ cur: fresh(basePlaced), past: [], future: [] }); setSelectedId(null); },
+    undo: () => setH((s) => (s.past.length ? { base: s.base, cur: s.past[s.past.length - 1], past: s.past.slice(0, -1), future: [s.cur, ...s.future] } : s)),
+    redo: () => setH((s) => (s.future.length ? { base: s.base, cur: s.future[0], past: [...s.past, s.cur], future: s.future.slice(1) } : s)),
+    reset: () => { setH(start(basePlaced)); setSelectedId(null); },
     /** Recharge des retouches enregistrées ({ placed, staged, touched[] }) ; « Annuler » revient au plan calculé. */
-    load: (saved) => {
-      if (!saved?.placed) return;
-      setH({ cur: { placed: saved.placed, staged: saved.staged ?? [], touched: new Set(saved.touched ?? []) }, past: [fresh(basePlaced)], future: [] });
+    load: (edit) => {
+      if (!edit?.placed) return;
+      setH(withSaved(basePlaced, edit));
       setSelectedId(null);
     },
   }), [commit, container, rulesOf, basePlaced]);
