@@ -9,6 +9,8 @@ const en: Record<string, string> = {
   "À compléter": "To complete",
   "Compléter dans les paramètres": "Complete in settings",
   "{n} palette(s) ou colis non chargé(s) dans le plan : absents des lettres.": "{n} pallet(s) or package(s) not loaded in the plan: left out of the waybills.",
+  "Plan non calculé : toutes les lignes saisies sont reprises. Calculez le plan pour n’imprimer que ce qui est chargé.": "Plan not calculated: all entered lines are included. Calculate the plan to print only what is loaded.",
+  "Rien n’est chargé dans le plan ({n} palette(s) ou colis restent à charger) : aucune lettre de voiture à établir.": "Nothing is loaded in the plan ({n} pallet(s) or package(s) still to load): no waybill to issue.",
   "Le chargement a changé depuis vos corrections : vérifiez les quantités.": "The load has changed since your edits: check the quantities.",
   "Trajet aux États-Unis : ce modèle européen ne remplace pas un Bill of Lading.": "US shipment: this European form does not replace a Bill of Lading.",
   "Compléter": "Fill in",
