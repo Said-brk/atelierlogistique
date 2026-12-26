@@ -5,6 +5,7 @@
 import { optimizeWithInsights } from '../engine/optimizer';
 import { encodePlan } from './planLink';
 import { floorMeters } from '../engine/floorMeters';
+import { applyManualPlan } from '../manual/editPlan';
 
 /** Un calcul de plan dans un worker jetable (repli synchrone si les workers sont indisponibles). */
 function computePlan(container, definitions, options) {
@@ -48,4 +49,17 @@ export async function fleetGuides(plan, options, labelOf, lang = 'fr', onPlan = 
       guide: await encodePlan({ ...t.container, label }, r.placedItems, () => null, lang) });
   }
   return out;
+}
+
+/**
+ * Guides d'une flotte retouchée à la main : ceux des camions modifiés sont refaits sur leur plan réel, les autres gardés.
+ * planOf(index) : plan 3D calculé du camion (déjà connu : fleetGuides l'a donné par onPlan).
+ */
+export function guidesWithEdits(guides, trucks, edits, planOf, lang = 'fr') {
+  return Promise.all(guides.map(async (g) => {
+    const e = edits[g.index], base = planOf(g.index), t = trucks.find((x) => x.index === g.index);
+    if (!e || !base || !t) return g;
+    const { placedItems } = applyManualPlan(base, e.placed, e.staged, new Set(e.touched));
+    return { ...g, units: placedItems.length, floor: floorMeters(placedItems, t.container), guide: await encodePlan({ ...t.container, label: g.label }, placedItems, () => null, lang) };
+  }));
 }

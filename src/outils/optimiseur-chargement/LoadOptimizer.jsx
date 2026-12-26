@@ -48,7 +48,7 @@ import { useFleetPlanner } from './useFleetPlanner';
 import { encodePlan, guideUrl, qrTextOf } from './guide/planLink';
 import QrCode, { qrModules, QR_MAX_MODULES } from './guide/QrCode';
 import GuideQrModal from './guide/GuideQrModal';
-import { fleetGuides, fleetFloors } from './guide/fleetGuides';
+import { fleetGuides, fleetFloors, guidesWithEdits } from './guide/fleetGuides';
 import { defaultFleet } from './constants/fleet';
 
 // Mode « Flotte automatique » : véhicules proposés, mémorisés (coûts, cases cochées).
@@ -68,6 +68,7 @@ import { t as tr, tText, numLocale, getCurrentLang, N_ } from '../../shared/i18n
 import { toolHref } from '../../shared/i18n/paths';
 import useManualEdit from './manual/useManualEdit';
 import { applyManualPlan } from './manual/editPlan';
+import { useFleetEdits } from './manual/useFleetEdits';
 import EditPanel from './manual/EditPanel';
 import WallSteps from './print/WallSteps';
 import { homeHref } from '../../shared/i18n/paths';
@@ -651,7 +652,13 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     const r = rows.find((x) => x.id === item.definitionId);
     return { canRotate: (r?.rotationMode ?? 'FULL') !== 'NONE', floorOnly: !!r?.floorOnly };
   }, [rows]);
-  const manual = useManualEdit(container, rawResult?.placedItems, rulesOf);
+  const [viewingTruck, setViewingTruck] = useState(null); // n° du véhicule de la flotte affiché
+  const { runFleet, resetFleet, restoreFleet, plan: fleetPlan, status: fleetStatus } = useFleetPlanner();
+  // Flotte : retouches gardées camion par camion ; fleet = ce qui est réellement chargé (fleetPlan = ce qui a été calculé).
+  const shownPlanTruck = vehicleMode === 'fleet' && status === 'done' ? viewingTruck : null; // camion du plan 3D affiché
+  const { edits: fleetEdits, edited: fleetEdited, fleet, keepEdit, loadFleet: loadSavedFleet } = useFleetEdits(fleetPlan);
+  const manual = useManualEdit(container, rawResult?.placedItems, rulesOf, shownPlanTruck ? fleetEdits[shownPlanTruck] : null);
+  useEffect(() => { if (shownPlanTruck) keepEdit(shownPlanTruck, manual.snapshot); }, [shownPlanTruck, manual.snapshot, keepEdit]);
   const result = useMemo(
     () => (rawResult && manual.edited ? applyManualPlan(rawResult, manual.placed, manual.staged, manual.touched) : rawResult),
     [rawResult, manual.edited, manual.placed, manual.staged, manual.touched],
@@ -662,14 +669,15 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     setEditMode(true); setView3d(true); setShiftMm(0); setLoadedUpToWall(null); setUnloadedUpTo(0); setHighlight(null);
     track('load_optimizer_manual_edit');
   };
-  const [viewingTruck, setViewingTruck] = useState(null); // n° du véhicule de la flotte affiché
   const [truckChosen, setTruckChosen] = useState(false); // l'utilisateur a choisi un véhicule (le 1er s'affiche tout seul)
   const stickyTop = useStickyTop();
   const ctaBar = useBottomBar();
   const fleetCardsRef = useRef(null);
-  const { runFleet, resetFleet, restoreFleet, plan: fleetPlan, status: fleetStatus } = useFleetPlanner();
-  // Mètres plancher par véhicule de la flotte ({ [n° camion]: FloorMeters }), calculés en arrière-plan.
-  const [fleetFloorMap, setFleetFloorMap] = useState(null);
+  // Mètres plancher par véhicule de la flotte ({ [n° camion]: FloorMeters }), calculés en arrière-plan ; refaits pour les camions retouchés.
+  const [computedFloors, setFleetFloorMap] = useState(null);
+  const fleetFloorMap = useMemo(() => (computedFloors && fleetEdited
+    ? { ...computedFloors, ...Object.fromEntries(fleet.trucks.filter((t) => t.edit).map((t) => [t.index, floorMeters(t.edit.placed, t.container)])) }
+    : computedFloors), [computedFloors, fleetEdited, fleet]);
   const changeFleetVehicles = (next) => {
     setFleetVehicles(next); setFleetTouched(true);
     resetFleet(); setContainerOverride(null); setViewingTruck(null);
@@ -919,7 +927,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   // Plan enregistré (espace) : réaffiché tel quel, retouches comprises, sauf si de nouvelles lignes viennent d'arriver.
   useEffect(() => {
     const p = savedPlan.current;
-    if (!handoffReceived.current && vehicleMode === 'fleet' && p?.fleet) { savedPlan.current = null; restoreFleet(p.fleet); return; }
+    if (!handoffReceived.current && vehicleMode === 'fleet' && p?.fleet) { savedPlan.current = null; restoreFleet(loadSavedFleet(p.fleet)); return; }
     if (!p?.base || handoffReceived.current || vehicleMode !== 'single') { savedPlan.current = null; return; }
     restore(p.base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -994,15 +1002,16 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     track('load_optimizer_fleet_started', { references: rows.length, units: totals.units, vehicles: vehicles.length, stops: stops.length });
     runFleet(defs, vehicles, { deliveryMode, loading: { mode: LOADING_DEFAULTS.mode } });
   };
-  // Plans déjà calculés de la flotte courante : passer d'un véhicule à l'autre est immédiat, retouches gardées.
-  const seen = useRef({ plan: null, results: {}, edits: {} });
-  const seenOf = (plan) => { if (seen.current.plan !== plan) seen.current = { plan, results: {}, edits: {} }; return seen.current; };
+  // Plans déjà calculés de la flotte courante : passer d'un véhicule à l'autre est immédiat (retouches : useFleetEdits).
+  const seen = useRef({ plan: null, results: {} });
+  const seenOf = (plan) => { if (seen.current.plan !== plan) seen.current = { plan, results: {} }; return seen.current; };
   /** Affiche un véhicule de la flotte. scroll : amène son bandeau en haut (depuis les cartes), sinon la page ne bouge pas. */
-  const viewTruck = (t, { scroll = true, auto = false } = {}) => {
+  const viewTruck = ({ index }, { scroll = true, auto = false } = {}) => {
+    const t = fleetPlan.trucks.find((x) => x.index === index); // camion tel que calculé : le plan 3D part toujours de là
+    if (!t) return;
     setTruckChosen(!auto);
     if (viewingTruck !== t.index || status === 'idle') {
       const memo = seenOf(fleetPlan);
-      if (viewingTruck) { if (manual.snapshot) memo.edits[viewingTruck] = manual.snapshot; else delete memo.edits[viewingTruck]; }
       setContainerOverride(t.container); setViewingTruck(t.index); setEditMode(false);
       setHighlight(null); setUnloadedUpTo(0); setLoadedUpToWall(null); setShiftMm(0); setDeferredExcess([]);
       if (memo.results[t.index]) restore(memo.results[t.index]);
@@ -1012,11 +1021,9 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   };
   useEffect(() => {
     if (!viewingTruck || !rawResult || !fleetPlan) return;
-    const memo = seenOf(fleetPlan);
-    memo.results[viewingTruck] = rawResult;
-    if (memo.edits[viewingTruck]) manual.load(memo.edits[viewingTruck]);
+    seenOf(fleetPlan).results[viewingTruck] = rawResult;
   }, [rawResult]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shownTruck = vehicleMode === 'fleet' && fleetStatus === 'done' ? fleetPlan?.trucks.find((t) => t.index === viewingTruck) ?? null : null;
+  const shownTruck = vehicleMode === 'fleet' && fleetStatus === 'done' ? fleet?.trucks.find((t) => t.index === viewingTruck) ?? null : null;
   const severalTrucks = !!shownTruck && fleetPlan.trucks.length > 1;
   const cardsPast = useScrolledPast(fleetCardsRef, stickyTop, fleetPlan);
   const fleetReady = fleetVehicles.some((v) => v.enabled);
@@ -1100,7 +1107,18 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
   const printSheet = () => { track('load_optimizer_print_sheet'); track('pdf_exported'); printOnly('load'); };
 
   // Flotte (espace) : plan pas à pas de chaque véhicule, pour le lien quai permanent (un QR, choix du camion).
-  const [fleetGuideList, setFleetGuideList] = useState(null);
+  const [computedGuides, setFleetGuideList] = useState(null);
+  // Camions retouchés : leur guide est refait sur le plan réel (null le temps de le refaire, jamais l'ancien).
+  const [redone, setRedone] = useState(null); // { from, edits, list }
+  useEffect(() => {
+    if (!computedGuides || !fleetEdited) return undefined;
+    let alive = true;
+    guidesWithEdits(computedGuides, fleetPlan.trucks, fleetEdits, (i) => seenOf(fleetPlan).results[i], lang)
+      .then((list) => { if (alive) setRedone({ from: computedGuides, edits: fleetEdits, list }); }).catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [computedGuides, fleetEdits]);
+  const fleetGuideList = !fleetEdited ? computedGuides : redone?.from === computedGuides && redone.edits === fleetEdits ? redone.list : null;
   const fleetFloorsShown = fleetFloorMap ?? Object.fromEntries((fleetGuideList ?? []).filter((g) => g.floor).map((g) => [g.index, g.floor]));
   useEffect(() => {
     setFleetGuideList(null);
@@ -1133,7 +1151,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
     const vehicles = fleetDone
       ? vehiclesOf(fleetPlan.trucks.map((t) => ({ id: t.container.id ?? t.vehicleId, label: tText(t.container.label) })))
       : [{ code: container.id ?? containerId, label: tText(container.label), count: 1 }];
-    const goods = fleetDone ? goodsFacts(fleetPlan.trucks.flatMap((t) => t.definitions)) : done ? goodsFacts(result.placedItems) : { volume: 0, pallets: 0 };
+    const goods = fleetDone ? goodsFacts(fleet.trucks.flatMap((t) => t.definitions)) : done ? goodsFacts(result.placedItems) : { volume: 0, pallets: 0 };
     const facts = { ldm: floorLdm, ...goods, vehicles };
     onWorkspaceChange?.({
       rows, containerId, custom, vehicleMode, deliveryMode, excludedStops,
@@ -1141,9 +1159,9 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
       ...(refs && pickedVehicle && containerId !== 'custom' ? { vehicle: baseContainer } : {}),
       summary: fleetDone ? {
         vehicle: byVehicle.map(([l, n]) => `${n} × ${l}`).join(' + '), fleet: fleetPlan.trucks.length,
-        packed: fleetPlan.trucks.reduce((s, t) => s + t.units, 0), unpacked: fleetPlan.unplaced.reduce((s, u) => s + u.quantity, 0),
-        fill: fleetPlan.trucks.reduce((s, t) => s + t.volumeUtilization, 0) / fleetPlan.trucks.length,
-        weight: fleetPlan.trucks.reduce((s, t) => s + t.weight, 0), edited: false, ...facts,
+        packed: fleet.trucks.reduce((s, t) => s + t.units, 0), unpacked: fleet.unplaced.reduce((s, u) => s + u.quantity, 0),
+        fill: fleet.trucks.reduce((s, t) => s + t.volumeUtilization, 0) / fleet.trucks.length,
+        weight: fleet.trucks.reduce((s, t) => s + t.weight, 0), edited: fleetEdited, ...facts,
       } : done ? {
         vehicle: tText(container.label), packed: result.packedItems, unpacked: result.unpackedCount,
         fill: result.volumeUtilization, weight: result.usedWeight, edited: manual.edited, ...facts,
@@ -1151,12 +1169,12 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
       // Plan 3D (un véhicule) : calcul + retouches, pour le rouvrir à l'identique.
       // (rien tant que le plan enregistré est en cours de réaffichage, pour ne pas le voir comme une modification)
       // guide = plan pas à pas du cariste (format compact), servi par le lien permanent /q/…
-      // flotte : la flotte calculée + le guide de chaque véhicule (guides = null tant qu'ils se calculent).
-      plan: fleetDone && !restoring ? { fleet: fleetPlan, guides: fleetGuideList }
+      // flotte : la flotte chargée, retouches comprises + le guide de chaque véhicule (guides = null tant qu'ils se calculent).
+      plan: fleetDone && !restoring ? { fleet, guides: fleetGuideList }
         : done && vehicleMode === 'single' && !containerOverride && !restoring
           ? { base: rawResult, manual: manual.snapshot, guide: encodedGuideLink?.split('#')[1] ?? null } : null,
     });
-  }, [rows, containerId, custom, vehicleMode, deliveryMode, excludedStops, result, rawResult, status, container, containerOverride, manual.edited, manual.snapshot, encodedGuideLink, fleetPlan, fleetStatus, fleetGuideList, fleetVehicles, fleetTouched, pickedVehicle, baseContainer, onWorkspaceChange, floorLdm]);
+  }, [rows, containerId, custom, vehicleMode, deliveryMode, excludedStops, result, rawResult, status, container, containerOverride, manual.edited, manual.snapshot, encodedGuideLink, fleetPlan, fleet, fleetEdited, fleetStatus, fleetGuideList, fleetVehicles, fleetTouched, pickedVehicle, baseContainer, onWorkspaceChange, floorLdm]);
 
   // Visite guidée : les points qui font l'effet « waouh », sans encombrer l'écran.
   const tourSteps = [
@@ -1428,7 +1446,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           {/* Flotte proposée + véhicule affiché : même conteneur, pour que la barre des véhicules reste collée en haut. */}
           <div>
           {severalTrucks && (
-            <FleetStrip plan={fleetPlan} viewing={viewingTruck} floors={fleetFloorsShown} top={stickyTop} visible={cardsPast}
+            <FleetStrip plan={fleet} viewing={viewingTruck} floors={fleetFloorsShown} top={stickyTop} visible={cardsPast}
               onView={(t) => viewTruck(t, { scroll: false })} onBack={() => fleetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           )}
           <div className="space-y-4 sm:space-y-5">
@@ -1436,7 +1454,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           {vehicleMode === 'fleet' && fleetStatus === 'done' && fleetPlan && (
             <div data-tour="fleet" ref={fleetRef} className="rounded-xl transition-shadow duration-700"
               style={{ scrollMarginTop: stickyTop + 12, ...(fleetFlash ? { boxShadow: '0 0 0 3px #F59E0B, 0 10px 30px -10px rgba(245,158,11,0.6)' } : {}) }}>
-              <FleetResult plan={fleetPlan} viewing={viewingTruck} onView={viewTruck} trucks={workspace?.trucks} locked={!!locked} truckPhase={workspace?.truckPhase ?? null}
+              <FleetResult plan={fleet} viewing={viewingTruck} onView={viewTruck} trucks={workspace?.trucks} locked={!!locked} truckPhase={workspace?.truckPhase ?? null}
                 carrierQuote={workspace?.carrierQuote ?? null} cardsRef={fleetCardsRef} floors={fleetFloorsShown} />
             </div>
           )}
@@ -1445,7 +1463,7 @@ export default function LoadOptimizer({ onBack, workspace = null, page = 'optimi
           <div ref={resultRef} style={{ scrollMarginTop: stickyTop + (severalTrucks ? 60 : 12) }}>
           {shownTruck && (
             <div className="mb-3 sm:mb-4">
-              <VehicleBanner plan={fleetPlan} truck={shownTruck} floor={fleetFloorsShown?.[shownTruck.index]} onView={(t) => viewTruck(t, { scroll: false })}
+              <VehicleBanner plan={fleet} truck={shownTruck} floor={fleetFloorsShown?.[shownTruck.index]} onView={(t) => viewTruck(t, { scroll: false })}
                 showCost={!workspace?.carrierQuote || workspace.carrierQuote.perVehicle} />
             </div>
           )}

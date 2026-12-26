@@ -1,7 +1,7 @@
 // Mode « Flotte automatique » : choix des véhicules disponibles (avant calcul) et résultat (après).
 // Composants autonomes : le mode standard (un véhicule choisi) ne les utilise pas.
 
-import { Truck, Eye, AlertCircle, Check, Camera, Lock } from 'lucide-react';
+import { Truck, Eye, AlertCircle, Check, Camera, Lock, Pencil } from 'lucide-react';
 import { t as tr, tText, numLocale } from '../../../shared/i18n/core';
 import { fmtMoney, currencySymbol, mToL, imperial, ldmToU, ldmUnit, kgToW } from '../../../shared/units/units';
 import { wU, lU } from '../uiHelpers';
@@ -69,6 +69,7 @@ function TruckCard({ truck: t, on, many, onView, floor, floorPending, maxLength,
       <div className="mt-2 flex items-center flex-wrap gap-2 min-h-[1.5rem]">
         <span className="inline-flex items-center gap-1 font-jetbrains text-[11px] font-semibold" style={{ color: on ? c.solid : '#475569' }}>
           {on ? <><Check size={12} />{' '}{tr('Affiché ci-dessous')}</> : <><Eye size={12} />{' '}{tr('Voir le plan 3D')}</>}</span>
+        {t.edit && <span className={pill} style={{ background: '#FEF3C7', color: '#92400E' }} data-testid="truck-edited"><Pencil size={10} />{tr('Modifié à la main')}</span>}
         {loaded ? <span className={pill} style={{ background: '#F5F3FF', color: '#6D28D9' }}>
           <Check size={10} />{' '}{tr('Chargé')}{' '}{new Date(loaded.loadedAt).toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
           : phase === 'todo' ? <span className={pill} style={{ background: '#FFFBEB', color: '#B45309' }}>
@@ -79,6 +80,17 @@ function TruckCard({ truck: t, on, many, onView, floor, floorPending, maxLength,
             <Camera size={12} />{' '}{tr('Preuve')}{loaded.photos > 1 ? ` (${loaded.photos})` : ''}</button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Colis non chargés : rouge = aucun véhicule ne peut les prendre ; jaune = retirés à la main. */
+function NotLoaded({ list, color, background, border }) {
+  if (!list.length) return null;
+  return (
+    <div className="flex items-start gap-2 text-[11px] px-3 py-2 rounded-md" style={{ background, color, border: `1px solid ${border}` }} data-testid="fleet-not-loaded">
+      <AlertCircle size={13} className="mt-0.5 shrink-0" />
+      <div>{list.map((u) => <div key={u.definitionId}>{u.reference} ×{u.quantity} : {tText(u.reason)}</div>)}</div>
     </div>
   );
 }
@@ -134,12 +146,8 @@ export function FleetResult({ plan, viewing, onView, trucks = null, locked = fal
           {plan.trucks.map((t) => <TruckCard key={t.index} truck={t} on={viewing === t.index} many={many} onView={onView} floor={floors?.[t.index]} floorPending={!!floors && !floors[t.index]}
             maxLength={maxLength} showCost={showTruckCost} loaded={trucks?.[t.index]} phase={truckPhase} />)}
         </div>
-        {plan.unplaced.length > 0 && (
-          <div className="flex items-start gap-2 text-[11px] px-3 py-2 rounded-md" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>
-            <AlertCircle size={13} className="mt-0.5 shrink-0" />
-            <div>{plan.unplaced.map((u) => <div key={u.definitionId}>{u.reference} ×{u.quantity} : {tText(u.reason)}</div>)}</div>
-          </div>
-        )}
+        <NotLoaded list={plan.unplaced.filter((u) => !u.byHand)} color="#B91C1C" background="#FEF2F2" border="#FECACA" />
+        <NotLoaded list={plan.unplaced.filter((u) => u.byHand)} color="#92400E" background="#FFFBEB" border="#FDE68A" />
       </div>
     </div>
   );
