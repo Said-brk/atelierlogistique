@@ -6,12 +6,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer, Loader2, AlertTriangle, Settings, RotateCcw, Eye, Pencil } from 'lucide-react';
+import { X, Printer, Loader2, AlertTriangle, CheckCircle2, Settings, RotateCcw, Eye, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { shipmentDispatchData } from '../data';
 import { Btn } from '../ui';
 import { ssccRefs } from '../../outils/etiquette-sscc/workspace';
-import { applyEdits, buildWaybills, copiesOf, countryCode, isPlanned, issuesOf, kindOf, notLoaded, numberOf, totalsOf, waybillSettings } from '../../outils/lettre-voiture/waybill';
+import { applyEdits, buildWaybills, checkLetters, copiesOf, countryCode, isPlanned, issuesOf, kindOf, notLoaded, numberOf, totalsOf, waybillSettings } from '../../outils/lettre-voiture/waybill';
 import { kgToW, wToKg, m3ToV, volumeUnit, weightUnit, imperial, parseNumber } from '../../shared/units/units';
 import { t as tr, N_, numLocale } from '../../shared/i18n/core';
 import { printOnly, printCss } from '../../shared/print/printOnly';
@@ -126,6 +126,59 @@ function Preview({ children }) {
   );
 }
 
+const fmtN = (v) => (Number(v) || 0).toLocaleString(numLocale(), { maximumFractionDigits: 0 });
+/** Articles d'une lettre, avec leur nombre de colis, toutes lignes confondues ; à défaut d'article, la référence saisie. */
+function articlesOf(w) {
+  const m = new Map();
+  for (const a of w.lines.flatMap((l) => (l.articles.length ? l.articles : [{ label: l.marks, qty: l.packages }]))) m.set(a.label, m.has(a.label) && (m.get(a.label) == null || a.qty == null) ? null : (m.get(a.label) ?? 0) + (a.qty ?? 0) || null);
+  return [...m].map(([label, qty]) => (qty ? `${label} (${fmtN(qty)})` : label));
+}
+
+/**
+ * Récapitulatif : toutes les lettres du chargement, ce que chacune transporte, et le contrôle que tout y est.
+ * Une carte par lettre (on touche pour l'ouvrir) : on voit d'emblée qu'un article part sur une autre lettre.
+ */
+function LettersOverview({ letters, sel, check, title, onSelect }) {
+  const gaps = check.gaps.slice(0, 8);
+  return (
+    <div className="space-y-2">
+      {letters.length > 1 && (
+        <>
+          <p className="text-sm text-slate-700">{letters.some((l) => l.w.truck != null)
+            ? tr('Ce chargement donne {n} lettres, une par lieu de livraison et par camion. Touchez une lettre pour l’ouvrir.', { n: letters.length })
+            : tr('Ce chargement donne {n} lettres, une par lieu de livraison. Touchez une lettre pour l’ouvrir.', { n: letters.length })}</p>
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2" role="tablist" aria-label={tr('Lettres de voiture')}>
+            {letters.map((l) => {
+              const t = totalsOf(l.w), on = l === sel;
+              return (
+                <button key={l.w.key} role="tab" aria-selected={on} onClick={() => onSelect(l)}
+                  className={`text-left rounded-xl border px-3 py-2 min-w-0 ${on ? 'bg-blue-50 border-blue-300 ring-1 ring-blue-200' : 'bg-white border-slate-200 hover:border-slate-300'}`}>
+                  <span className={`flex items-center gap-1.5 text-sm font-semibold ${on ? 'text-blue-800' : 'text-slate-900'}`}>
+                    <span className={`inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-full text-[11px] ${on ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}`}>{l.w.index}</span>
+                    <span className="truncate">{title(l)}</span>
+                    {l.issues.length > 0 && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-amber-400" title={tr('À compléter')} />}
+                  </span>
+                  <span className="block mt-1 text-xs text-slate-600">{tr('{p} palettes et colis · {w}', { p: fmtN(t.packages), w: `${fmtN(kgToW(t.weightKg))} ${weightUnit()}` })}</span>
+                  <span className="block text-xs text-slate-500 break-words">{articlesOf(l.w).join(' · ')}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <div className={`flex gap-1.5 rounded-lg border px-3 py-2 text-xs ${check.complete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`} data-testid="waybill-check">
+        {check.complete ? <CheckCircle2 size={14} className="shrink-0" /> : <AlertTriangle size={14} className="shrink-0" />}
+        <span>
+          {check.complete
+            ? tr('Tout y est : {p} palettes et colis sur {t}, {a} article(s) sur {a}.', { p: fmtN(check.packages.onLetters), t: fmtN(check.packages.entered), a: check.articles.length })
+            : tr('À vérifier : {p} palettes et colis sur {t} sont sur les lettres.', { p: fmtN(check.packages.onLetters), t: fmtN(check.packages.entered) })}
+          {gaps.length > 0 && <> {tr('Colis repris, par article :')} {gaps.map((g) => tr('{r} : {n} sur {m}', { r: g.label, n: fmtN(g.onLetters), m: fmtN(g.entered) })).join(' · ')}{check.gaps.length > gaps.length && ` + ${check.gaps.length - gaps.length}`}</>}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 const Block = ({ title, note, children }) => (
   <section className="rounded-xl border border-slate-200 overflow-clip">
     <header className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-sm font-medium text-slate-900">{title}{note && <span className="ml-2 text-xs font-normal text-slate-500">{note}</span>}</header>
@@ -174,6 +227,8 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
   const stale = dirty && state.base && built && state.base !== base && Object.values(state.edits.letters ?? {}).some((l) => l.lines);
   const missing = useMemo(() => (built ? notLoaded(doc) : 0), [built, doc]);
   const planned = useMemo(() => isPlanned(doc), [doc]);
+  // Contrôle sur les données du chargement (avant corrections) : rien ne doit se perdre entre la saisie et les lettres.
+  const check = useMemo(() => (built ? checkLetters({ shipment: doc, palletizations: data.palletizations, refs }, built) : null), [built, doc, data, refs]);
   const warns = new Set((sel?.issues ?? []).flatMap((i) => WARNS[i] ?? []));
   const nCopies = (kind) => state.copies ?? copiesOf(kind, settings);
   const letterPaper = imperial();
@@ -207,16 +262,7 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
           {built && !letters.length && <div className="py-8 text-center text-sm text-slate-500" data-testid="waybill-empty">{missing > 0
             ? tr('Rien n’est chargé dans le plan ({n} palette(s) ou colis restent à charger) : aucune lettre de voiture à établir.', { n: missing })
             : tr('Aucune palette ni aucun colis dans ce chargement.')}</div>}
-          {letters.length > 1 && (
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={tr('Lettres de voiture')}>
-              {letters.map((l) => (
-                <button key={l.w.key} role="tab" aria-selected={l === sel} onClick={() => { setCurrent(l.w.key); setCopy(0); }}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${l === sel ? 'bg-blue-50 border-blue-200 text-blue-700 font-medium' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}`}>
-                  {l.w.index} · {title(l)}{l.issues.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" title={tr('À compléter')} />}
-                </button>
-              ))}
-            </div>
-          )}
+          {letters.length > 0 && <LettersOverview letters={letters} sel={sel} check={check} title={title} onSelect={(l) => { setCurrent(l.w.key); setCopy(0); }} />}
           {sel && (!planned || sel.issues.length > 0 || missing > 0 || stale || usOnly) && (
             <ul className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 space-y-1" data-testid="waybill-issues">
               {sel.issues.map((i) => (
@@ -296,7 +342,7 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
                     {Array.from({ length: nCopies(sel.kind) }, (_, i) => (
                       <button key={i} onClick={() => setCopy(i)} aria-pressed={copy === i} className={`w-7 h-7 rounded-md border ${copy === i ? 'border-blue-300 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-200 text-slate-600'}`}>{i + 1}</button>
                     ))}</div>
-                  <Preview><WaybillSheet w={sel.w} kind={sel.kind} code={doc.code} copy={Math.min(copy, nCopies(sel.kind) - 1)} letter={letterPaper} /></Preview>
+                  <Preview><WaybillSheet w={sel.w} kind={sel.kind} code={doc.code} copy={Math.min(copy, nCopies(sel.kind) - 1)} of={letters.length} letter={letterPaper} /></Preview>
                 </div>
               </div>
             </>
@@ -311,17 +357,17 @@ export default function WaybillDialog({ doc, items, orgName, onClose }) {
           <Btn disabled={!sel} onClick={() => print(letters)} data-testid="waybill-print"><Printer size={15} /> {letters.length > 1 ? tr('Imprimer les {n} lettres', { n: letters.length }) : tr('Imprimer la lettre')}</Btn>
         </div>
       </div>
-      {printing && <PrintPages list={printing} code={doc.code} copies={nCopies} letterPaper={letterPaper} />}
+      {printing && <PrintPages list={printing} of={letters.length} code={doc.code} copies={nCopies} letterPaper={letterPaper} />}
     </div>, document.body);
 }
 
 /** Toutes les pages à imprimer : chaque lettre, en autant d'exemplaires que demandé. */
-function PrintPages({ list, code, copies, letterPaper }) {
+function PrintPages({ list, of, code, copies, letterPaper }) {
   return createPortal(
     <div className="wb-print" aria-hidden="true">
       <style>{`${sheetCss}${printCss('waybill', 'wb-print')}@media screen{.wb-print{display:none}}@media print{@page{size:${letterPaper ? 'letter' : 'A4'} portrait;margin:10mm}.wb-print .wb-page{break-after:page}.wb-print .wb-page:last-child{break-after:auto}}`}</style>
       {list.flatMap(({ w, kind }) => Array.from({ length: copies(kind) }, (_, i) => (
-        <div key={`${w.key}-${i}`} className="wb-page"><WaybillSheet w={w} kind={kind} code={code} copy={i} letter={letterPaper} /></div>
+        <div key={`${w.key}-${i}`} className="wb-page"><WaybillSheet w={w} kind={kind} code={code} copy={i} of={of} letter={letterPaper} /></div>
       )))}
     </div>, document.body);
 }

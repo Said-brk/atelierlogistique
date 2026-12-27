@@ -2,7 +2,7 @@
 // Une page par exemplaire (davantage si le contenu l'exige : rien n'est coupé). CMR : cases numérotées comme le formulaire international (et le générateur public),
 // libellés français et anglais. Styles dans la feuille : rien ne dépend de Tailwind, l'impression est identique partout.
 
-import { cityLine, countryCode, maxLines, numberOf, printedLines, totalsOf } from '../../outils/lettre-voiture/waybill';
+import { cityLine, countryCode, numberOf, totalsOf } from '../../outils/lettre-voiture/waybill';
 import { t as tr, getCurrentLang, numLocale } from '../../shared/i18n/core';
 import { kgToW, m3ToV, volumeUnit, weightUnit } from '../../shared/units/units';
 
@@ -81,8 +81,7 @@ function Lab({ no, fr, en }) {
 const Box = ({ children, span, style, ...lab }) => <div className="wb-box" style={{ ...(span ? { gridColumn: `span ${span}` } : {}), ...style }}><Lab {...lab} />{children}</div>;
 const Plain = ({ label, children, span }) => <div className="wb-box" style={span ? { gridColumn: `span ${span}` } : undefined}><div className="wb-lab">{label}</div>{children}</div>;
 
-function Goods({ w, cmr, max }) {
-  const lines = printedLines(w, max, (n) => tr('{n} autres lignes : voir liste de colisage', { n }));
+function Goods({ w, cmr }) {
   const t = totalsOf(w);
   const head = [
     ['6', 'Marques et numéros', 'Marks and numbers', tr('Marques et numéros')],
@@ -98,10 +97,10 @@ function Goods({ w, cmr, max }) {
       <colgroup>{(cmr ? [31, 17, 29, 49, 21, 24, 19] : [36, 15, 34, 61, 24, 20]).map((mm, i) => <col key={i} style={{ width: `${mm}mm` }} />)}</colgroup>
       <thead><tr>{head.map(([no, fr, en, label, c]) => <th key={no} className={c}>{cmr ? <Lab no={no} fr={fr} en={en ?? fr} /> : label}</th>)}</tr></thead>
       <tbody>
-        {lines.map((l) => (
+        {w.lines.map((l) => (
           <tr key={l.id}>
             <td>{l.marks}</td><td className="n">{num(l.packages, 0)}</td><td>{l.packaging}</td>
-            <td>{l.nature}{l.units > 0 && <span> ({tr('{n} colis', { n: num(l.units, 0) })})</span>}</td>
+            <td>{l.nature}{l.units > 0 && l.articles.length < 2 && <span> ({tr('{n} colis', { n: num(l.units, 0) })})</span>}</td>
             {cmr && <td />}
             <td className="n">{kg(l.weightKg)}</td><td className="n">{m3(l.volumeM3)}</td>
           </tr>
@@ -116,7 +115,7 @@ const vehicleText = (w, sep = '\n') => [w.truckLabel, w.plate && colon(tr('Immat
 const refsText = (w) => [w.reference && `${tr('Réf.')} ${w.reference}`, w.orders.length > 0 && `${tr('Commande(s)')} ${w.orders.join(', ')}`].filter(Boolean).join(' · ');
 const Check = ({ on, children }) => <span style={{ marginRight: '4mm' }}>{on ? '☒' : '☐'} {children}</span>;
 
-function National({ w, max }) {
+function National({ w }) {
   return (
     <>
       <div className="wb-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
@@ -127,7 +126,7 @@ function National({ w, max }) {
         <Plain label={tr('Date de prise en charge')}><span className="wb-strong">{dayText(w.pickupDate)}</span></Plain>
         <Plain label={tr('Date de livraison prévue')}><span className="wb-strong">{dayText(w.deliveryDate)}</span></Plain>
       </div>
-      <Goods w={w} max={max} />
+      <Goods w={w} />
       <div className="wb-grid" style={{ gridTemplateColumns: '1fr 1fr', borderTop: 0 }}>
         <Plain label={tr('Instructions de l’expéditeur')}><div className="wb-val">{w.instructions}</div></Plain>
         <Plain label={tr('Documents joints')}><div className="wb-val">{w.docs}</div></Plain>
@@ -143,7 +142,7 @@ function National({ w, max }) {
   );
 }
 
-function Cmr({ w, max }) {
+function Cmr({ w }) {
   return (
     <>
       <div className="wb-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
@@ -155,7 +154,7 @@ function Cmr({ w, max }) {
         <Box no="4" fr="Lieu et date de la prise en charge" en="Place and date of taking over"><div className="wb-val">{place(w.sender, true)}</div><div className="wb-strong">{dayText(w.pickupDate)}</div></Box>
         <Box no="5" fr="Documents annexés" en="Documents attached" span={2}><div className="wb-val">{w.docs}</div></Box>
       </div>
-      <Goods w={w} max={max} cmr />
+      <Goods w={w} cmr />
       <div className="wb-grid" style={{ gridTemplateColumns: '1fr 1fr', borderTop: 0 }}>
         <Box no="13" fr="Instructions de l’expéditeur (douane, autres)" en="Sender’s instructions"><div className="wb-val">{w.instructions}</div></Box>
         <Box no="19" fr="Conventions particulières" en="Special agreements"><div className="wb-val">{w.agreements}</div></Box>
@@ -173,12 +172,9 @@ function Cmr({ w, max }) {
   );
 }
 
-/** Un exemplaire d'une lettre. `copy` : 0 expéditeur, 1 destinataire, 2 transporteur, 3 administration (CMR). */
-export default function WaybillSheet({ w: data, kind, code, copy = 0, letter = false }) {
+/** Un exemplaire d'une lettre. `of` : nombre de lettres du chargement. `copy` : 0 expéditeur, 1 destinataire, 2 transporteur, 3 administration (CMR). */
+export default function WaybillSheet({ w, kind, code, copy = 0, of = 1, letter = false }) {
   const cmr = kind === 'cmr';
-  const max = maxLines(kind, letter);
-  // Lignes réunies faute de place : la liste de colisage, qui les détaille, accompagne la lettre.
-  const w = data.lines.length > max && !data.docs ? { ...data, docs: tr('Liste de colisage') } : data;
   const c = copyOf(copy, kind);
   const [clause, clauseEn] = [
     'Ce transport est soumis, nonobstant toute clause contraire, à la Convention relative au contrat de transport international de marchandises par route (CMR).',
@@ -194,11 +190,11 @@ export default function WaybillSheet({ w: data, kind, code, copy = 0, letter = f
         </div>
         <div className="wb-num">
           <div>{tr('N°')} <b>{numberOf(w, kind, code)}</b></div>
-          <div>{tr('Chargement')} {code}{w.truck != null && ` · ${tr('Camion {n}', { n: w.truck })}`}</div>
+          <div>{tr('Chargement')} {code}{w.truck != null && ` · ${tr('Camion {n}', { n: w.truck })}`}{of > 1 && ` · ${tr('lettre {n} sur {m}', { n: w.index, m: of })}`}</div>
           {refsText(w) && <div>{refsText(w)}</div>}
         </div>
       </div>
-      {cmr ? <Cmr w={w} max={max} /> : <National w={w} max={max} />}
+      {cmr ? <Cmr w={w} /> : <National w={w} />}
     </div>
   );
 }
