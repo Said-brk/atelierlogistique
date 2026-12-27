@@ -5,8 +5,8 @@
 //      nationale : mentions de l'article 4 de l'arrêté français du 9 novembre 1999 ;
 //      CMR       : mentions de l'article 6 de la convention de Genève du 19 mai 1956.
 //  • Marchandise : ce qui est réellement placé dans le plan ; les lignes saisies seulement si aucun plan n'est
-//    calculé (isPlanned). Palettes issues d'une
-//    palettisation : une ligne par palettisation, nature = articles qu'elles contiennent. Palettes saisies directement :
+//    calculé (isPlanned). Palettes issues d'une palettisation : une ligne par article, et une par composition de
+//    palettes mixtes ; tous les articles sont nommés, avec leur nombre de colis. Palettes saisies directement :
 //    une ligne chacune, nature = article reconnu, sinon la référence si elle décrit la marchandise, sinon la nature
 //    par défaut de l'entreprise.
 //  • Rien n'est bloquant : ce qui manque est signalé (issues) et peut être complété sur la lettre (applyEdits).
@@ -14,7 +14,7 @@
 import type { SsccRefs, Site, Destination } from '../etiquette-sscc/workspace';
 import { findArticle, findDestination, type PlanPallet } from '../etiquette-sscc/pallets';
 import { baseRowId } from '../palettisation/lots';
-import { loadingOf, rowsOf, type LoadDoc, type LoadRow } from '../optimiseur-chargement/loaded';
+import { loadingOf, quantityOf, rowsOf, type LoadDoc, type LoadRow } from '../optimiseur-chargement/loaded';
 
 export { isPlanned, notLoaded } from '../optimiseur-chargement/loaded';
 
@@ -27,6 +27,7 @@ export interface WaybillParty {
 export interface WaybillLine {
   id: string; marks: string; packages: number; packaging: string; nature: string;
   weightKg: number; volumeM3: number; units: number | null;   // units : colis sur les palettes, si connu
+  articles: LineArticle[];                                    // ce que contient la ligne (contrôle, récapitulatif)
 }
 export interface Waybill {
   key: string; number: string; index: number;   // number : vide = numéro proposé (numberOf)
@@ -45,7 +46,7 @@ export interface WaybillSettings { nature: string; copies: number | null; paymen
 interface Item { kind: string; code: string; label: string; data?: Record<string, unknown>; active?: boolean }
 interface Row extends LoadRow { width?: number | string; height?: number | string; weight?: number | string; destination?: string }
 interface Pz {
-  id: string; code: string; external_id?: string | null; rows: { id: string; reference?: string }[];
+  id: string; code: string; external_id?: string | null; rows: { id: string; reference?: string; quantity?: number | string }[];
   pallets: PlanPallet[]; specs?: { id: string; label: string }[];
 }
 export interface WaybillShipment extends LoadDoc<Row> {
@@ -105,12 +106,31 @@ export const cityLine = (p: WaybillParty) => (['US', 'CA', 'GB', 'IE'].includes(
   ? [p.city, p.postalCode].filter(Boolean).join(', ') : [p.postalCode, p.city].filter(Boolean).join(' '));
 
 // ---------------------------------------------------------------- Construction
-const MAX_NATURES = 4;
-/** « Pack eau, Carton café, Lessive… » : 4 articles au plus, puis « + 3 ». */
-const natureOf = (labels: string[]) => {
-  const u = uniq(labels.filter(Boolean));
-  return u.length > MAX_NATURES ? `${u.slice(0, MAX_NATURES).join(', ')} + ${u.length - MAX_NATURES}` : u.join(', ');
+/** Article d'une ligne, avec son nombre de colis ; qty null : pas connu dans ce véhicule. */
+export interface LineArticle { label: string; qty: number | null }
+/** « Pack eau » seul, ou « Pack eau (22), Lessive (1) » sur palette mixte. Tous les articles sont nommés. */
+const natureOf = (list: LineArticle[]) => (list.length === 1 ? list[0].label : list.map((a) => (a.qty ? `${a.label} (${a.qty})` : a.label)).join(', '));
+const addArticle = (list: LineArticle[], label: string, qty: number | null) => {
+  const a = list.find((x) => x.label === label);
+  if (!a) list.push({ label, qty }); else a.qty = a.qty == null || qty == null ? null : a.qty + qty;
 };
+
+/** « PAL-001 → 004, 007 » : numéros de palettes, suites réunies. */
+export function palletRange(ids: string[]): string {
+  const parsed = ids.map((id) => /^(.*?)(\d+)$/.exec(id));
+  if (parsed.some((m) => !m)) return ids.join(', ');
+  const list = (parsed as RegExpExecArray[]).map((m) => ({ pre: m[1], num: m[2] })).sort((a, b) => a.pre.localeCompare(b.pre) || Number(a.num) - Number(b.num));
+  const out: string[] = [];
+  let pre = '';
+  for (let i = 0; i < list.length; i += 1) {
+    let k = i;
+    while (k + 1 < list.length && list[k + 1].pre === list[i].pre && Number(list[k + 1].num) === Number(list[k].num) + 1) k += 1;
+    const head = `${list[i].pre === pre ? '' : list[i].pre}${list[i].num}`;
+    pre = list[i].pre;
+    if (k > i + 1) { out.push(`${head} → ${list[k].num}`); i = k; } else out.push(head);
+  }
+  return out.join(', ');
+}
 
 export interface BuildInput {
   shipment: WaybillShipment; items: Item[]; refs: SsccRefs; palletizations: Pz[]; site: Site | null; orgName?: string;
@@ -151,30 +171,42 @@ export function buildWaybills(o: BuildInput): Waybill[] {
       groups.set(key, g);
     }
     for (const [key, g] of [...groups.entries()].sort((a, b) => a[1].stop - b[1].stop)) {
-      const lines = new Map<string, WaybillLine & { natures: string[]; supports: string[] }>();
+      const lines = new Map<string, WaybillLine & { supports: string[]; ids: string[] | null }>();
       const orders: string[] = [];
       for (const { r, qty } of g.rows) {
         const vol = (n(r.length) * n(r.width) * n(r.height)) / 1e6; // cm³ → m³
         const pz = r.origin ? pzOf.get(r.origin) : undefined;
-        const id = pz ? `pz:${pz.code}` : `row:${r.id}`;
-        if (!lines.has(id)) lines.set(id, { id, marks: pz ? pz.code : s(r.reference), packages: 0, packaging: pz || isPallet(r) ? word : caseWord, nature: '', weightKg: 0, volumeM3: 0, units: pz ? 0 : null, natures: [], supports: [] });
+        const ref = s(r.reference);
+        const articles: LineArticle[] = [];
+        let pallets: PlanPallet[] = [], ids: string[] | null = null;
+        if (pz) {
+          if (pz.external_id) orders.push(pz.external_id);
+          // Quelles palettes sont dans ce véhicule ? Sinon, les palettes d'une ligne étant identiques, les premières
+          // disent aussi bien ce qui est chargé ; si elles ne le sont pas, on nomme tous les articles sans compter.
+          const mine = pz.pallets.filter((p) => r.unitIds?.includes(p.id));
+          const known = truck.units.get(r.id)?.map((k) => r.unitIds?.[k]);
+          const alike = new Set(mine.map((p) => p.contents.map((c) => `${c.definitionId}:${c.quantity}`).sort().join('|'))).size <= 1;
+          pallets = known ? mine.filter((p) => known.includes(p.id)) : alike ? mine.slice(0, qty) : mine;
+          const sure = pallets.length === qty;
+          if (known && sure) ids = pallets.map((p) => p.id);
+          for (const c of pallets.flatMap((p) => p.contents)) {
+            const name = pz.rows.find((x) => x.id === baseRowId(c.definitionId))?.reference ?? c.reference;
+            addArticle(articles, findArticle(o.refs, name)?.label ?? name, sure ? c.quantity : null);
+          }
+        } else {
+          const label = findArticle(o.refs, ref)?.label ?? (describes(ref) ? ref : '');
+          if (label) addArticle(articles, label, qty);
+        }
+        const id = pz ? `pz:${pz.code}|${articles.map((x) => x.label).sort().join('|')}` : `row:${r.id}`;
+        if (!lines.has(id)) lines.set(id, { id, marks: pz ? pz.code : ref, packages: 0, packaging: pz || isPallet(r) ? word : caseWord, nature: '', weightKg: 0, volumeM3: 0, units: pz ? 0 : null, articles: [], supports: [], ids: [] });
         const l = lines.get(id)!;
         l.packages += qty; l.weightKg += n(r.weight) * qty; l.volumeM3 += vol * qty;
-        if (!pz) { const ref = s(r.reference); l.natures.push(findArticle(o.refs, ref)?.label ?? (describes(ref) ? ref : set.nature)); continue; }
-        if (pz.external_id) orders.push(pz.external_id);
-        // Palettes chargées ici ; quand on ne sait pas lesquelles, toutes celles de la ligne (nature seulement).
-        const known = truck.units.get(r.id);
-        const ids = known ? known.map((k) => r.unitIds?.[k]) : r.unitIds ?? [];
-        const pallets = pz.pallets.filter((p) => ids.includes(p.id));
-        for (const p of pallets) {
-          l.supports.push(pz.specs?.find((x) => x.id === p.specId)?.label ?? '');
-          for (const c of p.contents) {
-            const ref = pz.rows.find((x) => x.id === baseRowId(c.definitionId))?.reference ?? c.reference;
-            l.natures.push(findArticle(o.refs, ref)?.label ?? ref);
-          }
-        }
-        // Colis sur palettes : seulement si on sait quelles palettes sont dans ce véhicule.
-        l.units = l.units == null || !known || pallets.length !== qty ? null : l.units + pallets.reduce((t, p) => t + p.contents.reduce((u, c) => u + c.quantity, 0), 0);
+        for (const x of articles) addArticle(l.articles, x.label, x.qty);
+        for (const p of pallets) l.supports.push(pz?.specs?.find((x) => x.id === p.specId)?.label ?? '');
+        l.ids = l.ids && ids ? [...l.ids, ...ids] : null;
+        if (pz) l.units = l.units == null || !articles.length || articles.some((x) => x.qty == null) ? null : l.units + articles.reduce((t, x) => t + x.qty!, 0);
+        // Palettes introuvables dans la palettisation (recalculée depuis l'envoi) : la ligne du chargement dit au moins quoi.
+        if (pz && !articles.length && describes(ref)) addArticle(l.articles, ref, null);
       }
       const index = out.length + 1;
       out.push({
@@ -185,9 +217,9 @@ export function buildWaybills(o: BuildInput): Waybill[] {
         known: !!g.dest,
         pickupDate: s(o.shipment.departure_at).slice(0, 10), deliveryDate: '',
         issuedPlace: site.city, issuedDate: o.today,
-        lines: [...lines.values()].map(({ natures, supports, ...l }) => {
+        lines: [...lines.values()].map(({ supports, ids, ...l }) => {
           const sup = uniq(supports.filter(Boolean));
-          return { ...l, nature: natureOf(natures) || set.nature, packaging: sup.length === 1 ? `${l.packaging} ${sup[0]}` : l.packaging, weightKg: round(l.weightKg, 1), volumeM3: round(l.volumeM3, 2) };
+          return { ...l, marks: ids?.length ? `${l.marks} · ${palletRange(ids)}` : l.marks, nature: natureOf(l.articles) || set.nature, packaging: sup.length === 1 ? `${l.packaging} ${sup[0]}` : l.packaging, weightKg: round(l.weightKg, 1), volumeM3: round(l.volumeM3, 2) };
         }),
         orders: uniq(orders), reference: s(o.shipment.external_id), plate: '', driver: '',
         docs: g.rows.some((x) => x.r.origin && pzOf.has(x.r.origin)) ? s(o.listDoc) : '',
@@ -200,21 +232,6 @@ export function buildWaybills(o: BuildInput): Waybill[] {
 
 /** Numéro : celui saisi, sinon LV-PL-0001-1 (nationale) ou CMR-PL-0001-1. */
 export const numberOf = (w: Waybill, kind: WaybillKind, code: string) => w.number || `${kind === 'cmr' ? 'CMR' : 'LV'}-${code}-${w.index}`;
-
-/** Lignes qui tiennent sur une page : la CMR a plus de cases, le format Letter est plus court que l'A4. */
-export const maxLines = (kind: WaybillKind, letter = false) => (kind === 'cmr' ? 7 : 12) - (letter ? 3 : 0);
-
-/** Lignes imprimées : au-delà de `max`, les dernières sont réunies en une (détail dans la liste de colisage). */
-export function printedLines(w: Waybill, max: number, otherLabel: (count: number) => string): WaybillLine[] {
-  if (w.lines.length <= max) return w.lines;
-  const rest = w.lines.slice(max - 1);
-  const t = totalsOf({ ...w, lines: rest });
-  const pack = uniq(rest.map((l) => l.packaging));
-  return [...w.lines.slice(0, max - 1), {
-    id: 'rest', marks: otherLabel(rest.length), packages: t.packages, packaging: pack.length === 1 ? pack[0] : '', units: t.units,
-    nature: natureOf(rest.flatMap((l) => s(l.nature).split(', '))), weightKg: t.weightKg, volumeM3: t.volumeM3,
-  }];
-}
 
 export const totalsOf = (w: Waybill) => ({
   packages: w.lines.reduce((t, l) => t + n(l.packages), 0),
@@ -263,4 +280,31 @@ export function issuesOf(w: Waybill, kind: WaybillKind): WaybillIssue[] {
   // Transporteur étranger sur un trajet national : immatriculation et date de déchargement obligatoires.
   if (kind === 'national' && by && from && by !== from && (!w.plate || !w.deliveryDate)) out.push('cabotage');
   return out;
+}
+
+// ---------------------------------------------------------------- Contrôle : tout est-il sur les lettres ?
+export interface LettersCheck {
+  packages: { onLetters: number; entered: number };                 // palettes et colis du chargement
+  articles: { label: string; onLetters: number; entered: number }[]; // colis saisis (palettisations et lignes directes)
+  gaps: { label: string; onLetters: number; entered: number }[];     // écarts
+  complete: boolean;
+}
+/** Compare ce qui a été saisi au départ (articles des palettisations, lignes directes) à ce que portent les lettres. */
+export function checkLetters(o: Pick<BuildInput, 'shipment' | 'palletizations' | 'refs'>, letters: Waybill[]): LettersCheck {
+  const rows = rowsOf<Row>(o.shipment);
+  const name = (ref: string) => findArticle(o.refs, ref)?.label ?? ref;
+  const entered = new Map<string, number>(), found = new Map<string, number | null>();
+  const add = (m: Map<string, number>, k: string, q: number) => { if (k && q > 0) m.set(k, (m.get(k) ?? 0) + q); };
+  for (const p of o.palletizations) for (const r of p.rows) add(entered, name(s(r.reference)), Math.floor(n(r.quantity)));
+  const direct = rows.filter((r) => !r.origin || !o.palletizations.some((p) => p.code === r.origin));
+  for (const r of direct) add(entered, name(s(r.reference)), quantityOf(r));
+  for (const w of letters) for (const l of w.lines) {
+    if (l.id.startsWith('row:')) { const r = rows.find((x) => `row:${x.id}` === l.id); const k = name(s(r?.reference)); found.set(k, (found.get(k) ?? 0) + l.packages); continue; }
+    for (const a of l.articles) { const q = found.has(a.label) ? found.get(a.label)! : 0; found.set(a.label, a.qty == null || q == null ? null : q + a.qty); }
+  }
+  // Quantité inconnue (palettes différentes d'une même ligne, réparties entre camions) : l'article est là, sans écart annoncé.
+  const articles = [...entered].map(([label, e]) => ({ label, entered: e, onLetters: found.has(label) ? found.get(label) ?? e : 0 }));
+  const packages = { onLetters: letters.reduce((t, w) => t + totalsOf(w).packages, 0), entered: rows.reduce((t, r) => t + quantityOf(r), 0) };
+  const gaps = articles.filter((a) => a.onLetters !== a.entered);
+  return { packages, articles, gaps, complete: !gaps.length && packages.onLetters === packages.entered };
 }
