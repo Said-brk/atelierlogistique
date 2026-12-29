@@ -3,6 +3,7 @@
 // sont simplement désactivées : les outils publics ne dépendent jamais de ce module.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cleanName, joinName } from './displayName';
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -77,5 +78,15 @@ export async function signInWithProvider(provider: SsoProvider): Promise<void> {
 export async function saveAccountLang(lang: 'fr' | 'en'): Promise<void> {
   const sb = await getSupabase();
   const { error } = await sb.auth.updateUser({ data: { lang } });
+  if (error) throw error;
+}
+
+/**
+ * Enregistre le prénom et le nom sur le compte. full_name suit : c'est lui que la base affiche au quai
+ * (« rouvert par … », fonction actor_name). L'écran se met à jour seul (onAuthStateChange).
+ */
+export async function saveAccountName(firstName: string, lastName: string): Promise<void> {
+  const sb = await getSupabase();
+  const { error } = await sb.auth.updateUser({ data: { first_name: cleanName(firstName), last_name: cleanName(lastName), full_name: joinName(firstName, lastName) } });
   if (error) throw error;
 }

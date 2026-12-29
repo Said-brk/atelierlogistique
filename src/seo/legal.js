@@ -2,7 +2,7 @@
 // Source unique pour la page React (src/App.jsx) et le HTML pré-rendu (scripts/prerender.mjs).
 // Identité de l'éditeur : à renseigner dans LEGAL (obligatoire, loi pour la confiance dans l'économie numérique).
 
-export const LEGAL_UPDATED = '2026-12-03';
+export const LEGAL_UPDATED = '2026-12-29';
 
 // Champs bilingues : { fr, en }. Seules ces pages nomment la société éditrice (obligation légale).
 export const LEGAL = {
@@ -42,7 +42,7 @@ function privacy(lang) {
       { h: 'Free tools, no account', text: 'Calculations run entirely in your browser. Imported files never leave your device. Drafts and preferences are kept in your browser’s local storage, which you can clear at any time.' },
       { h: 'Audience measurement', text: 'We use Vercel Web Analytics, without cookies: anonymous, aggregated statistics (pages viewed, country, device type) to improve the site. No advertising tracking.' },
       { h: 'Account (workspace)', items: [
-        'Data: email address, name if you sign in with Google or Microsoft, password (stored hashed by our authentication provider), sign-in dates, interface language.',
+        'Data: email address, first and last name if you enter them or sign in with Google or Microsoft, password (stored hashed by our authentication provider), sign-in dates, interface language.',
         'Purpose: create and secure your account and provide the service. Legal basis: performance of the contract (GDPR art. 6.1.b).',
         'Kept until you delete your account (Settings › My account › Delete my account).',
       ] },
@@ -81,7 +81,7 @@ function privacy(lang) {
       { h: 'Outils gratuits, sans compte', text: 'Les calculs s’exécutent entièrement dans votre navigateur. Les fichiers importés ne quittent pas votre appareil. Les brouillons et préférences sont conservés dans le stockage local de votre navigateur, que vous pouvez effacer à tout moment.' },
       { h: 'Mesure d’audience', text: 'Nous utilisons Vercel Web Analytics, sans cookie : des statistiques anonymes et agrégées (pages vues, pays, type d’appareil) pour améliorer le site. Aucun suivi publicitaire.' },
       { h: 'Compte (espace connecté)', items: [
-        'Données : adresse e-mail, nom si vous vous connectez avec Google ou Microsoft, mot de passe (conservé sous forme hachée, illisible, par notre prestataire d’authentification), dates de connexion, langue de l’interface.',
+        'Données : adresse e-mail, prénom et nom si vous les renseignez ou si vous vous connectez avec Google ou Microsoft, mot de passe (conservé sous forme hachée, illisible, par notre prestataire d’authentification), dates de connexion, langue de l’interface.',
         'Finalité : créer et sécuriser votre compte, fournir le service. Base légale : exécution du contrat (RGPD art. 6.1.b).',
         'Conservées jusqu’à la suppression de votre compte (Paramètres › Mon compte › Supprimer mon compte).',
       ] },

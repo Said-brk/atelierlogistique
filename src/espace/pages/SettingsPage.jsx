@@ -10,7 +10,8 @@ import UnitsPicker from '../UnitsPicker';
 import { prefsOf } from '../../shared/units/units';
 import { PageHeader, Btn } from '../ui';
 import PasswordForm, { hasPassword } from '../PasswordForm';
-import { usesSso, saveAccountLang } from '../../shared/account/supabase';
+import { usesSso, saveAccountLang, saveAccountName } from '../../shared/account/supabase';
+import { cleanName, nameFields, NAME_MAX } from '../../shared/account/displayName';
 import { useT, useLang } from '../../shared/i18n/I18nProvider.jsx';
 import { N_ } from '../../shared/i18n/core';
 import LangSwitch from '../../shared/i18n/LangSwitch';
@@ -118,6 +119,42 @@ function CompanyTab() {
   );
 }
 
+/** Prénom et nom : affichés sur le tableau de bord (« Bonjour Saïd Barko »). */
+function NameSetting({ user }) {
+  const t = useT();
+  const [f, setF] = useState(() => nameFields(user));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const m = user.user_metadata ?? {};
+  const changed = cleanName(f.firstName) !== cleanName(m.first_name) || cleanName(f.lastName) !== cleanName(m.last_name);
+  const field = (k, label, autoComplete) => (
+    <label className="block text-xs text-slate-500">{label}
+      <input value={f[k]} maxLength={NAME_MAX} autoComplete={autoComplete} onChange={(e) => { setF({ ...f, [k]: e.target.value }); setMsg(null); }}
+        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-200" /></label>
+  );
+  const save = async (e) => {
+    e.preventDefault();
+    if (!changed || busy) return;
+    setBusy(true); setMsg(null);
+    try { await saveAccountName(f.firstName, f.lastName); setF({ firstName: cleanName(f.firstName), lastName: cleanName(f.lastName) }); setMsg({ ok: true }); } catch (err) { setMsg({ ok: false, text: err.message }); }
+    setBusy(false);
+  };
+  return (
+    <form onSubmit={save} className="space-y-2" data-testid="account-name">
+      <div className="grid sm:grid-cols-2 gap-3">
+        {field('firstName', t('Prénom'), 'given-name')}
+        {field('lastName', t('Nom de famille'), 'family-name')}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Btn type="submit" disabled={busy || !changed}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {t('Enregistrer')}</Btn>
+        {msg?.ok && <span className="text-sm text-emerald-700 flex items-center gap-1"><CheckCircle2 size={14} /> {t('Enregistré.')}</span>}
+        {msg && !msg.ok && <span className="text-sm text-red-700">{msg.text}</span>}
+      </div>
+      <div className="text-xs text-slate-500">{t('Affichés sur votre tableau de bord.')}</div>
+    </form>
+  );
+}
+
 /** Langue de l'interface : enregistrée sur le compte, appliquée tout de suite. */
 function LanguageSetting() {
   const t = useT();
@@ -152,7 +189,8 @@ function AccountTab() {
   return (
     <section className="rounded-xl bg-white border border-slate-200 p-5 space-y-3 max-w-xl">
       <div className="flex items-center gap-2 font-semibold text-slate-900"><UserRound size={17} /> {t('Mon compte')}</div>
-      <div className="text-sm text-slate-600">{user.email}</div>
+      <NameSetting user={user} />
+      <div className="text-sm text-slate-600 pt-3 border-t border-slate-100">{user.email}</div>
       <div className="text-xs text-slate-500">{usesSso(user)
         ? (hasPassword(user) ? t('Connexion avec {p}, ou par e-mail et mot de passe.', { p: provider }) : t('Connexion avec {p}. Vous pouvez aussi définir un mot de passe.', { p: provider }))
         : hasPassword(user) ? t('Connexion par e-mail et mot de passe.') : t('Pas encore de mot de passe : définissez-en un pour vous connecter sans attendre d’e-mail.')}</div>

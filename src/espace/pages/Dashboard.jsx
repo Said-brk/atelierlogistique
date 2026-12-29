@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Boxes, Truck, ArrowRight, Loader2, Inbox, Combine, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { displayName } from '../../shared/account/displayName';
 import { useEspace } from '../useEspace';
 import { pageShipments, statusCounts, dashboardData } from '../data';
 import { PageHeader, StatusBadge, Btn, fmtDateTime, pct } from '../ui';
@@ -109,7 +110,6 @@ export default function Dashboard() {
   const oldest = lastMonths(thisMonth(), MONTHS + 6)[0];
 
   const count = (st) => counts?.[st] ?? 0;
-  const firstName = user?.email?.split('@')[0]?.split('.')[0] ?? '';
   const todo = [
     { st: 'new', hint: tr('arrivés, à traiter') },
     { st: 'in_progress', hint: tr('en préparation') },
@@ -120,7 +120,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={tr('Bonjour {name} 👋', { name: firstName.charAt(0).toUpperCase() + firstName.slice(1) })} subtitle={org.name}
+      <PageHeader title={tr('Bonjour {name} 👋', { name: displayName(user) })} subtitle={org.name}
         actions={<><Btn variant="ghost" onClick={() => navigate('/app/palettisations/nouveau')}><Boxes size={15} /> {tr('Nouvelle palettisation')}</Btn>
           <Btn onClick={() => navigate('/app/chargements/nouveau')}><Plus size={15} /> {tr('Nouveau chargement')}</Btn></>} />
       <div className="px-5 sm:px-8 py-6 space-y-6">
